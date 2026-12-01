@@ -153,6 +153,15 @@ reserves. The host shift regression compares the runtime expression against
 the expected value and the folded switch label for 16-bit, 32-bit and host
 word models, in both single- and multiple-file builds.
 
+### Installing Unix V1 disk images
+
+The restored build's `install` target copies both disk images to the emulator
+directory. BCC used to call it before checking the RF disk for files in the
+kernel or swap area. An invalid candidate could replace a working disk pair
+even though the rebuild reported failure. The rebuild now reserves and checks
+the candidate before installation. A regression also checks that staging
+fails if the freshly generated `libb.s` is missing.
+
 ### Utility examples
 
 The example tests build all sixteen PDP-11 programs and run them with

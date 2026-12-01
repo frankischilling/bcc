@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import tempfile
 
@@ -25,6 +26,34 @@ def test_make_target():
         assert (tools / 'pdp11').read_text() == 'ready'
         assert (tools / 'mkfs').read_text() == 'ready'
         print('PASS: v1-tools builds missing emulator and filesystem builder')
+
+
+def test_required_runtime_install():
+    with tempfile.TemporaryDirectory(prefix='bcc-v1-install-') as directory:
+        work = Path(directory)
+        native = work / 'native'
+        native.mkdir()
+        (native / 'tools').symlink_to(ROOT / 'tools', target_is_directory=True)
+        (native / 'Makefile').write_text('all:\n\t@:\n')
+        for name in ('build', 'src', 'examples', 'runtime'):
+            (native / name).mkdir()
+        for name in ('b00', 'b01', 'b1', 'b'):
+            (native / 'build' / name).write_bytes(struct.pack('<8H', 0o407, 2, 0, 0, 0, 0, 0, 1) + bytes(2))
+        for name in ('build/libb.raw.s', 'runtime/bmain.s', 'runtime/brt.s',
+                     'runtime/libb.b', 'src/main.c', 'examples/hello.b'):
+            (native / name).touch()
+        fs = work / 'unix-v1/fs'
+        (fs / 'root/bin').mkdir(parents=True)
+        (fs / 'usr/lib').mkdir(parents=True)
+        installed = fs / 'usr/lib/libb.s'
+        installed.write_bytes(b'stale')
+        command = ['sh', str(native / 'tools/install_v1.sh')]
+        failure = subprocess.run(command, capture_output=True, timeout=30)
+        assert failure.returncode and b'libb.s' in failure.stderr, failure
+        (native / 'runtime/libb.s').write_bytes(b'new library')
+        subprocess.run(command, capture_output=True, timeout=30, check=True)
+        assert installed.read_bytes() == b'new library'
+        print('PASS: install requires the generated B library')
 
 
 def test_launcher(populated, launcher=None, *, mutate=False, shell="sh"):
@@ -86,12 +115,13 @@ set -e
 
 def main():
     test_make_target()
+    test_required_runtime_install()
     test_launcher(False)
     test_launcher(True)
     for shell in ('sh', 'bash'):
         for populated in (False, True):
             test_launcher(populated, mutate=True, shell=shell)
-    print('Results: 7 passed, 0 failed')
+    print('Results: 8 passed, 0 failed')
 
 
 if __name__ == '__main__':

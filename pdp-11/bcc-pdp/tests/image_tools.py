@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Regression checks for safe V1 images and offset-preserving tool overlays."""
 from pathlib import Path
+import shutil
 import struct
+import subprocess
+import tempfile
 import sys
 import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'tools'))
@@ -20,6 +23,46 @@ class ImageSafety(unittest.TestCase):
             for block in range(DATA_LIMIT, RF_BLOCKS):
                 data[2+block//8] &= ~(1 << (block%8))
         return data
+
+    def test_rebuild_preserves_installed_disks_on_bad_rf(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            tools = work / 'native/tools'
+            tools.mkdir(parents=True)
+            for name in ('rebuild_v1.sh', 'native-lock.sh', 'v1_image.py', 'prepare_v1_tools.py'):
+                shutil.copy(Path(__file__).resolve().parents[1] / 'tools' / name, tools / name)
+            v1 = work / 'unix-v1'
+            build = v1 / 'build'
+            installed = v1 / 'images'
+            build.mkdir(parents=True)
+            installed.mkdir()
+            bins = v1 / 'prototype/bin'
+            bins.mkdir(parents=True)
+            (bins / 'as').write_bytes(b'/tmp/atm1a\0/tmp/atm2a\0/tmp/atm3a\0')
+            (bins / 'cc').write_bytes(b'/tmp/ctm0a\0')
+            (build / 'Makefile').write_text(
+                'protofs:\n\tcp -R ../prototype root\n\ttouch protofs\n'
+                'unix:\n\ttouch unix\n'
+                'images: rf0.dsk rk0.dsk\n'
+                'rf0.dsk:\n\tcp ../candidate $@\n'
+                'rk0.dsk:\n\techo replacement > $@\n'
+                'install: rf0.dsk rk0.dsk\n\tcp rf0.dsk rk0.dsk ../images/\n')
+            for disk in ('rf0.dsk', 'rk0.dsk'):
+                (installed / disk).write_bytes(b'previous ' + disk.encode())
+            candidate = self.image(False)
+            struct.pack_into('<HHHH', candidate, 2 * BLOCK + 42 * 32,
+                             0o100000, 1, 1, DATA_LIMIT)
+            (v1 / 'candidate').write_bytes(candidate)
+            command = ['sh', str(tools / 'rebuild_v1.sh')]
+            failure = subprocess.run(command, capture_output=True, timeout=30)
+            self.assertNotEqual(failure.returncode, 0)
+            self.assertIn(b'uses reserved block', failure.stderr)
+            for disk in ('rf0.dsk', 'rk0.dsk'):
+                self.assertEqual((installed / disk).read_bytes(), b'previous ' + disk.encode())
+            (v1 / 'candidate').write_bytes(self.image(False))
+            subprocess.run(command, check=True, capture_output=True, timeout=30)
+            self.assertEqual(inspect((installed / 'rf0.dsk').read_bytes()), DATA_LIMIT)
+            self.assertEqual((installed / 'rk0.dsk').read_bytes(), b'replacement\n')
 
     def test_reserved(self):
         self.assertEqual(inspect(self.image()), DATA_LIMIT)
