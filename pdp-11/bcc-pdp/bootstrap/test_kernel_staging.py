@@ -18,7 +18,7 @@ class GuestFailure(RuntimeError):
     pass
 
 
-def check_staging(filename, populated, self_test=False):
+def check_staging(filename, populated, self_test=False, phase='full'):
     spec = importlib.util.spec_from_file_location('kernel_case', ROOT / filename)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -46,6 +46,10 @@ def check_staging(filename, populated, self_test=False):
                 if filename == 'test_toolchain_v1.py':
                     assert (target / 'engine').is_file()
                     assert not (target / 'heap.vm').exists()
+                    library = target / 'libb.s'
+                    assert library.is_file() == (phase == 'executable')
+                    if phase == 'executable':
+                        assert library.read_bytes() == b'reference'
                     if self_test:
                         for name in ('fron.new', 'reso.new', 'code.new', 'sele.new', 'runt.new', 'imag.new', 'enco.new', 'drv.new', 'eng.new'):
                             assert not (target / name).exists()
@@ -58,9 +62,6 @@ def check_staging(filename, populated, self_test=False):
                     assert (target / 'heap.vm').read_bytes() == bytes(16384)
                 calls.append(command)
                 raise GuestFailure('forced guest failure before images exist')
-            if '--emit-image' in command:
-                Path(command[command.index('--emit-image') + 1]).write_bytes(b'reference')
-                return SimpleNamespace(returncode=0, stdout=b'', stderr=b'')
             work = Path(kwargs['cwd'])
             for name in ('raw.ic', 'code.ic', 'input.ic', 'ref.s'):
                 (work / name).write_bytes(b'reference')
@@ -79,6 +80,9 @@ def check_staging(filename, populated, self_test=False):
                     for name in ('engine', 'front.vm', 'resolve', 'codegen', 'select', 'runtime', 'image', 'encoder', 'libb.b', 'bmain.s', 'brt.s', 'libb.s', 'driver', 'bf.b', 'br.b', 'bg.b', 'bs.b', 'rt.b', 'bi.b', 'be.b', 'vm.b'):
                         (path / name).write_bytes(b'reference')
                 stack.enter_context(patch.object(module, 'build', seed_build))
+                stack.enter_context(patch.object(
+                    module, 'emit_seed_image',
+                    lambda native, source, destination, **kwargs: destination.write_bytes(b'reference')))
             if hasattr(module, 'engine_source'):
                 stack.enter_context(patch.object(module, 'engine_source', lambda: 'main(){return(0);}'))
             if hasattr(module, 'snapshot'):
@@ -92,6 +96,8 @@ def check_staging(filename, populated, self_test=False):
             arguments = [filename]
             if self_test:
                 arguments.append('--self-test')
+            if phase != 'full':
+                arguments += ['--phase', phase]
             if filename == 'test_passes_v1.py':
                 arguments += ['--case', 'calls', '--failure-dir', str(base / 'failures')]
             stack.enter_context(patch.object(sys, 'argv', arguments))
@@ -114,7 +120,8 @@ def check_staging(filename, populated, self_test=False):
             folder = 'image-v1-failures' if filename == 'test_image_v1.py' else 'toolchain-v1-failures'
             reports = list((native / 'build' / folder).glob('*/failure.txt'))
             assert len(reports) == 1 and 'forced guest failure' in reports[0].read_text()
-        print(f'PASS: kernel staging/{filename}/{"existing" if populated else "clean"}')
+        mode = 'self-test' if self_test else phase
+        print(f'PASS: kernel staging/{filename}/{mode}/{"existing" if populated else "clean"}')
 
 
 def main():
@@ -123,6 +130,8 @@ def main():
             check_staging(filename, populated)
     for populated in (False, True):
         check_staging('test_toolchain_v1.py', populated, self_test=True)
+        for phase in ('runtime', 'executable'):
+            check_staging('test_toolchain_v1.py', populated, phase=phase)
     workflow = (PROJECT / '.github/workflows/conformance.yml').read_text()
     count = 0
     for line in workflow.splitlines():
@@ -135,7 +144,7 @@ def main():
             count += 1
     assert count
     print(f'PASS: workflow rejection expectations ({count} fixtures)')
-    print('Results: 15 passed, 0 failed')
+    print('Results: 19 passed, 0 failed')
     return 0
 
 

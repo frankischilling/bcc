@@ -397,8 +397,14 @@ jobs:
       - name: Check B-driven native construction and failure handling
         run: python3 pdp-11/bcc-pdp/bootstrap/test_toolchain.py
 
-  b-toolchain-v1:
+  b_toolchain_v1_shards:
+    name: b-toolchain-v1 (${{ matrix.phase }})
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # Keep the combined guest run on tags and manual workflow runs.
+        phase: ${{ (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')) && fromJSON('["full"]') || fromJSON('["runtime", "executable"]') }}
     env:
       BCC_V1_NO_HISTORY: "1"
     timeout-minutes: 75
@@ -415,14 +421,28 @@ jobs:
         run: |
           python3 pdp-11/bcc-pdp/bootstrap/test_kernel_staging.py
           make -C pdp-11/bcc-pdp all v1-tools OPTIMIZE="-O3 -DNDEBUG=1 -march=native" LTO=1
-      - name: Regenerate runtimes and build with B inside Unix V1
-        run: python3 pdp-11/bcc-pdp/bootstrap/test_toolchain_v1.py
+      - name: Check the B-written toolchain inside Unix V1
+        env:
+          PHASE: ${{ matrix.phase }}
+        run: python3 pdp-11/bcc-pdp/bootstrap/test_toolchain_v1.py --phase "$PHASE"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: b-toolchain-v1-failures
+          name: b-toolchain-v1-failures-${{ matrix.phase }}
           path: pdp-11/bcc-pdp/build/toolchain-v1-failures
           if-no-files-found: ignore
+
+  b-toolchain-v1:
+    needs: [b_toolchain_v1_shards]
+    if: ${{ always() }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require all Unix V1 toolchain checks
+        env:
+          RESULT: ${{ needs.b_toolchain_v1_shards.result }}
+        run: sh .github/scripts/require-success.sh 1 "$RESULT"
 
   unix_v1_seed:
     runs-on: ubuntu-24.04
