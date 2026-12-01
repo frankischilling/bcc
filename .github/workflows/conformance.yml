@@ -406,10 +406,10 @@ jobs:
           python-version: '3.12'
       - name: Install console test dependency
         run: python3 -m pip install pexpect==4.9.0
-      - name: Check staging and build the seed
+      - name: Check staging and build the seed and SIMH
         run: |
           python3 pdp-11/bcc-pdp/bootstrap/test_kernel_staging.py
-          make -C pdp-11/bcc-pdp
+          make -C pdp-11/bcc-pdp all v1-tools OPTIMIZE="-O3 -DNDEBUG=1 -march=native" LTO=1
       - name: Regenerate runtimes and build with B inside Unix V1
         run: python3 pdp-11/bcc-pdp/bootstrap/test_toolchain_v1.py
       - uses: actions/upload-artifact@v4
