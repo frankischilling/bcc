@@ -312,12 +312,98 @@ short member name with the bytes `pre\0efgh` because the writer reused the
 header from `abcdefgh`. The reader accepts both forms. The restored
 `ar t` printed `pre`. [Pinned archive source](https://github.com/jserv/unix-v1/blob/7bce7b1e3f8cc08582ffcfd01d4e25273dc6646a/src/cmd/ar.s).
 
-The archive reader does not resolve symbols or relocate members. The
+The archive reader supplies the members to the B selector. The
 restored linker advances to the next input at the end of an archive, so a
 member appearing before the member that references it can require listing
 the archive a second time. The November 1971 `ld(I)` page describes repeated
-searches. The object reader and linker still need tests that distinguish
-these versions. [Linker comparison](https://github.com/frankischilling/bcc/issues/41).
+searches. [Linker comparison](https://github.com/frankischilling/bcc/issues/41).
+
+### PDP-11 object sections
+
+The November 1971 `0405` header includes its own 12 bytes in the text size.
+The on-disk symbol table precedes the packed relocation stream. The
+restoration's `0407` assembler writes a 16-byte header, separate text and
+data sections, a relocation word for each word of text and data, and the
+symbol table last. A nonzero final header word suppresses relocation.
+The B reader returns the original header and each section in file order.
+The archive reader limits its input to one member, so a bad object length
+cannot consume the next member.
+[First Edition a.out(V)](../historical-docs/unix-v1-docs/unix-file-formats.md#aout-v).
+[Pinned assembler pass 2](https://github.com/jserv/unix-v1/blob/7bce7b1e3f8cc08582ffcfd01d4e25273dc6646a/src/cmd/as21.s).
+
+The surviving s2 tape has three `0405` commands with packed relocation.
+Their streams fit the instruction and data words after the header. In
+`chown`, 74 relocation bytes have room for 296 two-bit entries, while
+the 596-byte text size counts 298 words including the header. A future
+relocation decoder needs to account for the header in its word count.
+The reader checks section lengths and boundaries.
+[Original s2 tape](https://www.tuhs.org/Archive/Distributions/Research/1972_stuff/s2-bits.tar.gz).
+
+The B decoder reads the packed `0405` stream from the high bit of each
+little-endian word. It accepts the local and external tags in the manual
+and checks that the final word is padded with zeros. The tape binaries
+exercise local relocation. The external tags and addends are tested
+with records constructed from the manual.
+
+For `0407` the decoder keeps the low relocation tag and extracts the
+12-bit index for an external reference. It checks that the index fits the
+object's symbol table. The restored library archives exercise the
+`0407` encoding. Symbols retain all eight name bytes and the original type and value.
+The relocation helper checks `0405` symbol offsets for alignment to a
+12-byte entry and verifies the index against the table size. It applies
+relocations to individual words once the caller supplies placement and
+resolved target addresses.
+
+A restored assembler and linker fixture checks `0407` absolute and
+PC-relative references with addends. The assembler includes the
+original word position in an external PC-relative addend. The word
+helper removes the assembler origin and the source section's movement
+when applying that addend. The `0405` external cases use the positions
+and addends specified in the November 1971 manual.
+[Pinned linker](https://github.com/jserv/unix-v1/blob/7bce7b1e3f8cc08582ffcfd01d4e25273dc6646a/src/cmd/ld1.s).
+
+### Global symbols and common storage
+
+The restored `0407` linker accepts repeated identical absolute definitions
+and diagnoses conflicting definitions. A strong definition supersedes a
+common declaration. The installed linker uses the later size for two
+common declarations of the same name. A later undefined declaration
+with value zero can clear the size. The linker assembled from the pinned
+`ld1.s`, `ld2.s` and `ldx.s` kept the larger sizes in both input orders.
+In the same two orders its BSS was 18 bytes. The installed linker used
+12 and 14 bytes respectively.
+
+The B directory follows the installed linker for `0407`. It allocates
+common storage at the start of BSS in directory order, rounding each
+size to a word. The `0405` path follows the November 1971 manual and
+treats the value of an undefined external as unspecified. It does not
+treat that value as a common size.
+
+A common declaration in a skipped `0407` archive member can still
+change an existing unresolved symbol. The directory exposes that
+update separately from deciding whether to load a member. A common
+declaration alone does not select a member.
+[Linker comparison](https://github.com/frankischilling/bcc/issues/41).
+
+### Archive member selection
+
+The selector makes one forward pass for restored `0407` archives. For
+November 1971 `0405` archives it starts another pass after finding new
+members, as described by the manual. It records member ordinals in load
+order, so repeated archive names do not identify or suppress a member.
+The restored linker rejects an archive containing only its magic word.
+Skipped members can update existing unresolved names under the restored
+`0407` rule. They cannot introduce new names into the directory.
+
+The directory used during selection carries the member symbol values
+before placement. A later linker pass must build the final symbol
+directory with relocated values before comparing duplicate definitions or
+writing the object. The existing assembler remains in the compile path.
+
+The compact selector passed 14 execution cases under restored Unix V1
+using a 15,726-byte image from the application-emulated seed. Assembly
+inside the restored system still reports phase and branch errors on
+this source group. [Assembler discrepancy](https://github.com/frankischilling/bcc/issues/55).
 
 ## Outstanding questions
 
