@@ -1421,6 +1421,12 @@ convert seconds and nanoseconds and keep the low 32 bits. Linux's
 [timespec interface](https://github.com/torvalds/linux/blob/master/include/uapi/linux/time_types.h)
 is not that B record and must stay internal to the adapter.
 
+The s2 B library crosses into 1972 and handles its leap day. It prints
+December 32 the following January. The first-edition manual describes the
+earlier assembly library. The assembler, archive linker and both date routines
+ran under the restored kernel on 19 tick counts. [Comparison and object
+identity](../docs/historical-audit.md#dates-in-the-surviving-b-library).
+
 The existing BCC `ctime` contract writes 15 printable bytes and a NUL into the
 caller's 16-byte buffer. The native provider keeps that contract, including
 calendar boundaries and leap day, rather than reproducing the first-edition

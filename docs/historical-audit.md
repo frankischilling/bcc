@@ -235,6 +235,27 @@ positions. The host word-width option changes B arithmetic and storage.
 The kernel fixture exercises the restored file-position arithmetic.
 [Unix V1 seek(II)](../historical-docs/unix-v1-docs/unix-sys-calls-p2.md#sys-seek-ii).
 
+### Dates in the surviving B library
+
+The November 1971 `ctime(III)` page warns that the assembly routine can print
+December 32 for January 1. The s2 tape's **B** routine handles the first
+year change and February 29, 1972. It prints December 32 on January 1, 1973.
+Its conversion also loses low tick bits. At 60 ticks it printed
+`Jan  1 00:00:00`, and at 119 ticks it printed `Jan  1 00:00:01`.
+The terminating byte in both records was zero.
+[First-edition library manual](../historical-docs/unix-v1-docs/unix-library-routines.pdf)
+and [s2 tape](https://www.tuhs.org/Archive/Distributions/Research/1972_stuff/s2-bits.tar.gz).
+
+The restored Unix V1 assembler and linker built a test entry against
+`/usr/lib/libb.a`. Its 868-byte `ctime.o` member has SHA-256
+`4fe5cb974101f08886d3497ed7fa439ab5699fa64227a61af4a1a06cb181e0c9`.
+The test follows both B entry cells, runs the linked 0407 executable under
+the restoration's 0407 loader patch, and reads 19 date records from the RK
+disk. It also compiles a BCC program for the same inputs. BCC retains whole
+seconds and calendar dates across the unsigned 32-bit tick range. This
+implements §8's time conversion and preserves the existing date interface.
+[Thompson §8](https://cm-bell-labs.github.io/who/dmr/kbman.html).
+
 ### Terminal mode and echo
 
 The Unix V1 kernel takes two DC-11 register words and one line-mode word.
