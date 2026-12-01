@@ -29,6 +29,16 @@ instruction tables and the KE11-A manual DEC-11-HKEA-D, §§1.1 and 2.1.
 The native arithmetic peripheral is memory-mapped; it must not be replaced
 with the later PDP-11 EIS instruction set.
 
+### Parenthesized lvalues
+
+Thompson §4.1.6 gives parentheses the job of changing expression binding.
+The [reconstructed parser](https://github.com/aap/b/blob/8779d9e8684d1daaa47c6fab1705194d732863bb/unix1_bdir/bc.B)
+also consumes a closing parenthesis without emitting an operation. The PDP-11
+seed and the B-written frontend used to load a word there, so they rejected
+`((x))=7` and `&(x)`. Both parsers now carry the address through the group
+until its consumer needs a value. Grouping an assignment, arithmetic result,
+or conditional still produces a value.
+
 ### Computed addresses and sparse files
 
 Thompson §§3 and 4.1.7 define the address of an indirection as its operand

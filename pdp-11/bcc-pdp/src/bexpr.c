@@ -94,6 +94,14 @@ namelv() {
 }
 
 /* Returns 1 if R0 holds an lvalue (address), 0 if rvalue. */
+grpend(lv) {
+    extern tok;
+    int tok;
+    if (tok != ')') fatal("expected )");
+    gettok();
+    return(lv);
+}
+
 atomlv() {
 	extern tok, tval, tstr, tnam, tstrbuf, tstrlen;
 	int  tok, tval, tstr, tstrlen;
@@ -115,12 +123,9 @@ atomlv() {
 		return (0);
 	}
 	if (tok == '(') {
-		gettok();
-		exprv();
-		if (tok != ')') fatal("expected )");
-		gettok();
-		return (0);
-	}
+        gettok();
+        return(grpend(exprlv()));
+    }
 	if (tok == '&') {
 		gettok();
 		if (!primlv()) fatal("& requires lvalue");
@@ -289,17 +294,19 @@ binary(minprc) {
 }
 
 /* Parentheses do not need to retain assignment and branch temporaries. */
-exprv() {
+exprlv() {
     extern tok;
     int tok;
     stkchk();
     if (tok == '(') {
-        gettok(); exprv();
-        if (tok != ')') fatal("expected )");
-        gettok(); exprtl(primtl(0));
-        return;
+        gettok();
+        return(exprtl(primtl(grpend(exprlv()))));
     }
-    exprtl(unary());
+    return(exprtl(unary()));
+}
+
+exprv() {
+    if (exprlv()) cgdrfr();
 }
 
 exprtl(islv) {
@@ -325,9 +332,12 @@ exprtl(islv) {
 				cgcae(bop);
 			}
 		}
-		return;
+		return(0);
 	}
-	if (islv) cgdrfr();
+	if (islv) {
+        if (!binfo()) if (tok != '?') return(1);
+        cgdrfr();
+    }
 	binary(1);
 	if (tok == '?') {
 		gettok();
@@ -341,6 +351,7 @@ exprtl(islv) {
 		exprv();
 		cgtne(lend);
 	}
+    return(0);
 }
 
 /* External entry point for statement parser. */

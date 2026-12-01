@@ -21,6 +21,7 @@ from encode_vm import encode
 from v1_files import FileSystem
 
 CASES = {
+    'grouping': (NATIVE / 'tests/run/t122_grouped_lvalues.b').read_text(),
     'calls': 'f(n){if(n) return(n+f(n-1));return(0);}'
              'main(){extrn putchar;if(f(5)!=15) return(1);putchar(79);putchar(75);putchar(10);return(0);}',
     'names': 'break 7;continue(n){return(n+2);}'

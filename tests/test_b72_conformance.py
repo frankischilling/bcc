@@ -14,6 +14,9 @@ CASES = {
     'backslash_before_quote': (r"""main(){extrn char;auto p;p="\";return(char(p,0)!=92 | char(p,1)!=4);}""", 0),
 
     'address_rvalue_rejected': ('main(){auto p;p= &(1+2);return(0);}', None),
+    'grouped_lvalue': ('main(){auto x,p;x=5;((x))=7;p= &(x);if(++(x)!=8)return(1);((*p))=+2;return(x!=10);}', 0),
+    'grouped_assignment_increment': ('main(){auto x;(x=1)++;return(0);}', None),
+    'grouped_conditional_address': ('main(){auto x,y;return(&(1?x:y));}', None),
     'call_index_lvalue': ('data[2];fetch(){extrn data;return(data);} main(){extrn fetch,data;auto p;fetch()[1]=42;p= &fetch()[1];return(*p!=42 | p!= &data[1]);}',0),
     'no_argument_exit': ('main(){extrn exit; exit(); return(9);}', 0),
     'source_defined_exit': ('exit(){return(42);} main(){extrn exit;return(exit()!=42);}', 0),
