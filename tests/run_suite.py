@@ -89,6 +89,8 @@ def main():
             commands.append((command, label))
 
         enqueue([sys.executable, str(root / 'tests/test_compiler_storage.py')], 'compiler allocation sizes')
+        enqueue([sys.executable, str(root/'pdp-11/bcc-pdp/tests/examples.py'),
+                 '--compiler', str(compiler)], 'PDP-11 examples on the host')
         for word in ('16', '32', 'host'):
             enqueue([sys.executable, str(root/'tests/test_expression_differential.py'),
                      '--compiler', str(compiler), '--word', word], f'generated expressions ({word})')

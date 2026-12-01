@@ -1,6 +1,6 @@
-/* e.b - kbman §9.2.  Print the constant e-2 to about 200 decimal digits.
+/* e.b - kbman §9.2.  Print 400 digits from the finite series for e-2.
  * Scaled down from the manual's 4000 (uses v[200] instead of v[2000]).
- * Output: 50 chars per line, in groups of 5.  Slow under apout. */
+ * Output: 50 digits per line, in groups of 5.  Slow under apout. */
 v[200];
 n 200;
 
@@ -32,4 +32,5 @@ main() {
 		}
 	}
 	putchar('*n');
+	return(0);
 }

@@ -172,8 +172,8 @@ optional `main(count, values)` parameters exclude the program name.
 
 ## §9  Examples
 
-✔ `examples/printn.b` - kbman §9.1 verbatim
-✔ `examples/e.b` - kbman §9.2 (scaled to 200 digits - full 4000 takes
+✔ `examples/printn.b` - library demonstration of kbman §9.1
+✔ `examples/e.b` - kbman §9.2 (scaled to 200 terms and 400 output digits - full 4000 takes
   > an hour under apout)
 ✔ `examples/printfdemo.b` - exercises kbman §9.3 printf
 

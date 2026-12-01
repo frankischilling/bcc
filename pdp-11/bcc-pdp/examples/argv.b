@@ -6,7 +6,6 @@ pr(s) {
 	while (1) {
 		c = char(s, i);
 		if (c == 0) return;
-		if (c == '*e') return;
 		putchar(c);
 		i = i + 1;
 	}
@@ -24,4 +23,5 @@ main() {
 		putchar('*n');
 		i = i + 1;
 	}
+	return(0);
 }

@@ -7,8 +7,9 @@ main() {
 		sp = 8 - row;
 		while (sp > 0) { putchar(' '); sp = sp - 1; }
 		st = 2 * row - 1;
-		while (st > 0) { putchar('*'); st = st - 1; }
+		while (st > 0) { putchar('**'); st = st - 1; }
 		putchar('*n');
 		row = row + 1;
 	}
+	return(0);
 }

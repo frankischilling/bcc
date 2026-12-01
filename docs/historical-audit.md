@@ -153,6 +153,20 @@ reserves. The host shift regression compares the runtime expression against
 the expected value and the folded switch label for 16-bit, 32-bit and host
 word models, in both single- and multiple-file builds.
 
+### Utility examples
+
+The example tests build all sixteen PDP-11 programs and run them with
+real arguments, including an empty string and a byte of value four.
+The compatibility host build previously truncated the first operand to
+`copy from to`. The strict seed rejected an undeclared reference to its
+buffer. Copy and comparison now use the operands after the program name.
+Inside Unix V1, copying 260 bytes over a longer destination preserved
+the source, truncated the destination to the correct length, and produced
+two identical files. The test reads both files back from the RK disk.
+The comparator also checks read errors and byte differences across a block
+boundary. The expected output files for Fibonacci and the other examples
+are checked as bytes.
+
 ## Outstanding questions
 
 Thompson §4.1.8 describes evaluation of arguments before the function
@@ -171,6 +185,13 @@ bootstrap retains its existing acceptance of arbitrary expressions in an
 unselected conditional branch; the host folder requires syntactically constant
 operands even when not evaluated. The shared arithmetic and selected-branch
 behavior is tested, but the compatibility-only acceptance rules still differ.
+
+In the pinned apout V2 syscall observer, Linux child PIDs can truncate to
+negative 16-bit values. A fresh Linux PID namespace and the restored V1
+kernel both pass the fork fixture. The narrowed C-output runtimes expose
+the wide Linux PID instead. A host-side translation must keep distinct
+live children identifiable across fork, wait and exec. These behaviors
+and the process-ID probes are tracked in [issue 19](https://github.com/frankischilling/bcc/issues/19).
 
 The host adapter can validate the translated 16-bit map, but it cannot infer
 allocation bounds for arbitrary raw native host addresses. Packed strings and

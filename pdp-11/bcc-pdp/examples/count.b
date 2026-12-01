@@ -1,6 +1,7 @@
 digits[10] 0,0,0,0,0,0,0,0,0,0;
 
 main() {
+	extrn digits, getchar, putchar, printn;
 	auto c, i;
 	while ((c = getchar()) != '*e') {
 		if (c >= '0') if (c <= '9')
@@ -10,8 +11,9 @@ main() {
 	while (i < 10) {
 		putchar('0' + i);
 		putchar(':');
-		putchar('0' + digits[i]);
+		printn(digits[i],10);
 		putchar('*n');
 		i++;
 	}
+	return(0);
 }
