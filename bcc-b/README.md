@@ -30,9 +30,9 @@ the runtime directory explicitly:
 /path/to/bbc --libdir /path/to/bcc/lib program.b -o program
 ```
 
-Input, output, library, and extra compiler arguments are quoted for the
-runtime's shell-free command parser. Spaces and apostrophes in paths are
-supported; shell expansion and redirection are not performed.
+The driver keeps operating system paths and arguments as NUL-terminated
+byte strings. Spaces, apostrophes, and byte 004 survive the transfer to GCC.
+Each `-X` forwards one argument directly to GCC.
 
 `-S` prints generated C. `--emit-c` writes `input.b.c` beside each `.b` input
 without compiling. Inputs with other suffixes get a private temporary C file

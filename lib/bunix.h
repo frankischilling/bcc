@@ -73,6 +73,19 @@ static inline word __bcc_unix_seek(word fd, word offset, word origin) {
     return lseek((int)fd, position, (int)origin) < 0 ? (word)-1 : (word)0;
 }
 
+static inline word __bcc_unix_run(char *const argv[]) {
+    pid_t pid = fork();
+    if (pid == 0) {
+        execvp(argv[0], argv);
+        _exit(127);
+    }
+    if (pid < 0) return -1;
+    int status;
+    pid_t waited;
+    do { waited = waitpid(pid, &status, 0); } while (waited < 0 && errno == EINTR);
+    return waited == pid ? (word)status : (word)-1;
+}
+
 /* Split a mutable command into arguments and release it after running it. */
 static inline word __bcc_unix_system(char *line) {
     if (!line) return -1;
@@ -109,16 +122,7 @@ static inline word __bcc_unix_system(char *line) {
     }
     if (argc == 0) goto done;
     argv[argc] = NULL;
-    pid_t pid = fork();
-    if (pid == 0) {
-        execvp(argv[0], argv);
-        _exit(127);
-    }
-    if (pid < 0) goto done;
-    int st = 0;
-    pid_t w;
-    do { w = waitpid(pid, &st, 0); } while (w < 0 && errno == EINTR);
-    if (w == pid) result = (word)st;
+    result = __bcc_unix_run(argv);
 
 done:
     free(argv);

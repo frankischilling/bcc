@@ -56,6 +56,40 @@ def driver_cases(compiler, work):
     for path in kept:
         path.unlink()
 
+    prefix = work / 'raw.b'
+    prefix.write_text('main(){return(7);}')
+    raw = work / 'raw.b\x04 path.b'
+    raw.write_text('main(){return(42);}')
+    raw_output = work / "out\x04 with 'quotes'"
+    output_prefix = work / 'out'
+    output_prefix.write_bytes(b'keep this file')
+    result = build(raw, '-o', raw_output)
+    if result.returncode == 0 and raw_output.is_file():
+        result = subprocess.run([raw_output], capture_output=True, timeout=10)
+    yield ('raw-input-and-output', result.returncode == 42
+           and output_prefix.read_bytes() == b'keep this file', result.stderr)
+
+    result = build('--emit-c', raw)
+    generated = raw.with_suffix('.b.c')
+    yield ('raw-generated-c', result.returncode == 0 and generated.is_file()
+           and b'int main' in generated.read_bytes()
+           and not prefix.with_suffix('.b.c').exists(), result.stderr)
+
+    # A byte in a filename can follow a complete compiler option.
+    (work / '-S\x04.b').write_text('main(){return(21);}')
+    result = build('-S\x04.b', '-o', executable)
+    if result.returncode == 0 and not result.stdout and executable.is_file():
+        result = subprocess.run([executable], capture_output=True, timeout=10)
+    yield 'raw-option-prefix', result.returncode == 21, result.stderr
+
+    runtime = work / 'runtime\x04lib'
+    runtime.symlink_to(ROOT / 'lib', target_is_directory=True)
+    (work / 'header').write_text('#error unexpected path\n')
+    header = work / "header\x04 with 'quotes'.h"
+    header.write_text('#define EXACT_ARGUMENT 1\n')
+    result = build('--libdir', runtime, source, '-o', executable, '-X', '-include', '-X', header)
+    yield 'raw-library-and-extra-arguments', result.returncode == 0, result.stderr
+
     tools = work / 'tools'
     tools.mkdir()
     gcc = tools / 'gcc'
