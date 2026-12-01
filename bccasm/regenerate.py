@@ -14,8 +14,8 @@ FLAGS = ['-std=c99', '-O2', '-fno-ident', '-S']
 
 
 def hashes():
-    return {f'bcc-c/{name}': hashlib.sha256((ROOT / 'bcc-c' / name).read_bytes()).hexdigest()
-            for name in ['bcc.h', *(name + '.c' for name in SOURCES)]}
+    paths = ['bcc-c/bcc.h', 'lib/bpaths.h', *(f'bcc-c/{name}.c' for name in SOURCES)]
+    return {path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path in paths}
 
 
 def main():
@@ -26,7 +26,10 @@ def main():
     parser.add_argument('--cc', default=os.environ.get('CC', 'gcc'))
     args = parser.parse_args()
     manifest = ROOT / 'bccasm/generated/manifest.json'
-    current = hashes()
+    try:
+        current = hashes()
+    except OSError as error:
+        parser.error(f'cannot read assembly source: {error}')
     if args.check or args.verify:
         try:
             saved = json.loads(manifest.read_text())

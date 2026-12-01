@@ -10,6 +10,9 @@
 #define B_CALL_DEFINE
 #include "libb.h"
 #include "bunix.h"
+#if WORD_BITS == 0 && B_BYTEPTR
+#include "bpaths.h"
+#endif
 #include "bargs.h"
 
 /* Global I/O State */
@@ -431,6 +434,36 @@ word b_system(word cmd) {
     return __bcc_unix_system(__b_dup_bstr(cmd));
 }
 
+#if WORD_BITS == 0 && B_BYTEPTR
+word bcc_bootstrap_same_path(word left, word right) {
+    return bcc_same_path(B_CPTR(left), B_CPTR(right));
+}
+
+word bcc_bootstrap_open(word path, word writable) {
+    if (!path) return -1;
+    return open(B_CPTR(path), writable ? O_WRONLY | O_CREAT | O_TRUNC : O_RDONLY, 0666);
+}
+
+word bcc_bootstrap_run(word arguments, word count) {
+    if (count <= 0 || (uword)count >= SIZE_MAX / sizeof(char *) ||
+        !__bcc_unix_words_valid(arguments, (size_t)count)) return -1;
+    size_t length = (size_t)count;
+    char **argv = malloc((length + 1) * sizeof(*argv));
+    if (!argv) return -1;
+    for (size_t i = 0; i < length; ++i) {
+        word argument = B_INDEX(arguments, i);
+        if (!argument) {
+            free(argv);
+            return -1;
+        }
+        argv[i] = B_CPTR(argument);
+    }
+    argv[length] = NULL;
+    word result = __bcc_unix_run(argv);
+    free(argv);
+    return result;
+}
+#endif
 
 /* Time/Delay */
 

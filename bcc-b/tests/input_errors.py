@@ -56,6 +56,88 @@ def driver_cases(compiler, work):
     for path in kept:
         path.unlink()
 
+    prefix = work / 'raw.b'
+    prefix.write_text('main(){return(7);}')
+    raw = work / 'raw.b\x04 path.b'
+    raw.write_text('main(){return(42);}')
+    raw_output = work / "out\x04 with 'quotes'"
+    output_prefix = work / 'out'
+    output_prefix.write_bytes(b'keep this file')
+    result = build(raw, '-o', raw_output)
+    if result.returncode == 0 and raw_output.is_file():
+        result = subprocess.run([raw_output], capture_output=True, timeout=10)
+    yield ('raw-input-and-output', result.returncode == 42
+           and output_prefix.read_bytes() == b'keep this file', result.stderr)
+
+    result = build('--emit-c', raw)
+    generated = raw.with_suffix('.b.c')
+    yield ('raw-generated-c', result.returncode == 0 and generated.is_file()
+           and b'int main' in generated.read_bytes()
+           and not prefix.with_suffix('.b.c').exists(), result.stderr)
+
+    # A byte in a filename can follow a complete compiler option.
+    (work / '-S\x04.b').write_text('main(){return(21);}')
+    result = build('-S\x04.b', '-o', executable)
+    if result.returncode == 0 and not result.stdout and executable.is_file():
+        result = subprocess.run([executable], capture_output=True, timeout=10)
+    yield 'raw-option-prefix', result.returncode == 21, result.stderr
+
+    runtime = work / 'runtime\x04lib'
+    runtime.symlink_to(ROOT / 'lib', target_is_directory=True)
+    (work / 'header').write_text('#error unexpected path\n')
+    header = work / "header\x04 with 'quotes'.h"
+    header.write_text('#define EXACT_ARGUMENT 1\n')
+    result = build('--libdir', runtime, source, '-o', executable, '-X', '-include', '-X', header)
+    yield 'raw-library-and-extra-arguments', result.returncode == 0, result.stderr
+
+    aliases = work / 'aliases'
+    aliases.mkdir()
+    protected = aliases / 'protected.b'
+    protected_bytes = b'main(){return(42);}'
+    protected.write_bytes(protected_bytes)
+    hard = aliases / 'hard'
+    os.link(protected, hard)
+    symlink = aliases / 'symbolic'
+    symlink.symlink_to(protected.name)
+    for label, target in (('same-path', protected), ('hard-link', hard), ('symbolic-link', symlink)):
+        result = build(protected, '-o', target)
+        yield ('input-as-executable-' + label, result.returncode > 0
+               and b'would overwrite an input' in result.stderr
+               and protected.read_bytes() == protected_bytes, result.stderr)
+
+    sidecar = protected.with_suffix('.b.c')
+    os.link(protected, sidecar)
+    result = build('--emit-c', protected)
+    yield ('input-as-generated-c', result.returncode > 0
+           and b'would overwrite an input' in result.stderr
+           and protected.read_bytes() == protected_bytes, result.stderr)
+    sidecar.unlink()
+
+    earlier = aliases / 'earlier.b'
+    later = aliases / 'later.b'
+    earlier.write_text('one 1;')
+    later.write_text('two 2;')
+    earlier_c = earlier.with_suffix('.b.c')
+    later_c = later.with_suffix('.b.c')
+    later_c.symlink_to(earlier_c.name)
+    result = build('--emit-c', earlier, later)
+    yield ('generated-c-dangling-alias', result.returncode > 0
+           and b'generated C paths share an output' in result.stderr
+           and later_c.is_symlink() and not earlier_c.exists(), result.stderr)
+    later_c.unlink()
+
+    aliased_parent = aliases / 'same-directory'
+    aliased_parent.symlink_to(aliases, target_is_directory=True)
+    result = build('--emit-c', earlier, aliased_parent / earlier.name)
+    yield ('generated-c-parent-alias', result.returncode > 0
+           and b'generated C paths share an output' in result.stderr
+           and not earlier_c.exists(), result.stderr)
+
+    result = build('-S', protected, '-o', protected)
+    yield ('stdout-only-ignores-output-path', result.returncode == 0
+           and b'int main' in result.stdout
+           and protected.read_bytes() == protected_bytes, result.stderr)
+
     tools = work / 'tools'
     tools.mkdir()
     gcc = tools / 'gcc'

@@ -171,6 +171,13 @@ word b_execl(word path, ...);
 word b_execv(word path, word argv, word count);
 word b_system(word cmd);
 
+/* The host B bootstrap passes NUL-terminated strings to the operating system. */
+#if WORD_BITS == 0 && B_BYTEPTR
+word bcc_bootstrap_same_path(word left, word right);
+word bcc_bootstrap_open(word path, word writable);
+word bcc_bootstrap_run(word arguments, word count);
+#endif
+
 /* Time/delay */
 word b_usleep(word usec);
 word b_time(word tvp);

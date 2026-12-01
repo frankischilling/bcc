@@ -8,14 +8,15 @@
   ],
   "sources": {
     "bcc-c/bcc.h": "1465a624aa4fc5075f43ea8eebf65e139d53d54a57f371d86455bb9219afad4c",
+    "lib/bpaths.h": "a033c6b2644621ed0288f6a7b85237cf7d4c9bd4baf34ee4700638ce39d36016",
     "bcc-c/util.c": "683d31c79c8b2c1c8681240dff903d920f366061bcfce11c43deae20c657f993",
     "bcc-c/lexer.c": "f7fc6405d0f11019b6691e86e2247040ff02ddcc6a97aa0b87b07b666096ebaa",
     "bcc-c/parser.c": "11248ed610178c1b18c11c615029efc84dc53379c82bb3dfae75e5a8e2b5ca95",
     "bcc-c/sem.c": "13ad5c28cfc840ea5b606bc89e8a4a9dd2a152a95a31683145ddfbab0729a3b2",
     "bcc-c/arena.c": "4b5303dbbbcd6247c3e1bb8452c61060fbb07a0a2563a72894eee999e0b90812",
     "bcc-c/emitter.c": "c1ec2c6e1eb53d1509edc85ba6ded8352423b9a95417f9fda8f07a69660584ba",
-    "bcc-c/runtime_cache.c": "33dd5a5af056ac29f4cbe26457ba1f8e736e8b07bc5266d7af3c067644d46fe2",
-    "bcc-c/main.c": "c00983aba2ea69c047eef2851cbaa5ef45a8f65a15d2b7a8b3ce7c89a2040f81"
+    "bcc-c/runtime_cache.c": "e700a3cbc1039704489b64657e26d8463d07b37f606d69835359a35df1a0f55d",
+    "bcc-c/main.c": "56825d5daf4c43db547232f08259131f1fc31aecc4324f7d0a24aa6ec02fc119"
   },
   "assembly": {
     "util.s": "5ae73e2700c0bb860cc406f7b8c4e30d74cb7504985aebc7353e0ddecd81aa35",
@@ -24,7 +25,7 @@
     "sem.s": "e18953a61e010010fabb966088bcbbeada35fb52b7d4953edd524dc6555cf9b6",
     "arena.s": "f4b8574aa52e13e31c4e86a26068bf2508ce43a6fbea8119aec94d3bdf47c9b5",
     "emitter.s": "4000010b330e60cfece92d3ae97a7b63b9c756555e1fca909fdae91377773978",
-    "runtime_cache.s": "dbb2ccc9e6700a7468b70aa2994026c4ecc201ca97fa2fdc984085fe9131ab9a",
-    "main.s": "c57a78ac8c1af542970ed7f852c34ecf2727d5efd377687cb6bbbc597273cade"
+    "runtime_cache.s": "86368951640b286f78e9ef0b7ebc1889846b37a23cb782d8542adf835b8da8b6",
+    "main.s": "fb6b6af6094f08c3bc329d6ba87a232d24db3c8a8f7a8f1fe12cae74ed6d6fd5"
   }
 }
