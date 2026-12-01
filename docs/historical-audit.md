@@ -345,6 +345,29 @@ when applying that addend. The `0405` external cases use the positions
 and addends specified in the November 1971 manual.
 [Pinned linker](https://github.com/jserv/unix-v1/blob/7bce7b1e3f8cc08582ffcfd01d4e25273dc6646a/src/cmd/ld1.s).
 
+### Global symbols and common storage
+
+The restored `0407` linker accepts repeated identical absolute definitions
+and diagnoses conflicting definitions. A strong definition supersedes a
+common declaration. The installed linker uses the later size for two
+common declarations of the same name. A later undefined declaration
+with value zero can clear the size. The linker assembled from the pinned
+`ld1.s`, `ld2.s` and `ldx.s` kept the larger sizes in both input orders.
+In the same two orders its BSS was 18 bytes. The installed linker used
+12 and 14 bytes respectively.
+
+The B directory follows the installed linker for `0407`. It allocates
+common storage at the start of BSS in directory order, rounding each
+size to a word. The `0405` path follows the November 1971 manual and
+treats the value of an undefined external as unspecified. It does not
+treat that value as a common size.
+
+A common declaration in a skipped `0407` archive member can still
+change an existing unresolved symbol. The directory exposes that
+update separately from deciding whether to load a member. A common
+declaration alone does not select a member.
+[Linker comparison](https://github.com/frankischilling/bcc/issues/41).
+
 ## Outstanding questions
 
 Compatibility case expressions are not part of the B72 grammar. The C-output

@@ -55,6 +55,14 @@ independent toolchain.
 - `linker/apply.b` maps a decoded external relocation to a symbol index
   and applies a relocation once the caller supplies the final placement
   and symbol address. Its result is the low 16 bits of the relocated word.
+- `linker/global.b` stores unresolved and defined global names in a
+  caller-owned table. Give `glinit` a four-word state and six words per
+  entry. `gladd` takes the symbol type and its value in output-section
+  coordinates. `glneed` checks whether a definition would select an
+  archive member. `glhint` applies an unresolved archive declaration
+  to an existing unresolved `0407` symbol. After selection, `glplace`
+  turns common symbols into BSS definitions and returns the space they
+  use through its third argument.
 - `src/ic.b` reads bounded records in 128-byte input blocks and checks signed
   16-bit decimal fields. Selecting a new input discards unread buffered bytes.
 - `src/resolver16.b` keeps the native resolver at 200 symbols and a 2,047-byte
