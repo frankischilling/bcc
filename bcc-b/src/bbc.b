@@ -221,19 +221,19 @@ write_all(fd, data, n) {
 
 read_file(path) {
     auto fd, cap, data, n, total;
-    extrn malloc, openr, read, close;
+    extrn malloc, bcc_bootstrap_open, read, close;
     cap = 1048576;
     data = malloc(cap + 1);
-    fd = openr(10, path);
+    fd = bcc_bootstrap_open(path, 0);
     if (fd < 0) fatal("cannot open input");
     total = 0;
-    n = read(10, data + total, cap - total);
+    n = read(fd, data + total, cap - total);
     while (n > 0) {
         total = total + n;
         if (total >= cap) fatal("input too large");
-        n = read(10, data + total, cap - total);
+        n = read(fd, data + total, cap - total);
     }
-    fd = close(10);
+    fd = close(fd);
     if (n < 0) fatal("cannot read input");
     if (fd < 0) fatal("cannot close input");
     lchar(data, total, 0);
@@ -255,8 +255,8 @@ save_c(fd, data, n) {
 
 save_file(path, data, n) {
     auto fd;
-    extrn openw;
-    fd = openw(11, path);
+    extrn bcc_bootstrap_open;
+    fd = bcc_bootstrap_open(path, 1);
     if (fd < 0) fatal("cannot open output");
     save_c(fd, data, n);
 }
@@ -2148,38 +2148,53 @@ compile_to_c(data, length) {
     return(buf_take(OUT));
 }
 
-ends_b(s) {
+/* Driver paths and arguments use the operating system's NUL terminator. */
+oslen(s) {
     auto n;
-    n = slen(s);
-    if (n < 2) return(0);
-    if (char(s, n - 2) != '.') return(0);
-    if (char(s, n - 1) != 'b') return(0);
-    return(1);
+    n = 0;
+    while (char(s,n)) n++;
+    return(n);
 }
 
-/* Quote one argument for the runtime's shell-free command parser. */
-cmdarg(b, s) {
+oseq(raw, option) {
     auto i, c;
-    buf_ch(b, 047);
     i = 0;
-    while (i < slen(s)) {
-        c = char(s, i);
-        if (c == 047) {
-            buf_ch(b, 047);
-            buf_ch(b, 0134);
-            buf_ch(b, 047);
-            buf_ch(b, 047);
-        } else buf_ch(b, c);
-        i = i + 1;
+    while ((c = char(option,i)) != 4) {
+        if (char(raw,i) != c) return(0);
+        i++;
     }
-    buf_ch(b, 047);
+    return(char(raw,i) == 0);
+}
+
+oscat(left,right) {
+    auto a,b,i,result;
+    extrn malloc;
+    a = oslen(left);
+    b = oslen(right);
+    result = malloc(a+b+1);
+    if (!result) fatal("cannot allocate argument");
+    i = 0;
+    while (i < a) { lchar(result,i,char(left,i)); i++; }
+    i = 0;
+    while (i < b) { lchar(result,a+i,char(right,i)); i++; }
+    lchar(result,a+b,0);
+    return(result);
+}
+
+ends_b(s) {
+    auto n;
+    n = oslen(s);
+    if (n < 2) return(0);
+    return((char(s,n-2) == '.') & (char(s,n-1) == 'b'));
 }
 
 runtime_dir(prog) {
-    auto i, last, b;
+    auto i, length, last, b, path;
+    extrn free;
     i = 0;
+    length = oslen(prog);
     last = -1;
-    while (i < slen(prog)) {
+    while (i < length) {
         if (char(prog, i) == '/') last = i;
         i = i + 1;
     }
@@ -2190,22 +2205,32 @@ runtime_dir(prog) {
         i = i + 1;
     }
     buf_str(b, "../../../lib");
-    return(buf_take(b));
+    path = buf_take(b);
+    free(b);
+    return(path);
 }
 
-build_cmd(cfiles, nc, out, extras, nextra) {
-    auto b, i, map;
-    extrn free;
-    b = buf_new(4096);
-    buf_str(b, "gcc -std=c99 -O2 -Wno-implicit-function-declaration -I ");
-    cmdarg(b, LIBDIR);
-    if (STRICT) buf_str(b, " -D__bcc_strict_runtime=1 -DB_BYTEPTR=0 -DWORD_BITS=0 -o ");
-    else buf_str(b, " -D__bcc_strict_runtime=0 -DB_BYTEPTR=1 -DWORD_BITS=0 -o ");
-    cmdarg(b, out);
+run_cc(cfiles, nc, out, extras, nextra) {
+    auto args, n, i, map, maps, runtime, status;
+    extrn malloc, free, bcc_bootstrap_run;
+    args = malloc((16 + 2*nc + nextra) * &0[1]);
+    if (!args) fatal("cannot allocate compiler arguments");
+    n = 0;
+    args[n++] = "gcc*0";
+    args[n++] = "-std=c99*0";
+    args[n++] = "-O2*0";
+    args[n++] = "-Wno-implicit-function-declaration*0";
+    args[n++] = "-I*0";
+    args[n++] = LIBDIR;
+    args[n++] = STRICT ? "-D__bcc_strict_runtime=1*0" : "-D__bcc_strict_runtime=0*0";
+    args[n++] = STRICT ? "-DB_BYTEPTR=0*0" : "-DB_BYTEPTR=1*0";
+    args[n++] = "-DWORD_BITS=0*0";
+    args[n++] = "-o*0";
+    args[n++] = out;
+    maps = n;
     i = 0;
     while (i < nc) {
-        buf_ch(b, ' ');
-        cmdarg(b, cfiles[i]);
+        args[n++] = cfiles[i];
         /* GCC records the input's name in the executable. */
         map = buf_new(128);
         buf_str(map, "-ffile-prefix-map=");
@@ -2213,21 +2238,25 @@ build_cmd(cfiles, nc, out, extras, nextra) {
         buf_str(map, "=bbc-unit-");
         buf_num(map, i);
         buf_str(map, ".c");
-        buf_ch(b, ' ');
-        cmdarg(b, map[0]);
-        free(map[0]); free(map);
-        i = i + 1;
+        args[n++] = map[0];
+        free(map);
+        i++;
     }
-    buf_ch(b, ' ');
-    cmdarg(b, scat(LIBDIR, "/libb.c"));
-    buf_str(b, " -ldl -lm");
+    runtime = oscat(LIBDIR, "/libb.c*0");
+    args[n++] = runtime;
+    args[n++] = "-ldl*0";
+    args[n++] = "-lm*0";
     i = 0;
-    while (i < nextra) {
-        buf_ch(b, ' ');
-        cmdarg(b, extras[i]);
-        i = i + 1;
+    while (i < nextra) args[n++] = extras[i++];
+    status = bcc_bootstrap_run(args,n);
+    i = 0;
+    while (i < nc) {
+        free(args[maps+2*i+1]);
+        i++;
     }
-    return(buf_take(b));
+    free(runtime);
+    free(args);
+    return(status);
 }
 
 usage() {
@@ -2237,17 +2266,17 @@ usage() {
 
 main() {
     auto ac, i, emit_stdout, emit_c, keep_c, out, inputs, ninputs, cfiles, nc;
-    auto a, csrc, cname, cmd, rc, extras, nextra, sources;
-    extrn argc, argv, malloc, free, system;
-    ac = argc();
-    LIBDIR = runtime_dir(argv(0));
+    auto a, csrc, cname, rc, extras, nextra, sources;
+    extrn argv, malloc, free;
+    ac = argv[0];
+    LIBDIR = runtime_dir(argv[1]);
     emit_stdout = 0;
     emit_c = 0;
     keep_c = 0;
     VERBOSE = 0;
     STRICT = 0;
     WANT_NCURSES = 0;
-    out = "a.out";
+    out = "a.out*0";
     inputs = malloc(256 * &0[1]);
     cfiles = malloc(256 * &0[1]);
     extras = malloc(256 * &0[1]);
@@ -2255,44 +2284,44 @@ main() {
     nextra = 0;
     i = 1;
     while (i < ac) {
-        a = argv(i);
-        if (streq(a, "-S")) {
+        a = argv[i+1];
+        if (oseq(a, "-S")) {
             emit_stdout = 1;
-        } else if (streq(a, "--emit-c")) {
+        } else if (oseq(a, "--emit-c")) {
             emit_c = 1;
             keep_c = 1;
-        } else if (streq(a, "--keep-c")) {
+        } else if (oseq(a, "--keep-c")) {
             keep_c = 1;
-        } else if (streq(a, "-v")) {
+        } else if (oseq(a, "-v")) {
             VERBOSE = 1;
-        } else if (streq(a, "--strict")) {
+        } else if (oseq(a, "--strict")) {
             STRICT = 1;
-        } else if (streq(a, "--pedantic")) {
+        } else if (oseq(a, "--pedantic")) {
             STRICT = 1;
-        } else if (streq(a, "-l")) {
+        } else if (oseq(a, "-l")) {
             i = i + 1;
             if (i >= ac) fatal("missing -l value");
-            if (streq(argv(i), "ncurses") | streq(argv(i), "panel")) WANT_NCURSES = 1;
+            if (oseq(argv[i+1], "ncurses") | oseq(argv[i+1], "panel")) WANT_NCURSES = 1;
             if(nextra>=256) fatal("too many compiler options");
-            extras[nextra] = scat("-l", argv(i));
+            extras[nextra] = oscat("-l*0", argv[i+1]);
             nextra = nextra + 1;
-        } else if (streq(a, "-X")) {
+        } else if (oseq(a, "-X")) {
             i = i + 1;
             if (i >= ac) fatal("missing -X value");
             if(nextra>=256) fatal("too many compiler options");
-            extras[nextra] = argv(i);
+            extras[nextra] = argv[i+1];
             nextra = nextra + 1;
-        } else if (streq(a, "--libdir")) {
+        } else if (oseq(a, "--libdir")) {
             i = i + 1;
             if (i >= ac) fatal("missing --libdir value");
-            LIBDIR = argv(i);
-        } else if (streq(a, "-o")) {
+            LIBDIR = argv[i+1];
+        } else if (oseq(a, "-o")) {
             i = i + 1;
             if (i >= ac) fatal("missing -o value");
-            out = argv(i);
-        } else if (streq(a, "--dump-tokens")) {
+            out = argv[i+1];
+        } else if (oseq(a, "--dump-tokens")) {
             fatal("--dump-tokens is not implemented");
-        } else if (streq(a, "--dump-ast")) {
+        } else if (oseq(a, "--dump-ast")) {
             fatal("--dump-ast is not implemented");
         } else {
             if(ninputs>=256) fatal("too many input files");
@@ -2317,7 +2346,7 @@ main() {
                 fatal("cannot write standard output");
         } else {
             if (emit_c & ends_b(inputs[i])) {
-                cname = scat(inputs[i], ".c");
+                cname = oscat(inputs[i], ".c*0");
                 save_file(cname, csrc, slen(csrc));
             } else cname = save_tempc(csrc, slen(csrc));
             cfiles[nc++] = cname;
@@ -2337,8 +2366,7 @@ main() {
         }
     }
     if (emit_c) return(0);
-    cmd = build_cmd(cfiles, nc, out, extras, nextra);
-    rc = system(cmd);
+    rc = run_cc(cfiles, nc, out, extras, nextra);
     if (!keep_c) remove_tempc();
     if (rc != 0) return(1);
     return(0);
