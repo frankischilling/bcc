@@ -136,6 +136,7 @@ class Scope(unittest.TestCase):
             (archive, archive + obj + 'changed other behavior', changes),
             (archive + obj, archive, [('M', SCOPE.BOOTSTRAP + 'linker/archive.b')]),
             (archive, archive + obj, [changes[0], changes[2]]),
+            (archive, archive + obj, [changes[0], ('M', changes[1][1]), changes[2]]),
             (archive, archive, [('M', 'docs/historical-audit.md')]),
         ):
             with self.subTest(head=head, paths=paths):

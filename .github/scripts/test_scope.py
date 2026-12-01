@@ -10,14 +10,12 @@ import sys
 
 BOOTSTRAP = 'pdp-11/bcc-pdp/bootstrap/'
 SUITE = 'tests/run_suite.py'
-TEST_NAMES = ('archive', 'object', 'relocation', 'link_words', 'globals',
-              'selection', 'layout', 'link_output')
-TEST_PATHS = {f'{BOOTSTRAP}test_{name}.py' for name in TEST_NAMES}
 DOCS = {'docs/historical-audit.md', BOOTSTRAP + 'README.md'}
 LINKER_SOURCE = re.compile(re.escape(BOOTSTRAP) + r'linker/[a-z][a-z0-9_]*\.b')
+TEST_PATH = re.escape(BOOTSTRAP) + r'test_[a-z][a-z0-9_]*\.py'
 REGISTRATION = re.compile(
     r"^        enqueue\(\[sys\.executable, str\(root/'("
-    + re.escape(BOOTSTRAP) + r"test_(?:" + '|'.join(TEST_NAMES) + r")\.py)'\),\n"
+    + TEST_PATH + r")'\),\n"
     r"                 '--compiler', str\(compiler\)\], '[^'\n]+'\)\n",
     re.MULTILINE,
 )
@@ -39,13 +37,13 @@ def linker_registrations(source):
 
 
 def select_scope(changes, base_suite, head_suite):
-    changed_tests = set()
+    changed_tests = {}
     relevant = False
     for status, path in changes:
         if status not in {'A', 'M'}:
             return 'full'
-        if path in TEST_PATHS:
-            changed_tests.add(path)
+        if re.fullmatch(TEST_PATH, path):
+            changed_tests[path] = status
             relevant = True
         elif LINKER_SOURCE.fullmatch(path):
             relevant = True
@@ -57,8 +55,9 @@ def select_scope(changes, base_suite, head_suite):
     head_other, head_entries = linker_registrations(head_suite)
     retained = {path: entry for path, entry in head_entries.items() if path in base_entries}
     added = head_entries.keys() - base_entries.keys()
+    new_tests = {path for path, status in changed_tests.items() if status == 'A'}
     if (base_other == head_other and list(retained.items()) == list(base_entries.items())
-            and changed_tests <= head_entries.keys() and added <= changed_tests):
+            and changed_tests.keys() <= head_entries.keys() and added == new_tests):
         return 'linker'
     return 'full'
 
