@@ -27,8 +27,11 @@ NATIVE_TESTS := test_elfimage.py \
 	test_frontend.py \
 	../pdp-11/bcc-pdp/bootstrap/test_source_reader.py
 
-native-stage-test:
-	@set -e; for test in $(NATIVE_TESTS); do python3 "$$test" $(NATIVE_FLAGS) --compiler "$(NATIVE_COMPILER)"; done
+.PHONY: $(addprefix native-check/,$(NATIVE_TESTS))
+native-stage-test: $(addprefix native-check/,$(NATIVE_TESTS))
+
+$(addprefix native-check/,$(NATIVE_TESTS)): native-check/%:
+	python3 "$*" $(NATIVE_FLAGS) --compiler "$(NATIVE_COMPILER)"
 
 native-test: stage3
 	$(MAKE) native-stage-test NATIVE_COMPILER="$(STAGE0)"

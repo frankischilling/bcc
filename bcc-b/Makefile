@@ -28,55 +28,62 @@ $(STAGE3): $(STAGE2) $(SRC)
 	mkdir -p $(BUILD)/stage3
 	$(STAGE2) $(SRC) -o $(STAGE3)
 
-test: stage3
+BOOTSTRAP_SUITES := intr_runtime \
+	output_errors \
+	switch_runtime \
+	tty_runtime \
+	external_scope \
+	putchar_runtime \
+	vector_extent \
+	seek_runtime \
+	char_storage \
+	argv_runtime \
+	global_storage \
+	declarations \
+	unix_metadata \
+	number_formatting \
+	open_runtime \
+	read_runtime \
+	docs_examples \
+	mkdir_runtime \
+	label_cells \
+	library_names \
+	allocation_sizes \
+	function_cells \
+	parameter_layout \
+	word_arithmetic \
+	reread_runtime \
+	call_frames \
+	library_bindings \
+	identifier_bytes
+BOOTSTRAP_TESTS := test-run test-conformance test-limits test-input-errors
+BOOTSTRAP_TESTS += $(foreach stage,1 2 3,$(addprefix test-stage$(stage)-,expression_differential $(BOOTSTRAP_SUITES)))
+
+.PHONY: $(BOOTSTRAP_TESTS)
+test: $(BOOTSTRAP_TESTS)
+
+$(BOOTSTRAP_TESTS): stage3
+
+test-run:
 	bash tests/run.sh
+
+test-conformance:
 	python3 tests/conformance.py
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_expression_differential.py --backend bootstrap --compiler build/stage$$stage/bbc; done
+
+test-limits:
 	python3 tests/limits.py
+
+test-input-errors:
 	python3 tests/input_errors.py
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_intr_runtime.py --bootstrap --compiler build/stage$$stage/bbc; done
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_output_errors.py --bootstrap --compiler build/stage$$stage/bbc; done
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_switch_runtime.py --bootstrap --compiler build/stage$$stage/bbc; done
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_tty_runtime.py --bootstrap --compiler build/stage$$stage/bbc; done
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_external_scope.py --bootstrap --compiler build/stage$$stage/bbc; done
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_putchar_runtime.py --bootstrap --compiler build/stage$$stage/bbc; done
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_vector_extent.py --bootstrap --compiler build/stage$$stage/bbc; done
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_seek_runtime.py --bootstrap --compiler build/stage$$stage/bbc; done
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_char_storage.py --bootstrap --compiler build/stage$$stage/bbc; done
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_argv_runtime.py --bootstrap --compiler build/stage$$stage/bbc; done
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_global_storage.py --bootstrap --compiler build/stage$$stage/bbc; done
-	@for stage in 1 2 3; do python3 ../tests/test_declarations.py --bootstrap --compiler build/stage$$stage/bbc || exit 1; done
 
-	@for stage in 1 2 3; do python3 ../tests/test_unix_metadata.py --bootstrap --compiler build/stage$$stage/bbc || exit 1; done
+define stage_tests
+test-stage$(1)-expression_differential:
+	python3 ../tests/test_expression_differential.py --backend bootstrap --compiler $(BUILD)/stage$(1)/bbc
 
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_number_formatting.py --bootstrap --compiler build/stage$$stage/bbc; done
-
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_open_runtime.py --bootstrap --compiler build/stage$$stage/bbc; done
-
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_read_runtime.py --bootstrap --compiler build/stage$$stage/bbc; done
-
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_docs_examples.py --bootstrap --compiler build/stage$$stage/bbc; done
-
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_mkdir_runtime.py --bootstrap --compiler build/stage$$stage/bbc; done
-
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_label_cells.py --bootstrap --compiler build/stage$$stage/bbc; done
-
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_library_names.py --bootstrap --compiler build/stage$$stage/bbc; done
-
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_allocation_sizes.py --bootstrap --compiler build/stage$$stage/bbc; done
-
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_function_cells.py --bootstrap --compiler build/stage$$stage/bbc; done
-
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_parameter_layout.py --bootstrap --compiler build/stage$$stage/bbc; done
-
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_word_arithmetic.py --bootstrap --compiler build/stage$$stage/bbc; done
-
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_reread_runtime.py --bootstrap --compiler build/stage$$stage/bbc; done
-
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_call_frames.py --bootstrap --compiler build/stage$$stage/bbc; done
-
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_library_bindings.py --bootstrap --compiler build/stage$$stage/bbc; done
-	@set -e; for stage in 1 2 3; do python3 ../tests/test_identifier_bytes.py --bootstrap --compiler build/stage$$stage/bbc; done
+$(addprefix test-stage$(1)-,$(BOOTSTRAP_SUITES)): test-stage$(1)-%:
+	python3 ../tests/test_$$*.py --bootstrap --compiler $(BUILD)/stage$(1)/bbc
+endef
+$(foreach stage,1 2 3,$(eval $(call stage_tests,$(stage))))
 
 clean:
 	rm -rf $(BUILD)

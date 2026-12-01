@@ -174,6 +174,8 @@ def main() -> int:
         PORT = reservation.getsockname()[1]
     inspect(Path(V1, "images/rf0.dsk").read_bytes())
     config = Path(V1, "simh.cfg").read_text()
+    if os.environ.get("BCC_V1_NO_HISTORY") == "1":
+        config = re.sub(r"(?mi)^set cpu history=.*$", "set cpu history=0", config)
     config = re.sub(r"(?m)^att dci .*", f"att dci 127.0.0.1:{PORT}", config)
     symbols = Path(V1, "build/usyms").read_text(errors="replace")
     panic = re.search(r"(?m)^([0-7]+)T panic", symbols)

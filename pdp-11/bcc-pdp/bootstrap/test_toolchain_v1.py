@@ -26,7 +26,9 @@ main(){
  argv=v;v[0]=2;v[1]="driver";v[2]=opt;
  lchar(opt,0,'-');lchar(opt,1,'r');lchar(opt,2,0);
  if(drvmain())return(1);
+ write(1,"BCC_STAGE templates*n",20);
  lchar(opt,1,'b');if(drvmain())return(1);
+ write(1,"BCC_STAGE library*n",18);
  v[0]=3;v[2]="input.b";v[3]="out";
  if(drvmain())return(1);
  write(1,"OK*n",3);return(0);
@@ -180,7 +182,7 @@ def main():
         if driver.count('main(){') != 1:
             raise AssertionError('unexpected driver entry definition')
         (work / 'runner.b').write_text(driver.replace('main(){', 'drvmain(){', 1) + WRAPPER)
-        (work / 'runner.out').write_bytes(b'OK\n')
+        (work / 'runner.out').write_bytes(b'BCC_STAGE templates\nBCC_STAGE library\nOK\n')
         (work / 'input.b').write_text(SOURCE)
         reference = work / 'reference'
         subprocess.run([sys.executable, str(NATIVE / 'tools/run_apout.py'), '--raw-v1',
@@ -211,7 +213,7 @@ def main():
                         path.chmod(0o755 if path.name in ('engine', 'driver') else 0o644)
                 subprocess.run(['bash', str(NATIVE / 'tools/v1-run.sh'), str(work / 'runner.b'),
                                 '--workdir', '/usr/tmp', '--timings', f'--run-timeout={timeout}',
-                                *(['--report-stages'] if args.self_test else [])],
+                                '--report-stages'],
                                env=dict(os.environ, _BCC_NATIVE_LOCKED='1'), check=True, timeout=timeout + 300)
                 fs = FileSystem((V1 / 'images/rk0.dsk').read_bytes())
                 verify_outputs(fs, references)
