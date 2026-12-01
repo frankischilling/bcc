@@ -87,7 +87,7 @@ class Gate(unittest.TestCase):
                 self.assertIn('require-success.sh', body)
                 self.assertNotIn('run: make', body)
         self.assertEqual(set(slim), {'b_bootstrap', 'host', 'sanitizers', 'sanitizer_generated', 'unix-v1',
-                                     'b-vm', 'b-passes-v1'})
+                                     'b-vm', 'b-passes-v1', 'b-toolchain-v1'})
 
     def test_host_suite_concurrency_is_explicit(self):
         workflow = (GATE.parents[1] / 'workflows/conformance.yml').read_text()

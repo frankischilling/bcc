@@ -20,21 +20,33 @@ from seed_snapshot import copy_seed
 from v1_files import FileSystem
 
 SOURCE = "main(){extrn putchar;putchar('O');putchar('K');putchar('*n');return(0);}\n"
-WRAPPER = '''
-/* A success-only test entry prevents the shell's missing status from hiding failure. */
-main(){
- extrn argv,lchar,write;auto v 8,opt 2;
- argv=v;v[0]=2;v[1]="driver";v[2]=opt;
+SMOKE_STEPS = {
+    'templates': """argv=v;v[0]=2;v[1]="driver";v[2]=opt;
  lchar(opt,0,'-');lchar(opt,1,'r');lchar(opt,2,0);
  if(drvmain())return(1);
- write(1,"BCC_STAGE templates*n",20);
- lchar(opt,1,'b');if(drvmain())return(1);
- write(1,"BCC_STAGE library*n",18);
- v[0]=3;v[2]="input.b";v[3]="out";
- if(drvmain())return(1);
- write(1,"OK*n",3);return(0);
+ write(1,"BCC_STAGE templates*n",20);""",
+    'library': """lchar(opt,1,'b');if(drvmain())return(1);
+ write(1,"BCC_STAGE library*n",18);""",
+    'executable': """v[0]=3;v[2]="input.b";v[3]="out";
+ if(drvmain())return(1);""",
 }
-'''
+
+PHASES = {
+    'full': ('templates', 'library', 'executable'),
+    'runtime': ('templates', 'library'),
+    'executable': ('templates', 'executable'),
+}
+
+
+def smoke_case(phase):
+    steps = PHASES[phase]
+    wrapper = '\n'.join([
+        'main(){extrn argv,lchar,write;auto v 8,opt 2;',
+        *(SMOKE_STEPS[step] for step in steps),
+        'write(1,"OK*n",3);return(0);}', '',
+    ])
+    console = ''.join('BCC_STAGE ' + step + '\n' for step in steps if step != 'executable')
+    return wrapper, (console + 'OK\n').encode()
 
 
 # Compare on the target as well as from the extracted disk image. A stage line
@@ -152,6 +164,8 @@ def verify_errors(driver, work):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--phase', choices=PHASES, default='full',
+                        help='run the combined smoke or one of its independent byte-checked phases')
     parser.add_argument('--self-test', action='store_true',
                         help='rebuild all B toolchain sources inside the guest instead of the small program (many hours)')
     parser.add_argument('--run-timeout', type=int,
@@ -161,6 +175,8 @@ def main():
     parser.add_argument('--seed', type=Path,
                         help='snapshot a manifest-checked existing seed instead of rebuilding it (requires --self-test)')
     args = parser.parse_args()
+    if args.self_test and args.phase != 'full':
+        parser.error('--phase requires the smoke test')
     if (args.component or args.seed) and not args.self_test:
         parser.error('--component and --seed require --self-test')
     if args.component and len(set(args.component)) != len(args.component):
@@ -182,23 +198,28 @@ def main():
         driver = (seed / 'bdrv.b').read_text()
         if driver.count('main(){') != 1:
             raise AssertionError('unexpected driver entry definition')
-        (work / 'runner.b').write_text(driver.replace('main(){', 'drvmain(){', 1) + WRAPPER)
-        (work / 'runner.out').write_bytes(b'BCC_STAGE templates\nBCC_STAGE library\nOK\n')
-        (work / 'input.b').write_text(SOURCE)
-        reference = work / 'reference'
-        emit_seed_image(NATIVE, work / 'input.b', reference, raw_v1=True)
-        expected = reference.read_bytes()
         references = {name: (seed / name).read_bytes() for name in ('bmain.s', 'brt.s', 'libb.s')}
         files = {name: (seed / name).read_bytes() for name in
                  ('engine', 'front.vm', 'resolve', 'codegen', 'select', 'runtime', 'image', 'encoder', 'libb.b')}
         files['input.b'] = SOURCE.encode()
         files.update({name: None for name in ('bmain.s', 'brt.s', 'libb.s', 'heap.vm', 'raw.ic',
                                                'code.ic', 'prog.s', 'selrt.s', 'sellib.s', 'done', 'out', 'longout')})
+        expected = None
         if args.self_test:
             wrapper, console, extra, references = rebuild_case(seed, args.component)
-            (work / 'runner.b').write_text(driver.replace('main(){', 'drvmain(){', 1) + wrapper)
-            (work / 'runner.out').write_bytes(console)
             files.update(extra)
+        else:
+            wrapper, console = smoke_case(args.phase)
+            # The runtime shard checks regeneration against these exact seed bytes.
+            if args.phase == 'executable':
+                files['libb.s'] = references['libb.s']
+            if 'executable' in PHASES[args.phase]:
+                (work / 'input.b').write_text(SOURCE)
+                reference = work / 'reference'
+                emit_seed_image(NATIVE, work / 'input.b', reference, raw_v1=True)
+                expected = reference.read_bytes()
+        (work / 'runner.b').write_text(driver.replace('main(){', 'drvmain(){', 1) + wrapper)
+        (work / 'runner.out').write_bytes(console)
         with (NATIVE / '.native-build.lock').open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             (V1 / 'fs/usr/tmp').mkdir(parents=True, exist_ok=True)
@@ -220,7 +241,7 @@ def main():
                 if args.self_test:
                     scope = 'selected B sources' if args.component else 'all B sources'
                     print(f'PASS: Unix-V1 {scope}, {len(references)} byte-exact outputs', flush=True)
-                else:
+                elif expected is not None:
                     actual = fs.read('tmp/out')
                     if actual != expected:
                         raise AssertionError('guest native executable differs')
@@ -231,8 +252,11 @@ def main():
                     subprocess.run(['bash', str(NATIVE / 'tools/v1-run.sh'), str(work / 'execute.b'),
                                     '--workdir', '/usr/tmp', '--timings', '--run-timeout=60'],
                                    env=dict(os.environ, _BCC_NATIVE_LOCKED='1'), check=True, timeout=300)
-                    print(f'PASS: Unix-V1 B driver, regenerated runtimes, {len(actual)} exact native bytes and execution', flush=True)
-                verify_errors(driver, work)
+                    print(f'PASS: Unix-V1 B driver, {len(actual)} exact native bytes and execution', flush=True)
+                else:
+                    print('PASS: Unix-V1 B driver, byte-exact regenerated runtime templates and library', flush=True)
+                if args.phase != 'executable':
+                    verify_errors(driver, work)
             except BaseException as error:
                 failure = NATIVE / 'build/toolchain-v1-failures' / str(time.time_ns())
                 failure.mkdir(parents=True)
