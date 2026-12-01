@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 import signal
+import sys
 import subprocess
 import tempfile
 
@@ -54,6 +55,31 @@ def main():
             print(f'{"PASS" if ok else "FAIL"}: build-lock/{"script-and-make" if direct else "two-makes"}')
             if not ok: print(results)
             passed+=ok;failed+=not ok
+        work = Path(directory)/'corpus'
+        cases = work/'tests/run'
+        cases.mkdir(parents=True)
+        tools = work/'tools'
+        tools.mkdir()
+        for name in ('run_apout.py', 'apout_image.py', 'runtime_selection.py'):
+            (tools/name).symlink_to(ROOT/'tools'/name)
+        (work/'tests/run_suite.py').write_bytes((ROOT/'tests/run_suite.py').read_bytes())
+        (cases/'hello.b').write_text('main(){return(0);}')
+        (cases/'hello.out').write_text('OK\n')
+        driver = tools/'run-apout.sh'
+        driver.write_text('''#!/bin/sh
+set -eu
+test "$_BCC_NATIVE_LOCKED" = 1
+if flock -xn "$(dirname "$0")/../.native-build.lock" true; then exit 1; fi
+echo OK
+''')
+        driver.chmod(0o755)
+        result = subprocess.run([sys.executable, str(work/'tests/run_suite.py')], env=env,
+                                capture_output=True, timeout=10)
+        ok = result.returncode == 0 and b'PASS: hello' in result.stdout
+        print(f'{"PASS" if ok else "FAIL"}: build-lock/corpus-snapshot')
+        if not ok: print(result)
+        passed += ok
+        failed += not ok
     print(f'Results: {passed} passed, {failed} failed')
     return bool(failed)
 

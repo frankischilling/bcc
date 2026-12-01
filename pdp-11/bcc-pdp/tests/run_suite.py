@@ -6,11 +6,17 @@ import json
 from pathlib import Path
 import shlex
 import subprocess
+import sys
 import tempfile
 
 
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+from run_apout import build_snapshot_lock
+
+
 def main():
-    root = Path(__file__).resolve().parents[1]
+    root = ROOT
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--extensions', action='store_true')
     args = parser.parse_args()
@@ -18,11 +24,11 @@ def main():
     if not cases:
         parser.error('no native test cases found')
     passed = failed = 0
-    with tempfile.TemporaryDirectory(prefix='bcc-native-tests-') as directory:
+    with build_snapshot_lock(root), tempfile.TemporaryDirectory(prefix='bcc-native-tests-') as directory:
         work = Path(directory)
         for source in cases:
             reject = source.with_suffix('.reject')
-            env = dict(os.environ)
+            env = dict(os.environ, _BCC_NATIVE_LOCKED='1')
             env.pop('B0FLAGS', None)
             env['B00FLAGS'] = '-x' if args.extensions else ''
             command = [str(root / 'tools/run-apout.sh'), '--timeout', '15', str(source)]
