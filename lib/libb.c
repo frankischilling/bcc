@@ -10,6 +10,7 @@
 #define B_CALL_DEFINE
 #include "libb.h"
 #include "bunix.h"
+#include "bargs.h"
 
 /* Global I/O State */
 
@@ -136,6 +137,7 @@ word b_abort(void) {
 
 word b_free(word p) {
     void *host = B_CPTR(p);
+    __b_forget_argument(host);
     B_FORGET(host);
     free(host);
     return 0;
@@ -251,21 +253,6 @@ void __b_bstr_to_cstr(word s, char *buf, size_t max) {
     buf[i] = 0;
 }
 
-word __b_pack_cstr(const char *s) {
-    size_t n = strlen(s);
-    size_t W = B_WORD_BYTES;
-    size_t total = n + 1;  /* +1 for 004 terminator */
-    size_t words = (total + W - 1) / W;
-
-    word bp = b_alloc((word)words);
-
-    for (size_t i = 0; i < n; i++) {
-        b_lchar(bp, (word)i, (word)(unsigned char)s[i]);
-    }
-    b_lchar(bp, (word)n, (word)004);
-    return bp;
-}
-
 /* Printf Family */
 
 #include "bformat.h"
@@ -276,46 +263,6 @@ word b_putnum(word n) {
 }
 
 /* Command Line Arguments */
-
-static int __b_argc;
-static char **__b_argv;
-static word *__b_argvb;
-word b_argv_vector;
-
-void __b_setargs(int argc, char **argv) {
-    __b_argc = argc;
-    __b_argv = argv;
-
-    __b_argvb = (word*)malloc(sizeof(word) * ((size_t)argc + 1));
-    if (!__b_argvb) {
-        fprintf(stderr, "argv: out of memory\n");
-        exit(1);
-    }
-
-    /* Keep argv(i) EOT strings separate from the native NUL-string vector. */
-    word *vector = (word*)malloc(sizeof(word) * ((size_t)argc + 1));
-    if (!vector) { fprintf(stderr, "argv: out of memory\n"); exit(1); }
-    vector[0] = WVAL(argc);
-    for (int i = 0; i < argc; i++) {
-        __b_argvb[i] = __b_pack_cstr(argv[i]);
-        vector[i + 1] = __b_pack_cstr(argv[i]);
-        b_lchar(vector[i + 1], (word)strlen(argv[i]), 0);
-    }
-    b_argv_vector = B_PTR_N(vector, sizeof(word) * ((size_t)argc + 1));
-}
-
-word __b_argvalues(void) {
-    return __b_argc ? B_PTR_N(__b_argvb, sizeof(word) * (size_t)__b_argc) : 0;
-}
-
-word b_argc(void) {
-    return (word)__b_argc;
-}
-
-word b_argv(word i) {
-    if (i < 0 || i >= __b_argc) return 0;
-    return __b_argvb[i];
-}
 
 word b_reread(void) {
     if (__b_argc <= 1) return 0;

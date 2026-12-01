@@ -45,6 +45,18 @@ and diagnoses a small file that would need more than eight direct blocks.
 The check uses the inode count recorded by the pinned restoration's
 `tools/mkfs.c`, which writes inodes 1 through `icount - 1`.
 
+The 16-bit host byte-pointer extension aligns each word on an even B byte
+address. Character operations resolve the containing cell after adding the
+byte offset. A read or write can span two cells starting at an odd byte.
+The historical PDP-11 B dialect continues to use word addresses.
+
+The host runtime retains the original allocations for both argument
+interfaces. A program may replace the public vector or free one of its
+strings in another translation unit. Shutdown and repeated initialization
+release the remaining storage. The historical vector contains NUL-terminated
+Unix argument strings. The compatibility accessor returns a separate copy
+with the B end marker.
+
 ## Reproducing the checks
 
 See [testing.md](testing.md) for the full build matrix. The new parser tests

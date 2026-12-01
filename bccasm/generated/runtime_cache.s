@@ -45,11 +45,11 @@ discard_temporary:
 .LC9:
 	.string	"bcall.h"
 .LC10:
-	.string	"bunix.h"
+	.string	"bargs.h"
 .LC11:
-	.string	"bformat.h"
+	.string	"bunix.h"
 .LC12:
-	.string	"bprimitives.h"
+	.string	"bformat.h"
 .LC13:
 	.string	"BCC_CACHE_DIR"
 .LC14:
@@ -64,44 +64,46 @@ discard_temporary:
 	.string	"runtime source path is too long"
 	.section	.rodata.str1.1
 .LC18:
-	.string	"%s/%s"
+	.string	"bprimitives.h"
 .LC19:
+	.string	"%s/%s"
+.LC20:
 	.string	"rb"
 	.section	.rodata.str1.8
 	.align 8
-.LC20:
+.LC21:
 	.string	"cannot read runtime dependency %s"
 	.section	.rodata.str1.1
-.LC21:
-	.string	"libb.c not found at %s"
 .LC22:
-	.string	"%s/libb_%016lx_%d_%d_%d.o"
+	.string	"libb.c not found at %s"
 .LC23:
-	.string	"%s.XXXXXX"
+	.string	"%s/libb_%016lx_%d_%d_%d.o"
 .LC24:
-	.string	"cannot create runtime object"
+	.string	"%s.XXXXXX"
 .LC25:
-	.string	"cannot protect runtime object"
+	.string	"cannot create runtime object"
 .LC26:
-	.string	"cannot close runtime object"
+	.string	"cannot protect runtime object"
 .LC27:
-	.string	"fork failed"
+	.string	"cannot close runtime object"
 .LC28:
+	.string	"fork failed"
+.LC29:
 	.string	"Failed to compile libb.c"
 	.section	.rodata.str1.8
 	.align 8
-.LC29:
+.LC30:
 	.string	"cannot register runtime object cleanup"
 	.section	.rodata.str1.1
-.LC30:
-	.string	"-I%s"
 .LC31:
-	.string	"-DB_BYTEPTR=%d"
+	.string	"-I%s"
 .LC32:
-	.string	"-DWORD_BITS=%d"
+	.string	"-DB_BYTEPTR=%d"
 .LC33:
-	.string	"-D__bcc_strict_runtime=%d"
+	.string	"-DWORD_BITS=%d"
 .LC34:
+	.string	"-D__bcc_strict_runtime=%d"
+.LC35:
 	.string	"Compiling runtime library...\n"
 	.text
 	.p2align 4
@@ -137,32 +139,32 @@ compile_libb:
 	cmpq	%r11, %rsp
 	jne	.LPSRL0
 	.cfi_def_cfa_register 7
-	subq	$584, %rsp
-	.cfi_def_cfa_offset 25216
-	movq	.LC36(%rip), %xmm1
+	subq	$600, %rsp
+	.cfi_def_cfa_offset 25232
+	movq	.LC37(%rip), %xmm1
 	movq	%rdi, (%rsp)
 	leaq	.LC13(%rip), %rdi
 	movl	%ecx, 56(%rsp)
-	leaq	368(%rsp), %rcx
+	leaq	384(%rsp), %rcx
 	movl	%esi, 40(%rsp)
 	movl	%edx, 44(%rsp)
 	movq	%fs:40, %rax
-	movq	%rax, 25144(%rsp)
+	movq	%rax, 25160(%rsp)
 	leaq	.LC1(%rip), %rax
 	movq	%rcx, 24(%rsp)
-	leaq	496(%rsp), %rcx
+	leaq	512(%rsp), %rcx
 	movq	%rcx, 32(%rsp)
 	movq	%rax, %xmm5
-	leaq	16944(%rsp), %rax
+	leaq	16960(%rsp), %rax
 	movq	%rax, %xmm2
 	movq	%rax, 128(%rsp)
 	punpcklqdq	%xmm5, %xmm1
-	leaq	432(%rsp), %rax
+	leaq	448(%rsp), %rax
 	movq	%rax, %xmm3
 	movhps	24(%rsp), %xmm2
 	movaps	%xmm1, 112(%rsp)
 	movq	%rax, 136(%rsp)
-	leaq	560(%rsp), %rax
+	leaq	576(%rsp), %rax
 	movhps	32(%rsp), %xmm3
 	movq	%rax, %rcx
 	movq	%rax, 16(%rsp)
@@ -182,7 +184,7 @@ compile_libb:
 	call	geteuid@PLT
 	movl	$4096, %ecx
 	movl	$2, %edx
-	leaq	4656(%rsp), %rbp
+	leaq	4672(%rsp), %rbp
 	movl	%eax, %r9d
 	leaq	.LC15(%rip), %r8
 	movq	%rbp, %rdi
@@ -196,7 +198,7 @@ compile_libb:
 	movslq	%ecx, %rax
 	subl	$2, %ecx
 	leaq	0(%rbp,%rax), %rdx
-	leaq	4655(%rsp,%rax), %rax
+	leaq	4671(%rsp,%rax), %rax
 	subq	%rcx, %rax
 	jmp	.L15
 	.p2align 4,,10
@@ -243,22 +245,24 @@ compile_libb:
 	leaq	.LC7(%rip), %rcx
 	movq	%rax, %xmm5
 	movaps	%xmm0, 160(%rsp)
-	movq	%rcx, %xmm0
 	leaq	.LC10(%rip), %rax
+	movq	%rcx, %xmm0
 	leaq	.LC9(%rip), %rcx
 	punpcklqdq	%xmm5, %xmm0
 	movq	%rax, %xmm6
 	leaq	.LC12(%rip), %rax
-	movaps	%xmm0, 176(%rsp)
-	movq	%rcx, %xmm0
 	movq	%rax, %xmm7
-	leaq	.LC11(%rip), %rcx
+	movaps	%xmm0, 176(%rsp)
+	leaq	.LC18(%rip), %rax
+	movq	%rcx, %xmm0
 	punpcklqdq	%xmm6, %xmm0
-	leaq	224(%rsp), %rax
-	leaq	160(%rsp), %r13
+	movq	%rax, 224(%rsp)
+	leaq	.LC11(%rip), %rcx
+	leaq	232(%rsp), %rax
 	movaps	%xmm0, 192(%rsp)
 	movq	%rcx, %xmm0
-	leaq	8752(%rsp), %r15
+	leaq	160(%rsp), %r13
+	leaq	8768(%rsp), %r15
 	movq	%rax, 8(%rsp)
 	punpcklqdq	%xmm7, %xmm0
 	movaps	%xmm0, 208(%rsp)
@@ -266,25 +270,25 @@ compile_libb:
 	.p2align 3
 .L25:
 	subq	$8, %rsp
-	.cfi_def_cfa_offset 25224
+	.cfi_def_cfa_offset 25240
 	pushq	0(%r13)
-	.cfi_def_cfa_offset 25232
+	.cfi_def_cfa_offset 25248
 	movl	$8192, %ecx
 	movq	%r15, %rdi
 	movq	16(%rsp), %r9
-	leaq	.LC18(%rip), %r8
+	leaq	.LC19(%rip), %r8
 	movl	$2, %edx
 	xorl	%eax, %eax
 	movl	$8192, %esi
 	call	__snprintf_chk@PLT
-	leaq	.LC19(%rip), %rsi
+	leaq	.LC20(%rip), %rsi
 	movq	%r15, %rdi
 	call	fopen@PLT
 	popq	%r14
-	.cfi_def_cfa_offset 25224
+	.cfi_def_cfa_offset 25240
 	movq	%rax, %rbp
 	popq	%rax
-	.cfi_def_cfa_offset 25216
+	.cfi_def_cfa_offset 25232
 	testq	%rbp, %rbp
 	jne	.L22
 	jmp	.L24
@@ -329,7 +333,7 @@ compile_libb:
 	movl	$2, %edx
 	xorl	%eax, %eax
 	movq	128(%rsp), %rdi
-	leaq	.LC30(%rip), %r8
+	leaq	.LC31(%rip), %r8
 	movl	$8192, %esi
 	call	__snprintf_chk@PLT
 	movl	44(%rsp), %eax
@@ -339,7 +343,7 @@ compile_libb:
 	movl	$2, %edx
 	movl	$64, %esi
 	testl	%eax, %eax
-	leaq	.LC31(%rip), %r8
+	leaq	.LC32(%rip), %r8
 	setne	%r9b
 	xorl	%eax, %eax
 	call	__snprintf_chk@PLT
@@ -349,12 +353,12 @@ compile_libb:
 	movq	136(%rsp), %rdi
 	movl	$2, %edx
 	movl	$64, %esi
-	leaq	.LC32(%rip), %r8
+	leaq	.LC33(%rip), %r8
 	call	__snprintf_chk@PLT
 	movl	g_strict(%rip), %edx
 	xorl	%r9d, %r9d
 	movq	32(%rsp), %rdi
-	leaq	.LC33(%rip), %r8
+	leaq	.LC34(%rip), %r8
 	movl	$64, %ecx
 	movl	$64, %esi
 	testl	%edx, %edx
@@ -363,11 +367,11 @@ compile_libb:
 	xorl	%eax, %eax
 	call	__snprintf_chk@PLT
 .L34:
-	movdqa	.LC35(%rip), %xmm0
+	movdqa	.LC36(%rip), %xmm0
 	movq	%r15, %rdi
 	movabsq	$24866934413088813, %rax
-	movaps	%xmm0, 8752(%rsp)
-	movq	%rax, 8765(%rsp)
+	movaps	%xmm0, 8768(%rsp)
+	movq	%rax, 8781(%rsp)
 	call	mkstemp@PLT
 	movl	%eax, %ebx
 	testl	%eax, %eax
@@ -391,13 +395,13 @@ compile_libb:
 	movq	%rcx, %xmm0
 	movq	%rax, %xmm6
 	punpcklqdq	%xmm6, %xmm0
-	movq	%r15, 304(%rsp)
-	movq	$0, 312(%rsp)
-	movaps	%xmm5, 224(%rsp)
-	movaps	%xmm0, 240(%rsp)
-	movaps	%xmm7, 256(%rsp)
-	movaps	%xmm1, 272(%rsp)
-	movaps	%xmm2, 288(%rsp)
+	movq	%r15, 320(%rsp)
+	movq	$0, 328(%rsp)
+	movaps	%xmm5, 240(%rsp)
+	movaps	%xmm0, 256(%rsp)
+	movaps	%xmm7, 272(%rsp)
+	movaps	%xmm1, 288(%rsp)
+	movaps	%xmm2, 304(%rsp)
 	call	fork@PLT
 	movl	%eax, %ebx
 	testl	%eax, %eax
@@ -432,10 +436,10 @@ compile_libb:
 .L57:
 	leaq	libb_o_path.1(%rip), %rax
 .L9:
-	movq	25144(%rsp), %rdx
+	movq	25160(%rsp), %rdx
 	subq	%fs:40, %rdx
 	jne	.L96
-	addq	$25160, %rsp
+	addq	$25176, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 56
 	popq	%rbx
@@ -459,20 +463,20 @@ compile_libb:
 	testl	%eax, %eax
 	jne	.L11
 .L20:
-	leaq	224(%rsp), %rsi
+	leaq	240(%rsp), %rsi
 	movq	%rbp, %rdi
 	call	lstat@PLT
 	testl	%eax, %eax
 	jne	.L11
-	movl	248(%rsp), %eax
+	movl	264(%rsp), %eax
 	andl	$61440, %eax
 	cmpl	$16384, %eax
 	jne	.L11
-	movl	252(%rsp), %ebx
+	movl	268(%rsp), %ebx
 	call	geteuid@PLT
 	cmpl	%eax, %ebx
 	jne	.L11
-	movl	248(%rsp), %eax
+	movl	264(%rsp), %eax
 	andl	$511, %eax
 	cmpl	$448, %eax
 	sete	%al
@@ -531,30 +535,30 @@ compile_libb:
 	movl	g_strict(%rip), %r10d
 	leaq	libb_o_path.1(%rip), %rbp
 	movl	$2, %edx
-	leaq	.LC22(%rip), %r8
+	leaq	.LC23(%rip), %r8
 	movq	%rbp, %rdi
 	testl	%r10d, %r10d
 	setne	%al
 	pushq	%rax
-	.cfi_def_cfa_offset 25224
+	.cfi_def_cfa_offset 25240
 	movl	64(%rsp), %eax
 	pushq	%rax
-	.cfi_def_cfa_offset 25232
+	.cfi_def_cfa_offset 25248
 	movl	60(%rsp), %eax
 	pushq	%rax
-	.cfi_def_cfa_offset 25240
+	.cfi_def_cfa_offset 25256
 	xorl	%eax, %eax
 	pushq	%rbx
-	.cfi_def_cfa_offset 25248
+	.cfi_def_cfa_offset 25264
 	call	__snprintf_chk@PLT
 	movq	48(%rsp), %rdi
 	addq	$32, %rsp
-	.cfi_def_cfa_offset 25216
+	.cfi_def_cfa_offset 25232
 	movl	$4, %esi
 	call	access@PLT
 	testl	%eax, %eax
 	jne	.L28
-	movq	8(%rsp), %rsi
+	leaq	240(%rsp), %rsi
 	movq	%rbp, %rdi
 	call	lstat@PLT
 	testl	%eax, %eax
@@ -569,13 +573,13 @@ compile_libb:
 	movl	$2, %edx
 	xorl	%eax, %eax
 	movq	128(%rsp), %rdi
-	leaq	.LC30(%rip), %r8
+	leaq	.LC31(%rip), %r8
 	movl	$8192, %esi
 	call	__snprintf_chk@PLT
 	movl	44(%rsp), %ecx
 	xorl	%r9d, %r9d
 	movq	24(%rsp), %rdi
-	leaq	.LC31(%rip), %r8
+	leaq	.LC32(%rip), %r8
 	movl	$2, %edx
 	movl	$64, %esi
 	testl	%ecx, %ecx
@@ -589,12 +593,12 @@ compile_libb:
 	movq	136(%rsp), %rdi
 	movl	$2, %edx
 	movl	$64, %esi
-	leaq	.LC32(%rip), %r8
+	leaq	.LC33(%rip), %r8
 	call	__snprintf_chk@PLT
 	movl	g_strict(%rip), %esi
 	xorl	%r9d, %r9d
 	movq	32(%rsp), %rdi
-	leaq	.LC33(%rip), %r8
+	leaq	.LC34(%rip), %r8
 	movl	$64, %ecx
 	movl	$2, %edx
 	testl	%esi, %esi
@@ -608,7 +612,7 @@ compile_libb:
 	leaq	libb_o_path.1(%rip), %r9
 	movl	$2, %edx
 	movl	$4232, %esi
-	leaq	.LC23(%rip), %r8
+	leaq	.LC24(%rip), %r8
 	call	__snprintf_chk@PLT
 	movq	%r15, %rdi
 	call	mkstemp@PLT
@@ -618,7 +622,7 @@ compile_libb:
 	movl	60(%rsp), %r14d
 	jmp	.L35
 .L86:
-	leaq	4656(%rsp), %rbp
+	leaq	4672(%rsp), %rbp
 	movq	%rax, %rcx
 	movl	$4096, %esi
 	xorl	%eax, %eax
@@ -630,19 +634,19 @@ compile_libb:
 	ja	.L11
 	jmp	.L12
 .L99:
-	movl	248(%rsp), %eax
+	movl	264(%rsp), %eax
 	andl	$61440, %eax
 	cmpl	$32768, %eax
 	jne	.L29
-	movl	252(%rsp), %ebx
+	movl	268(%rsp), %ebx
 	call	geteuid@PLT
 	cmpl	%eax, %ebx
 	jne	.L29
-	testb	$63, 248(%rsp)
+	testb	$63, 264(%rsp)
 	jne	.L29
-	cmpq	$1, 240(%rsp)
+	cmpq	$1, 256(%rsp)
 	jne	.L29
-	cmpq	$0, 272(%rsp)
+	cmpq	$0, 288(%rsp)
 	jle	.L29
 	movl	$4, %esi
 	movq	%rbp, %rdi
@@ -666,32 +670,32 @@ compile_libb:
 	jmp	.L54
 .L100:
 	movq	stderr(%rip), %rdi
-	leaq	.LC34(%rip), %rdx
+	leaq	.LC35(%rip), %rdx
 	movl	$2, %esi
 	xorl	%eax, %eax
 	call	__fprintf_chk@PLT
 	jmp	.L84
 .L24:
 	movq	%r15, %rsi
-	leaq	.LC20(%rip), %rdi
+	leaq	.LC21(%rip), %rdi
 	xorl	%eax, %eax
 	call	dief@PLT
 .L101:
 	cmpb	$0, temporary_object(%rip)
 	jne	.L102
 .L56:
-	leaq	.LC29(%rip), %rdi
+	leaq	.LC30(%rip), %rdi
 	xorl	%eax, %eax
 	call	dief@PLT
 .L90:
-	leaq	.LC24(%rip), %rdi
+	leaq	.LC25(%rip), %rdi
 	xorl	%eax, %eax
 	call	dief@PLT
 .L91:
 	call	close@PLT
 	movq	%r15, %rdi
 	call	unlink@PLT
-	leaq	.LC25(%rip), %rdi
+	leaq	.LC26(%rip), %rdi
 	xorl	%eax, %eax
 	call	dief@PLT
 .L102:
@@ -702,39 +706,39 @@ compile_libb:
 .L92:
 	movq	%r15, %rdi
 	call	unlink@PLT
-	leaq	.LC26(%rip), %rdi
+	leaq	.LC27(%rip), %rdi
 	xorl	%eax, %eax
 	call	dief@PLT
 .L93:
 	movq	%r15, %rdi
 	call	unlink@PLT
-	leaq	.LC27(%rip), %rdi
+	leaq	.LC28(%rip), %rdi
 	xorl	%eax, %eax
 	call	dief@PLT
 .L94:
-	movq	8(%rsp), %rsi
 	leaq	.LC0(%rip), %rdi
+	leaq	240(%rsp), %rsi
 	call	execvp@PLT
 	movl	$127, %edi
 	call	_exit@PLT
 .L43:
 	movq	%r15, %rdi
 	call	unlink@PLT
-	leaq	.LC28(%rip), %rdi
+	leaq	.LC29(%rip), %rdi
 	xorl	%eax, %eax
 	call	dief@PLT
 .L96:
 	call	__stack_chk_fail@PLT
 .L89:
 	movq	stderr(%rip), %rdi
-	leaq	.LC34(%rip), %rdx
+	leaq	.LC35(%rip), %rdx
 	movl	$2, %esi
 	xorl	%eax, %eax
 	call	__fprintf_chk@PLT
 	jmp	.L85
 .L28:
 	movq	16(%rsp), %rsi
-	leaq	.LC21(%rip), %rdi
+	leaq	.LC22(%rip), %rdi
 	xorl	%eax, %eax
 	call	dief@PLT
 .L88:
@@ -752,12 +756,12 @@ compile_libb:
 	.comm	temporary_object,8192,32
 	.section	.rodata.cst16,"aM",@progbits,16
 	.align 16
-.LC35:
+.LC36:
 	.quad	7161675788338426927
 	.quad	6365887973869317165
 	.section	.data.rel.ro.local,"aw"
 	.align 8
-.LC36:
+.LC37:
 	.quad	.LC0
 	.section	.note.GNU-stack,"",@progbits
 	.section	.note.gnu.property,"a"

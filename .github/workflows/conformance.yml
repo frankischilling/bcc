@@ -189,7 +189,7 @@ jobs:
           python3 tests/test_case_constants.py --compiler "$RUNNER_TEMP/bcc-instrumented"
           python3 tests/test_char_storage.py --compiler "$RUNNER_TEMP/bcc-instrumented"
           python3 tests/test_seek_runtime.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 tests/test_argv_runtime.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+          python3 tests/test_argv_runtime.py --compiler "$RUNNER_TEMP/bcc-instrumented" --check-leaks
           python3 tests/test_call_frames.py --compiler "$RUNNER_TEMP/bcc-instrumented"
           python3 tests/test_library_bindings.py --compiler "$RUNNER_TEMP/bcc-instrumented"
           python3 tests/test_identifier_bytes.py --compiler "$RUNNER_TEMP/bcc-instrumented"

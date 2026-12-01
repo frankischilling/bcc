@@ -13,8 +13,8 @@
     "bcc-c/parser.c": "11248ed610178c1b18c11c615029efc84dc53379c82bb3dfae75e5a8e2b5ca95",
     "bcc-c/sem.c": "13ad5c28cfc840ea5b606bc89e8a4a9dd2a152a95a31683145ddfbab0729a3b2",
     "bcc-c/arena.c": "d1a7a80e10ff280099623fda246ea1af316d0a1e76607db40820a48ca3799a76",
-    "bcc-c/emitter.c": "d3ad6c19cdd28210040fe2b3b7077f566a8ac75ac6c6b32b4e6a6eddfb7d6bf0",
-    "bcc-c/runtime_cache.c": "d5abfd994955809406331605d7a9cd766bad89d3bae0cee3940d0e7936c40522",
+    "bcc-c/emitter.c": "26dfe1bf53ecdb8008358e93192c663e27568721132d2c87e09e5abf2abb96eb",
+    "bcc-c/runtime_cache.c": "33dd5a5af056ac29f4cbe26457ba1f8e736e8b07bc5266d7af3c067644d46fe2",
     "bcc-c/main.c": "c479d118ef318472b8c12761985f2b4bc18370bf94a9c44583224f1ca3cb4385"
   },
   "assembly": {
@@ -23,8 +23,8 @@
     "parser.s": "fe5d1993e55afd1f58b8f452d78f204d8908043ff27dbfb928138aad7f4f4d43",
     "sem.s": "e18953a61e010010fabb966088bcbbeada35fb52b7d4953edd524dc6555cf9b6",
     "arena.s": "326e187e23c54cd426b47e4383d1f30bcf1ff9fff4ec89d0c784c268fdd46ac6",
-    "emitter.s": "0fd5621a9a7ec54bac5346e08707b8da5f41b5355d3320695f8dd11f2b609a2c",
-    "runtime_cache.s": "9d909b2143d03d252082898e97a6efb41c52cfdb63ae1c828190279e4705915c",
+    "emitter.s": "15521977b8adcacead65b398034cf4239c0ef3e485a3fe5f9627cf45cb7d3771",
+    "runtime_cache.s": "dbb2ccc9e6700a7468b70aa2994026c4ecc201ca97fa2fdc984085fe9131ab9a",
     "main.s": "0c27c800ad13444ecb6edfc7d11313dd58c0b5eb5475ada008fe9f13620fcfd4"
   }
 }

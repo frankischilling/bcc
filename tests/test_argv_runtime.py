@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check the B argv vector separately from compatibility argument helpers."""
 import argparse
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -16,6 +17,9 @@ if(n!=3)return(1); return(char(values[1],0)!='a' | char(values[2],0)!='b');}''']
     'mutable': ['''main(){auto old, v 1; extrn argv;
 old=argv; v[0]=42; argv=v; if(argv[0]!=42)return(1);
 *(&argv)=old; return(argv[0]!=3);}'''],
+    'release-and-replace': ['''main(){extrn argv,release; auto v 1;
+release(argv[2]); argv[2]=0; v[0]=37; argv=v; return(argv[0]!=37);}''',
+                            '''release(p){extrn free;free(p);return(0);}'''],
     'local-shadow': ['''main(){auto argv 1; argv[0]=37; return(argv[0]!=37);}'''],
     'global-shadow': ['''argv[1] 37; main(){extrn argv; return(argv[0]!=37);}'''],
     'function-shadow': ['''argv(){return(37);} main(){extrn argv; auto f; f=argv; return(argv()!=37 | f()!=37);}'''],
@@ -32,7 +36,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--compiler', type=Path, required=True)
     parser.add_argument('--bootstrap', action='store_true')
+    parser.add_argument('--check-leaks', action='store_true',
+                        help='enable leak detection when executing instrumented B programs')
     args = parser.parse_args()
+    run_env = os.environ.copy()
+    if args.check_leaks:
+        run_env['ASAN_OPTIONS'] = ':'.join(filter(None, (
+            run_env.get('ASAN_OPTIONS'), 'detect_leaks=1')))
     passed = failed = 0
     modes = [('host', False)] if args.bootstrap else [(mode, inline) for mode in ('host', '16', '32') for inline in (False, True)]
     with tempfile.TemporaryDirectory(prefix='bcc-argv-') as directory:
@@ -48,7 +58,7 @@ def main():
                 if inline: command += ['--inline-runtime']
                 build = subprocess.run([*command, *paths, '-o', str(root/'case')], capture_output=True, timeout=30)
                 arguments = ['', 'two words'] if name == 'empty' else ['alpha', 'beta']
-                run = subprocess.run([str(root/'case'), *arguments], capture_output=True, timeout=10) if build.returncode == 0 else build
+                run = subprocess.run([str(root/'case'), *arguments], capture_output=True, timeout=10, env=run_env) if build.returncode == 0 else build
                 ok = run.returncode == 0 and run.stdout == b''
                 print(f'{"PASS" if ok else "FAIL"}: argv/{mode}/{"inline" if inline else "shared"}/{name}', flush=True)
                 if not ok: print(run.returncode, repr(run.stdout), run.stderr.decode(errors='replace')[-2000:])

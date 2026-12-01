@@ -3409,7 +3409,7 @@ emit_expr:
 	.p2align 4,,10
 	.p2align 3
 .L933:
-	leaq	CSWTCH.187(%rip), %rdx
+	leaq	CSWTCH.189(%rip), %rdx
 	movl	%r12d, %ecx
 	movl	$2, %esi
 	movq	%rbx, %rdi
@@ -9000,24 +9000,28 @@ emit_function_body:
 	.string	"#define B_TARGET_DEFINE\n#define B_TARGET_STORAGE __attribute__((common))\n"
 	.section	.rodata.str1.1
 .LC202:
+	.string	"%s/bargs.h"
+.LC203:
+	.string	"#define BCC_INLINE_ARGS\n"
+.LC204:
 	.string	"%s/binit.h"
 	.section	.rodata.str1.8
 	.align 8
-.LC203:
+.LC205:
 	.string	"#define B_INIT_DEFINE\n#define B_INIT_STORAGE __attribute__((common))\n"
 	.section	.rodata.str1.1
-.LC204:
+.LC206:
 	.string	"%s/bcall.h"
 	.section	.rodata.str1.8
 	.align 8
-.LC205:
+.LC207:
 	.string	"#define B_CALL_DEFINE\n#define B_CALL_STORAGE __attribute__((common))\n"
 	.section	.rodata.str1.1
-.LC206:
+.LC208:
 	.string	"%s/bunix.h"
 	.section	.rodata.str1.8
 	.align 8
-.LC207:
+.LC209:
 	.ascii	"static void __b_init(void) {\n    if (!__bcc_runtime_initial"
 	.ascii	"ized) {\n        setvbuf(stdout, NULL, _IONBF, 0);\n        "
 	.ascii	"__bcc_runtime_initialized = 1;\n    }\n    __bcc_run_initial"
@@ -9047,157 +9051,126 @@ emit_function_body:
 	.ascii	"} return (word)004; }\nstatic word b_exit(word code){ exit(("
 	.ascii	"int)code); return 0; }\nstatic word b_abort(void){ abort(); "
 	.ascii	"return 0; }\nstatic word b_free(word p){ void *host = B_CPTR"
-	.ascii	"(p); B_FORGET(host); free(host); return 0; }\n\n/* Sign-exte"
-	.ascii	"nd 16-bit value to full word size. Used by 16-bit B programs"
-	.ascii	" on 64-bit hosts. */\nstatic word sx64(word x){\n    return "
-	.ascii	"(word)(int16_t)(x & 0xFFFF);\n}\n\n/* Command line argument "
-	.ascii	"support */\nint __b_argc __attribute__((common));\nchar **__"
-	.ascii	"b_argv __attribute__(("
-	.ascii	"common));\n\n/* argv strings converted to B strings (packed "
-	.ascii	"words, 004 terminator) */\nword *__b_argvb __attribute__((co"
-	.ascii	"mmon));\nword b_argv_vector __attribute__((common));\n\nstat"
-	.ascii	"ic void __b_setargs(int argc, char **argv);\nstatic word b_a"
-	.ascii	"rgc(void);\nstatic word b_argv(word i);\n\n/* Command line r"
-	.ascii	"eread buffer */\nstatic word b_reread(void);\n\n/* Helper fu"
-	.ascii	"nctions for complex lvalue operations (avoid GNU C extension"
-	.ascii	"s) */\n/* All use safe W* macros to avoid host-C undefined b"
-	.ascii	"ehavior */\nstatic word b_preinc(word *p) { return (*p = WAD"
-	.ascii	"D(*p, 1)); }\nstatic word b_predec(word *p) { return (*p = W"
-	.ascii	"SUB(*p, 1)); }\nstatic word b_postinc(word *p) { word old = "
-	.ascii	"WVAL(*p); *p = WADD(*p, 1); return old; }\nstatic word b_pos"
-	.ascii	"tdec(word *p) { word old = WVAL(*p); *p = WSUB(*p, 1); retur"
-	.ascii	"n old; }\nstatic word b_add_assign(word *p, word v) { return"
-	.ascii	" (*p = WADD(*p, v)); }\nstatic word b_sub_assign(word *p, wo"
-	.ascii	"rd v) { return (*p = WSUB(*p, v)); }\nstatic word b_mul_assi"
-	.ascii	"gn(word *p, word v) { return (*p = WMUL(*p, v)); }\nstatic w"
-	.ascii	"ord b_div_assign(word *p, word v) { return (*p = WDIV(*p, v)"
-	.ascii	"); }\nstatic word b_mod_assign(word *p, word v) { return (*p"
-	.ascii	" = WMOD(*p, v)); }\nstatic word b_lsh_assign(word *p, word v"
-	.ascii	") { return (*p = WSHL(*p, v)); }\nstatic word b_rsh_assign(w"
-	.ascii	"ord *p, word v) { return (*p = WSHR(*p, v)); }\nstatic word "
-	.ascii	"b_and_assign(word *p, word v) { return (*p = WAND(*p, v)); }"
-	.ascii	"\nstatic word b_or_assign(word *p, word v) { return (*p = WO"
-	.ascii	"R(*p, v)); }\nstatic word b_xor_assign(word *p, word v) { re"
-	.ascii	"turn (*p = WXOR(*p, v)); }\n\nstatic word b_alloc(word nword"
-	.ascii	"s){\n    nwords = WVAL(nwords);\n    if (nwords < 0 || (uwor"
-	.ascii	"d)nwords > SIZE_MAX / sizeof(word)) {\n        fprintf(stder"
-	.ascii	"r, \"alloc: invalid size\\n\"); exit(1);\n    }\n    size_t "
-	.ascii	"bytes = nwords ? (size_t)nwords * sizeof(word) : sizeof(word"
-	.ascii	");\n    void *p = malloc(bytes);\n    if (!p) { fprintf(stde"
-	.ascii	"rr, \"alloc: out of memory\\n\"); exit(1); }\n    return B_P"
-	.ascii	"TR_N(p, bytes);\n}\n\n/* Host B runtime functions and compat"
-	.ascii	"ibility helpers */\n/* String manipulation functions */\nsta"
-	.ascii	"tic inlin"
-	.ascii	"e word b_load(word addr){ return B_DEREF(addr); }\nstatic in"
-	.ascii	"line void b_store(word addr, word v){ B_DEREF(addr) = WVAL(v"
-	.ascii	"); }\nstatic word b_char(word s, word i){ return __b_get_byt"
-	.ascii	"e(s, i); }\nstatic word b_lchar(word s, word i, word c){ ret"
-	.ascii	"urn __b_set_byte(s, i, c); }\n/* Command line argument suppo"
-	.ascii	"rt implementation */\nstatic word __b_pack_cstr(const char *"
-	.ascii	"s){\n    size_t n = strlen(s);                 /* bytes, exc"
-	.ascii	"luding NUL */\n    size_t W = B_WORD_BYTES;              /* "
-	.ascii	"bytes per word */\n    size_t total = n + 1;                "
-	.ascii	" /* +1 for 004 terminator */\n    size_t words = (total + W "
-	.ascii	"- 1) / W;\n\n    word bp = b_alloc((word)words);       /* B "
-	.ascii	"pointer to word storage */\n\n    /* write bytes into the B "
-	.ascii	"string using lchar (handles packing for B_BYTEPTR=0) */\n   "
-	.ascii	" for (size_t i = 0; i < n; i++){\n        b_lchar(bp, (word)"
-	.ascii	"i, (word)(unsigned char)s[i]);\n    }\n    b_lchar(bp, (word"
-	.ascii	")n, (word)004);\n    return bp;\n}\n\nstatic void __b_bstr_t"
-	.ascii	"o_cstr(word s, char *buf, size_t max){\n    size_t i = 0;\n "
-	.ascii	"   while (i + 1 < max) {\n        word ch = b_char(s, (word)"
-	.ascii	"i);\n        if (ch == 004 || ch == 0) break;\n        buf[i"
-	.ascii	"++] = (char)(ch & 0xFF);\n    }\n    buf[i] = 0;\n}\n\n/* Co"
-	.ascii	"nvert a B string (004-terminated) into a temporary NUL-termi"
-	.ascii	"nated C string */\nstatic const char *__b_cstr(word s){\n   "
-	.ascii	" static char *slots[4];\n    static size_t caps[4];\n    sta"
-	.ascii	"tic int next = 0;\n\n    if (s == 0) return \"\";\n\n    siz"
-	.ascii	"e_t len = 0;\n    for (;; len++) {\n        word ch = b_char"
-	.ascii	"(s, (word)len);\n        if (ch == 004 || ch == 0) break;\n "
-	.ascii	"   }\n\n    int idx = next;\n    next = (next + 1) & 3; /* s"
-	.ascii	"imple ring buffer to survive multiple args */\n\n    size_t "
-	.ascii	"need = len + 1;\n    if (need > caps[idx]) {\n        size_t"
-	.ascii	" ncap = need < 64 ? 64 : need;\n        char *nb = (char*)re"
-	.ascii	"alloc(slots[idx], ncap);\n        if (!nb) { fprintf(stderr,"
-	.ascii	" \"cstr: out of memory\\n\"); exit(1); }\n        slots[idx]"
-	.ascii	" = nb;\n        caps[idx] = ncap;\n    }\n\n    for (size_t "
-	.ascii	"i = 0; i < len; i++) slots[idx][i] = (char)(b_char(s, (word)"
-	.ascii	"i) & 0xFF);\n    slots["
-	.ascii	"idx][len] = 0;\n    return slots[idx];\n}\n\n/* Duplicate a "
-	.ascii	"B string into a freshly allocated C string */\nstatic char *"
-	.ascii	"__b_dup_bstr(word s){\n    size_t cap = 64;\n    char *buf ="
-	.ascii	" (char*)malloc(cap);\n    if (!buf) { fprintf(stderr, \"syst"
-	.ascii	"em: out of memory\\n\"); exit(1); }\n\n    size_t i = 0;\n  "
-	.ascii	"  for (;;) {\n        word ch = b_char(s, (word)i);\n       "
-	.ascii	" if (ch == 004 || ch == 0) break;\n        if (i + 1 >= cap)"
-	.ascii	" {\n            size_t ncap = cap * 2;\n            char *nb"
-	.ascii	"uf = (char*)realloc(buf, ncap);\n            if (!nbuf) { fr"
-	.ascii	"ee(buf); fprintf(stderr, \"system: out of memory\\n\"); exit"
-	.ascii	"(1); }\n            buf = nbuf;\n            cap = ncap;\n  "
-	.ascii	"      }\n        buf[i++] = (char)(ch & 0xFF);\n    }\n    b"
-	.ascii	"uf[i] = 0;\n    return buf;\n}\n\nstatic void __b_setargs(in"
-	.ascii	"t argc, char **argv){\n    __b_argc = argc;\n    __b_argv = "
-	.ascii	"argv;\n\n    __b_argvb = (word*)malloc(sizeof(word) * ((size"
-	.ascii	"_t)argc + 1));\n    if (!__b_argvb) { fprintf(stderr, \"argv"
-	.ascii	": out of memory\\n\"); exit(1); }\n\n    word *vector = (wor"
-	.ascii	"d*)malloc(sizeof(word) * ((size_t)argc + 1));\n    if (!vect"
-	.ascii	"or) { fprintf(stderr, \"argv: out of memory\\n\"); exit(1); "
-	.ascii	"}\n    vector[0] = WVAL(argc);\n    for (int i = 0; i < argc"
-	.ascii	"; i++){\n        __b_argvb[i] = __b_pack_cstr(argv[i]);\n   "
-	.ascii	"     vector[i+1] = __b_pack_cstr(argv[i]);\n        b_lchar("
-	.ascii	"vector[i+1], (word)strlen(argv[i]), 0);\n    }\n    b_argv_v"
-	.ascii	"ector = B_PTR_N(vector, sizeof(word) * ((size_t)argc + 1));\n"
-	.ascii	"}\nstatic word __b_argvalues(void) {\n    return __b_argc ? "
-	.ascii	"B_PTR_N(__b_argvb, sizeof(word) * (size_t)__b_argc) : 0;\n}\n"
-	.ascii	"\nstatic word b_argc(void) { return (word)__b_argc; }\n\nsta"
-	.ascii	"tic word b_argv(word i) {\n    if (i < 0 || i >= __b_argc) r"
-	.ascii	"eturn 0;\n    return __b_argvb[i];\n}\n\nstatic word b_rerea"
-	.ascii	"d(void) {\n    if (__b_argc <= 1) return 0;\n\n    /* A pipe"
-	.ascii	" can block before its reader starts. Stage the replay in an\n"
-	.ascii	"       anonymous seekable file instead, preserving empty arg"
-	.ascii	"ument fields. */\n    FILE *stream = tmpfile();\n    if (!st"
-	.ascii	"ream) {\n        fprintf(stderr, \"reread: cannot create rep"
-	.ascii	"lay file\\n\");\n        exit(1);\n "
-	.ascii	"   }\n    for (int i = 0; i < __b_argc; ++i) {\n        size"
-	.ascii	"_t length = strlen(__b_argv[i]);\n        if (fwrite(__b_arg"
-	.ascii	"v[i], 1, length, stream) != length ||\n            fputc(i +"
-	.ascii	" 1 < __b_argc ? ' ' : '\\n', stream) == EOF)\n            go"
-	.ascii	"to failed;\n    }\n    if (fflush(stream) != 0 || fseek(stre"
-	.ascii	"am, 0, SEEK_SET) != 0) goto failed;\n    int descriptor = du"
-	.ascii	"p(fileno(stream));\n    if (descriptor < 0) goto failed;\n  "
-	.ascii	"  fclose(stream);\n    __b_sync_rd();\n    if (rd_fd != 0) c"
-	.ascii	"lose(rd_fd);\n    rd_fd = descriptor;\n    rd_unit = (word)d"
-	.ascii	"escriptor;\n    return 0;\n\nfailed:\n    fclose(stream);\n "
-	.ascii	"   fprintf(stderr, \"reread: cannot stage command line\\n\")"
-	.ascii	";\n    exit(1);\n}\n\n/* I/O functions */\nstatic word b_get"
-	.ascii	"chr(void) {\n    __b_sync_rd();\n    unsigned char c;\n    s"
-	.ascii	"size_t n = read(rd_fd, &c, 1);\n    if (n == 1) return (word"
-	.ascii	")c;\n    if (rd_fd != 0) {\n        close(rd_fd);\n        r"
-	.ascii	"d_fd = 0;\n        rd_unit = -1;\n        return b_getchr();"
-	.ascii	"\n    }\n    return (word)004; /* Return *e on EOF */\n}\nst"
-	.ascii	"atic word b_putchr(word w) {\n    __b_sync_wr();\n    unsign"
-	.ascii	"ed char c = (unsigned char)(w & 0xFF);\n    (void)write(wr_f"
-	.ascii	"d, &c, 1);\n    return w;\n}\nstatic word b_putstr(word s) {"
-	.ascii	"\n    __b_sync_wr();\n    word i = 0;\n    for (;;) {\n     "
-	.ascii	"   word ch = __bcc_library_call2(\"char\", b_char, s, i++);\n"
-	.ascii	"        if (ch == 004 || (!__bcc_strict_runtime && ch == 0))"
-	.ascii	" break;\n        __bcc_library_call1(\"putchar\", b_putchar,"
-	.ascii	" ch);\n    }\n    return s;\n}\nstatic word b_getstr(word bu"
-	.ascii	"f) {\n    word i = 0;\n    for (;;) {\n        word c = __bc"
-	.ascii	"c_library_call0(\"getchar\", b_getchar);\n        if (c == 0"
-	.ascii	"04 || c == '\\n' || (!__bcc_strict_runtime && c == '\\r')) b"
-	.ascii	"reak;\n        __bcc_library_call3(\"lchar\", b_lchar, buf, "
-	.ascii	"i++, c);\n    }\n    __bcc_librar"
-	.string	"y_call3(\"lchar\", b_lchar, buf, i, 004);\n    return __bcc_strict_runtime ? i : buf;\n}\nstatic word b_flush(void){\n    __b_sync_wr();\n    if (wr_fd == 1) {\n        fflush(stdout);\n    } else {\n        fsync(wr_fd);\n    }\n    return 0;\n}\n\n#include <stdarg.h>\n\n"
+	.ascii	"(p); __b_forget_argument(host); B_FORGET(host); free(host); "
+	.ascii	"return 0; }\n\n/* Sign-extend 16-bit value to full word size"
+	.ascii	". Used by 16-bit B programs on 64-bit hosts. */\nstatic word"
+	.ascii	" sx64(word x){\n    return (word)(int16_t)(x & 0xFFFF);\n}\n"
+	.ascii	"\n/* Command line reread buffer */\nstatic word b_reread(voi"
+	.ascii	"d);\n\n/* Helper functi"
+	.ascii	"ons for complex lvalue operations (avoid GNU C extensions) *"
+	.ascii	"/\n/* All use safe W* macros to avoid host-C undefined behav"
+	.ascii	"ior */\nstatic word b_preinc(word *p) { return (*p = WADD(*p"
+	.ascii	", 1)); }\nstatic word b_predec(word *p) { return (*p = WSUB("
+	.ascii	"*p, 1)); }\nstatic word b_postinc(word *p) { word old = WVAL"
+	.ascii	"(*p); *p = WADD(*p, 1); return old; }\nstatic word b_postdec"
+	.ascii	"(word *p) { word old = WVAL(*p); *p = WSUB(*p, 1); return ol"
+	.ascii	"d; }\nstatic word b_add_assign(word *p, word v) { return (*p"
+	.ascii	" = WADD(*p, v)); }\nstatic word b_sub_assign(word *p, word v"
+	.ascii	") { return (*p = WSUB(*p, v)); }\nstatic word b_mul_assign(w"
+	.ascii	"ord *p, word v) { return (*p = WMUL(*p, v)); }\nstatic word "
+	.ascii	"b_div_assign(word *p, word v) { return (*p = WDIV(*p, v)); }"
+	.ascii	"\nstatic word b_mod_assign(word *p, word v) { return (*p = W"
+	.ascii	"MOD(*p, v)); }\nstatic word b_lsh_assign(word *p, word v) { "
+	.ascii	"return (*p = WSHL(*p, v)); }\nstatic word b_rsh_assign(word "
+	.ascii	"*p, word v) { return (*p = WSHR(*p, v)); }\nstatic word b_an"
+	.ascii	"d_assign(word *p, word v) { return (*p = WAND(*p, v)); }\nst"
+	.ascii	"atic word b_or_assign(word *p, word v) { return (*p = WOR(*p"
+	.ascii	", v)); }\nstatic word b_xor_assign(word *p, word v) { return"
+	.ascii	" (*p = WXOR(*p, v)); }\n\nstatic word b_alloc(word nwords){\n"
+	.ascii	"    nwords = WVAL(nwords);\n    if (nwords < 0 || (uword)nwo"
+	.ascii	"rds > SIZE_MAX / sizeof(word)) {\n        fprintf(stderr, \""
+	.ascii	"alloc: invalid size\\n\"); exit(1);\n    }\n    size_t bytes"
+	.ascii	" = nwords ? (size_t)nwords * sizeof(word) : sizeof(word);\n "
+	.ascii	"   void *p = malloc(bytes);\n    if (!p) { fprintf(stderr, \""
+	.ascii	"alloc: out of memory\\n\"); exit(1); }\n    return B_PTR_N(p"
+	.ascii	", bytes);\n}\n\n/* Host B runtime functions and compatibilit"
+	.ascii	"y helpers */\n/* String manipulation functions */\nstatic in"
+	.ascii	"line word b_load(word addr){ return B_DEREF(addr); }\nstatic"
+	.ascii	" inline void b_store(word addr, word v){ B_DEREF(addr) = WVA"
+	.ascii	"L(v); }\nstatic word b_char(word s, word i){ return __b_get_"
+	.ascii	"byte(s, i); }\nstatic word b_lchar(word s, word i, word c){ "
+	.ascii	"return __b_set_byte(s, i, c); }\nstatic void __b_bstr_to_cst"
+	.ascii	"r(word s, char *buf, size_t max){\n    size_t i = 0;\n    wh"
+	.ascii	"ile (i + 1 < max) {\n        word ch = b_char(s, (word)i);\n"
+	.ascii	"        if (ch == 004 || ch == 0) break;\n        buf[i++] ="
+	.ascii	" (char)(ch & 0xFF);\n    }\n    buf[i] = 0;\n}\n\n/* Convert"
+	.ascii	" a B string (004-terminated) into a temporary NUL-terminated"
+	.ascii	" C string */\nstatic const char *__b_cstr(word s){\n    stat"
+	.ascii	"ic char *slots[4];\n    static size_t caps[4];\n    static i"
+	.ascii	"nt next = 0;\n\n    if (s == 0) return \"\";\n\n    size_t l"
+	.ascii	"en = 0;\n    for (;; len++) {\n        word ch = b_char(s, ("
+	.ascii	"word)len);\n        if (ch == 004 || ch == 0) break;\n    }\n"
+	.ascii	"\n    int idx = next;\n    next = (next + 1) & 3; /* simple "
+	.ascii	"ring buffer to survive multiple args */\n\n    size_t need ="
+	.ascii	" len + 1;\n    if (need > caps[idx]) {\n        size_t ncap "
+	.ascii	"= need < 64 ? 64 : need;\n        char *nb = (char*)realloc("
+	.ascii	"slots[idx], ncap);\n        if (!nb) { fprintf(stderr, \"cst"
+	.ascii	"r: out of memory\\n\"); exit(1); }\n        slots[idx] = nb;"
+	.ascii	"\n        caps[idx] = ncap;\n    }\n\n    for (size_t i = 0;"
+	.ascii	" i < len; i++) slots[idx][i] = (char)(b_char(s, (word)i) & 0"
+	.ascii	"xFF);\n    slots[idx][len] = 0;\n    return slots[idx];\n}\n"
+	.ascii	"\n/* Duplicate a B string into a freshly allocated C string "
+	.ascii	"*/\nstatic char *__b_dup_bstr(word s){\n    size_t cap = 64;"
+	.ascii	"\n    char *buf = (char*)malloc(cap);\n    if (!buf) { fprin"
+	.ascii	"tf(stderr, \"system: out of memory\\n\"); exit(1); }\n\n    "
+	.ascii	"size_t i = 0;\n    for (;;) {\n        word ch = b_char(s, ("
+	.ascii	"word)i);\n        if (ch == 004 || ch == 0) break;\n        "
+	.ascii	"if (i + 1 >= cap) {\n            size_t ncap = cap * 2;\n   "
+	.ascii	"         char *nbuf = (char*)realloc(buf, ncap);\n          "
+	.ascii	"  if (!nbuf) { free(buf); fprintf(stderr, \"system: out of m"
+	.ascii	"emory\\n\"); exit(1); }\n            buf = nbuf;\n          "
+	.ascii	"  cap = ncap;\n        }\n        buf[i++] = (char)(ch & 0xF"
+	.ascii	"F);\n    }\n    buf[i] = 0;\n    return buf;\n}\n\nstatic wo"
+	.ascii	"rd b_reread(void) {\n    if (__b_argc <= 1) return 0;\n\n   "
+	.ascii	" /* A pipe can block before its reader starts. Stage the rep"
+	.ascii	"lay in an\n       anonymous seekable file instead, preservin"
+	.ascii	"g empty argument fields. */\n    FILE *stream = tmpfile();\n"
+	.ascii	"    if (!stream) {\n        fprintf(std"
+	.ascii	"err, \"reread: cannot create replay file\\n\");\n        exi"
+	.ascii	"t(1);\n    }\n    for (int i = 0; i < __b_argc; ++i) {\n    "
+	.ascii	"    size_t length = strlen(__b_argv[i]);\n        if (fwrite"
+	.ascii	"(__b_argv[i], 1, length, stream) != length ||\n            f"
+	.ascii	"putc(i + 1 < __b_argc ? ' ' : '\\n', stream) == EOF)\n      "
+	.ascii	"      goto failed;\n    }\n    if (fflush(stream) != 0 || fs"
+	.ascii	"eek(stream, 0, SEEK_SET) != 0) goto failed;\n    int descrip"
+	.ascii	"tor = dup(fileno(stream));\n    if (descriptor < 0) goto fai"
+	.ascii	"led;\n    fclose(stream);\n    __b_sync_rd();\n    if (rd_fd"
+	.ascii	" != 0) close(rd_fd);\n    rd_fd = descriptor;\n    rd_unit ="
+	.ascii	" (word)descriptor;\n    return 0;\n\nfailed:\n    fclose(str"
+	.ascii	"eam);\n    fprintf(stderr, \"reread: cannot stage command li"
+	.ascii	"ne\\n\");\n    exit(1);\n}\n\n/* I/O functions */\nstatic wo"
+	.ascii	"rd b_getchr(void) {\n    __b_sync_rd();\n    unsigned char c"
+	.ascii	";\n    ssize_t n = read(rd_fd, &c, 1);\n    if (n == 1) retu"
+	.ascii	"rn (word)c;\n    if (rd_fd != 0) {\n        close(rd_fd);\n "
+	.ascii	"       rd_fd = 0;\n        rd_unit = -1;\n        return b_g"
+	.ascii	"etchr();\n    }\n    return (word)004; /* Return *e on EOF *"
+	.ascii	"/\n}\nstatic word b_putchr(word w) {\n    __b_sync_wr();\n  "
+	.ascii	"  unsigned char c = (unsigned char)(w & 0xFF);\n    (void)wr"
+	.ascii	"ite(wr_fd, &c, 1);\n    return w;\n}\nstatic word b_putstr(w"
+	.ascii	"ord s) {\n    __b_sync_wr();\n    word i = 0;\n    for (;;) "
+	.ascii	"{\n        word ch = __bcc_library_call2(\"char\", b_char, s"
+	.ascii	", i++);\n        if (ch == 004 || (!__bcc_strict_runtime && "
+	.ascii	"ch == 0)) break;\n        __bcc_library_call1(\"putchar\", b"
+	.ascii	"_putchar, ch);\n    }\n    return s;\n}\nstatic word b_getst"
+	.ascii	"r(word buf) {\n    word i = 0;\n    for (;;) {\n        word"
+	.ascii	" c = __bcc_library_call0(\"getchar\", b_getchar);\n        i"
+	.ascii	"f (c == 004 || c == '\\n' || (!__bcc_strict_runtime && c == "
+	.ascii	"'\\r')) break;\n        __bcc_library_call3(\"lchar\", b_lch"
+	.ascii	"ar, buf, i++, c);\n    }\n    __bcc_library_call3(\"lchar\","
+	.ascii	" b_lchar, buf, i, 004);\n    return __bcc_strict_runtime ? i"
+	.ascii	" : buf;\n}\nstatic word b_flush(void){\n    __b_sync_wr();\n"
+	.ascii	"    if (wr_fd == 1) {\n        fflush(stdout);\n    } else {"
+	.ascii	"\n        fsync(wr_fd);\n    }\n    return 0;\n}\n\n#i"
+	.string	"nclude <stdarg.h>\n\n"
 	.section	.rodata.str1.1
-.LC208:
+.LC210:
 	.string	"%s/bformat.h"
 	.section	.rodata.str1.8
 	.align 8
-.LC209:
+.LC211:
 	.string	"#define __bcc_format_linkage static\n"
 	.align 8
-.LC210:
+.LC212:
 	.ascii	"/* File I/O functions - with actual implementations */\n#inc"
 	.ascii	"lude <fcntl.h>\nstatic word b_open(word name, word mode){\n "
 	.ascii	"   const char *p = __b_cstr(name);\n    int flags = (mode =="
@@ -9414,34 +9387,34 @@ emit_function_body:
 	.ascii	"INDEX(ttstat, 2);\n    return (word)tcse"
 	.string	"tattr((int)fd, TCSANOW, &t);\n}\nstatic word b_intr(word mode) {\n    if (mode != 0 && mode != 1) { errno = ENOSYS; return -1; }\n    if (signal(SIGINT, mode == 0 ? SIG_IGN : SIG_DFL) == SIG_ERR) return -1;\n    return 0;\n}\n\n/* Builtin aliases for B source */\n\n"
 	.section	.rodata.str1.1
-.LC211:
+.LC213:
 	.string	"%s/bprimitives.h"
 	.section	.rodata.str1.8
 	.align 8
-.LC212:
+.LC214:
 	.string	"#define B_BUILTIN_STORAGE __attribute__((weak))\n"
 	.section	.rodata.str1.1
-.LC213:
+.LC215:
 	.string	"word __b_user_main("
-.LC214:
+.LC216:
 	.string	"void)\n"
 	.section	.rodata.str1.8
 	.align 8
-.LC215:
+.LC217:
 	.string	"int main(int argc, char **argv){\n"
 	.section	.rodata.str1.1
-.LC216:
+.LC218:
 	.string	"    __b_setargs(argc, argv);\n"
-.LC217:
+.LC219:
 	.string	"    __b_init();\n"
 	.section	.rodata.str1.8
 	.align 8
-.LC218:
+.LC220:
 	.string	"    return (int)__bcc_call%zu("
 	.section	.rodata.str1.1
-.LC219:
+.LC221:
 	.string	", (word)argc"
-.LC220:
+.LC222:
 	.string	", __b_argvalues()"
 	.text
 	.p2align 4
@@ -9560,7 +9533,7 @@ emit_program_c:
 	movq	%rax, %rdi
 	call	read_file_all@PLT
 	movq	%rbx, %rcx
-	movl	$69, %edx
+	movl	$24, %edx
 	movl	$1, %esi
 	leaq	.LC203(%rip), %rdi
 	movq	%rax, %r13
@@ -9581,7 +9554,6 @@ emit_program_c:
 	call	fmt@PLT
 	movq	%r12, %rsi
 	movq	%rax, %rdi
-	movq	%rax, %r14
 	call	read_file_all@PLT
 	movq	%rbx, %rcx
 	movl	$69, %edx
@@ -9599,11 +9571,35 @@ emit_program_c:
 	call	fputc@PLT
 	movq	%r13, %rdi
 	call	free@PLT
+	movq	g_libb_path(%rip), %rsi
+	leaq	.LC206(%rip), %rdi
+	xorl	%eax, %eax
+	call	fmt@PLT
+	movq	%r12, %rsi
+	movq	%rax, %rdi
+	movq	%rax, %r14
+	call	read_file_all@PLT
+	movq	%rbx, %rcx
+	movl	$69, %edx
+	movl	$1, %esi
+	leaq	.LC207(%rip), %rdi
+	movq	%rax, %r13
+	call	fwrite@PLT
+	movq	16(%rsp), %rdx
+	movq	%rbx, %rcx
+	movq	%r13, %rdi
+	movl	$1, %esi
+	call	fwrite@PLT
+	movq	%rbx, %rsi
+	movl	$10, %edi
+	call	fputc@PLT
+	movq	%r13, %rdi
+	call	free@PLT
 	cmpq	$0, g_compilation_arena(%rip)
 	je	.L1722
 .L1697:
 	movq	g_libb_path(%rip), %rsi
-	leaq	.LC206(%rip), %rdi
+	leaq	.LC208(%rip), %rdi
 	xorl	%eax, %eax
 	call	fmt@PLT
 	movq	%r12, %rsi
@@ -9621,12 +9617,12 @@ emit_program_c:
 	movq	%r13, %rdi
 	call	free@PLT
 	movq	%rbx, %rcx
-	movl	$9956, %edx
+	movl	$8019, %edx
 	movl	$1, %esi
-	leaq	.LC207(%rip), %rdi
+	leaq	.LC209(%rip), %rdi
 	call	fwrite@PLT
 	movq	g_libb_path(%rip), %rsi
-	leaq	.LC208(%rip), %rdi
+	leaq	.LC210(%rip), %rdi
 	xorl	%eax, %eax
 	call	fmt@PLT
 	movq	%r12, %rsi
@@ -9635,7 +9631,7 @@ emit_program_c:
 	movq	%rbx, %rcx
 	movl	$36, %edx
 	movl	$1, %esi
-	leaq	.LC209(%rip), %rdi
+	leaq	.LC211(%rip), %rdi
 	movq	%rax, %r13
 	call	fwrite@PLT
 	movq	16(%rsp), %rdx
@@ -9651,10 +9647,10 @@ emit_program_c:
 	movq	%rbx, %rcx
 	movl	$12470, %edx
 	movl	$1, %esi
-	leaq	.LC210(%rip), %rdi
+	leaq	.LC212(%rip), %rdi
 	call	fwrite@PLT
 	movq	g_libb_path(%rip), %rsi
-	leaq	.LC211(%rip), %rdi
+	leaq	.LC213(%rip), %rdi
 	xorl	%eax, %eax
 	call	fmt@PLT
 	movq	%r12, %rsi
@@ -9664,7 +9660,7 @@ emit_program_c:
 	movq	%rbx, %rcx
 	movl	$48, %edx
 	movl	$1, %esi
-	leaq	.LC212(%rip), %rdi
+	leaq	.LC214(%rip), %rdi
 	movq	%rax, %r12
 	call	fwrite@PLT
 	movq	16(%rsp), %rdx
@@ -9718,7 +9714,7 @@ emit_program_c:
 	call	strcmp@PLT
 	testl	%eax, %eax
 	jne	.L1702
-	leaq	.LC213(%rip), %rdx
+	leaq	.LC215(%rip), %rdx
 	movl	$2, %esi
 	movq	%rbx, %rdi
 	movq	16(%r12), %r13
@@ -9729,7 +9725,7 @@ emit_program_c:
 	movl	$6, %edx
 	movl	$1, %esi
 	addq	$1, %r15
-	leaq	.LC214(%rip), %rdi
+	leaq	.LC216(%rip), %rdi
 	call	fwrite@PLT
 	movq	8(%rsp), %rdx
 	movq	%r12, %rsi
@@ -9794,23 +9790,23 @@ emit_program_c:
 	movq	%rbx, %rcx
 	movl	$33, %edx
 	movl	$1, %esi
-	leaq	.LC215(%rip), %rdi
+	leaq	.LC217(%rip), %rdi
 	call	fwrite@PLT
 	movq	%rbx, %rcx
 	movl	$29, %edx
 	movl	$1, %esi
-	leaq	.LC216(%rip), %rdi
+	leaq	.LC218(%rip), %rdi
 	call	fwrite@PLT
 	movq	%rbx, %rcx
 	movl	$16, %edx
 	movl	$1, %esi
-	leaq	.LC217(%rip), %rdi
+	leaq	.LC219(%rip), %rdi
 	call	fwrite@PLT
 	movl	$2, %ecx
 	movl	$2, %esi
 	movq	%rbx, %rdi
 	cmpq	%rcx, %r13
-	leaq	.LC218(%rip), %rdx
+	leaq	.LC220(%rip), %rdx
 	cmovbe	%r13, %rcx
 	xorl	%eax, %eax
 	call	__fprintf_chk@PLT
@@ -9883,14 +9879,14 @@ emit_program_c:
 	movq	%rbx, %rcx
 	movl	$12, %edx
 	movl	$1, %esi
-	leaq	.LC219(%rip), %rdi
+	leaq	.LC221(%rip), %rdi
 	call	fwrite@PLT
 	cmpq	$1, %r13
 	je	.L1708
 	movq	%rbx, %rcx
 	movl	$17, %edx
 	movl	$1, %esi
-	leaq	.LC220(%rip), %rdi
+	leaq	.LC222(%rip), %rdi
 	call	fwrite@PLT
 	jmp	.L1708
 .L1720:
@@ -9900,14 +9896,14 @@ emit_program_c:
 	.size	emit_program_c, .-emit_program_c
 	.section	.rodata.str1.8
 	.align 8
-.LC221:
+.LC223:
 	.string	"/* Generated by BCC - B Compiler */\n"
 	.section	.rodata.str1.1
-.LC222:
+.LC224:
 	.string	"#include \"libb.h\"\n\n"
 	.section	.rodata.str1.8
 	.align 8
-.LC223:
+.LC225:
 	.string	"#include <ncurses.h>\n#include <panel.h>\n\n"
 	.text
 	.p2align 4
@@ -9960,7 +9956,7 @@ emit_program_c_ext:
 	movl	$2, %esi
 	movq	%rbx, %rdi
 	xorl	%eax, %eax
-	leaq	.LC221(%rip), %rdx
+	leaq	.LC223(%rip), %rdx
 	call	__fprintf_chk@PLT
 	movl	g_strict(%rip), %edx
 	xorl	%ecx, %ecx
@@ -9988,7 +9984,7 @@ emit_program_c_ext:
 	movl	$2, %esi
 	movq	%rbx, %rdi
 	xorl	%eax, %eax
-	leaq	.LC222(%rip), %rdx
+	leaq	.LC224(%rip), %rdx
 	call	__fprintf_chk@PLT
 	movl	g_use_curses(%rip), %ecx
 	testl	%ecx, %ecx
@@ -10030,7 +10026,7 @@ emit_program_c_ext:
 	call	strcmp@PLT
 	testl	%eax, %eax
 	jne	.L1734
-	leaq	.LC213(%rip), %rdx
+	leaq	.LC215(%rip), %rdx
 	movl	$2, %esi
 	movq	%rbx, %rdi
 	movq	16(%r12), %r13
@@ -10041,7 +10037,7 @@ emit_program_c_ext:
 	movl	$6, %edx
 	movl	$1, %esi
 	addq	$1, %r15
-	leaq	.LC214(%rip), %rdi
+	leaq	.LC216(%rip), %rdi
 	call	fwrite@PLT
 	movq	%rbp, %rdx
 	movq	%r12, %rsi
@@ -10095,23 +10091,23 @@ emit_program_c_ext:
 	movq	%rbx, %rcx
 	movl	$33, %edx
 	movl	$1, %esi
-	leaq	.LC215(%rip), %rdi
+	leaq	.LC217(%rip), %rdi
 	call	fwrite@PLT
 	movq	%rbx, %rcx
 	movl	$29, %edx
 	movl	$1, %esi
-	leaq	.LC216(%rip), %rdi
+	leaq	.LC218(%rip), %rdi
 	call	fwrite@PLT
 	movq	%rbx, %rcx
 	movl	$16, %edx
 	movl	$1, %esi
-	leaq	.LC217(%rip), %rdi
+	leaq	.LC219(%rip), %rdi
 	call	fwrite@PLT
 	movl	$2, %ecx
 	movl	$2, %esi
 	movq	%rbx, %rdi
 	cmpq	%rcx, %r13
-	leaq	.LC218(%rip), %rdx
+	leaq	.LC220(%rip), %rdx
 	cmovbe	%r13, %rcx
 	xorl	%eax, %eax
 	call	__fprintf_chk@PLT
@@ -10169,7 +10165,7 @@ emit_program_c_ext:
 	movq	%rbx, %rcx
 	movl	$41, %edx
 	movl	$1, %esi
-	leaq	.LC223(%rip), %rdi
+	leaq	.LC225(%rip), %rdi
 	call	fwrite@PLT
 	cmpq	$0, 8+string_pool(%rip)
 	je	.L1731
@@ -10201,14 +10197,14 @@ emit_program_c_ext:
 	movq	%rbx, %rcx
 	movl	$12, %edx
 	movl	$1, %esi
-	leaq	.LC219(%rip), %rdi
+	leaq	.LC221(%rip), %rdi
 	call	fwrite@PLT
 	cmpq	$1, %r13
 	je	.L1740
 	movq	%rbx, %rcx
 	movl	$17, %edx
 	movl	$1, %esi
-	leaq	.LC220(%rip), %rdi
+	leaq	.LC222(%rip), %rdi
 	call	fwrite@PLT
 	jmp	.L1740
 	.cfi_endproc
@@ -10216,9 +10212,9 @@ emit_program_c_ext:
 	.size	emit_program_c_ext, .-emit_program_c_ext
 	.section	.rodata
 	.align 16
-	.type	CSWTCH.187, @object
-	.size	CSWTCH.187, 24
-CSWTCH.187:
+	.type	CSWTCH.189, @object
+	.size	CSWTCH.189, 24
+CSWTCH.189:
 	.long	24
 	.long	25
 	.long	26
@@ -10247,103 +10243,103 @@ g_libb_path:
 	.local	current_program
 	.comm	current_program,8,8
 	.section	.rodata.str1.1
-.LC224:
-	.string	"break"
-.LC225:
-	.string	"case"
 .LC226:
-	.string	"char"
+	.string	"break"
 .LC227:
-	.string	"const"
+	.string	"case"
 .LC228:
-	.string	"continue"
+	.string	"char"
 .LC229:
-	.string	"default"
+	.string	"const"
 .LC230:
-	.string	"do"
+	.string	"continue"
 .LC231:
-	.string	"double"
+	.string	"default"
 .LC232:
-	.string	"else"
+	.string	"do"
 .LC233:
-	.string	"enum"
+	.string	"double"
 .LC234:
-	.string	"extern"
+	.string	"else"
 .LC235:
-	.string	"float"
+	.string	"enum"
 .LC236:
-	.string	"for"
+	.string	"extern"
 .LC237:
-	.string	"goto"
+	.string	"float"
 .LC238:
-	.string	"if"
+	.string	"for"
 .LC239:
-	.string	"inline"
+	.string	"goto"
 .LC240:
-	.string	"int"
+	.string	"if"
 .LC241:
-	.string	"long"
+	.string	"inline"
 .LC242:
-	.string	"register"
+	.string	"int"
 .LC243:
-	.string	"restrict"
+	.string	"long"
 .LC244:
-	.string	"short"
+	.string	"register"
 .LC245:
-	.string	"signed"
+	.string	"restrict"
 .LC246:
-	.string	"sizeof"
+	.string	"short"
 .LC247:
-	.string	"static"
+	.string	"signed"
 .LC248:
-	.string	"struct"
+	.string	"sizeof"
 .LC249:
-	.string	"switch"
+	.string	"static"
 .LC250:
-	.string	"typedef"
+	.string	"struct"
 .LC251:
-	.string	"union"
+	.string	"switch"
 .LC252:
-	.string	"unsigned"
+	.string	"typedef"
 .LC253:
-	.string	"volatile"
+	.string	"union"
 .LC254:
-	.string	"while"
+	.string	"unsigned"
 .LC255:
-	.string	"_Bool"
+	.string	"volatile"
 .LC256:
-	.string	"_Complex"
+	.string	"while"
 .LC257:
-	.string	"_Imaginary"
+	.string	"_Bool"
 .LC258:
-	.string	"_Alignas"
+	.string	"_Complex"
 .LC259:
-	.string	"_Alignof"
+	.string	"_Imaginary"
 .LC260:
-	.string	"_Atomic"
+	.string	"_Alignas"
 .LC261:
-	.string	"_Generic"
+	.string	"_Alignof"
 .LC262:
-	.string	"_Noreturn"
+	.string	"_Atomic"
 .LC263:
-	.string	"_Static_assert"
+	.string	"_Generic"
 .LC264:
-	.string	"_Thread_local"
+	.string	"_Noreturn"
 .LC265:
-	.string	"NULL"
+	.string	"_Static_assert"
 .LC266:
-	.string	"true"
+	.string	"_Thread_local"
 .LC267:
-	.string	"false"
+	.string	"NULL"
 .LC268:
-	.string	"bool"
+	.string	"true"
 .LC269:
-	.string	"word"
+	.string	"false"
 .LC270:
-	.string	"B_PTR"
+	.string	"bool"
 .LC271:
-	.string	"B_ADDR"
+	.string	"word"
 .LC272:
+	.string	"B_PTR"
+.LC273:
+	.string	"B_ADDR"
+.LC274:
 	.string	"B_DEREF"
 	.section	.data.rel.ro.local,"aw"
 	.align 32
@@ -10351,8 +10347,6 @@ g_libb_path:
 	.size	c_keywords, 424
 c_keywords:
 	.quad	.LC4
-	.quad	.LC224
-	.quad	.LC225
 	.quad	.LC226
 	.quad	.LC227
 	.quad	.LC228
@@ -10371,9 +10365,9 @@ c_keywords:
 	.quad	.LC241
 	.quad	.LC242
 	.quad	.LC243
-	.quad	.LC145
 	.quad	.LC244
 	.quad	.LC245
+	.quad	.LC145
 	.quad	.LC246
 	.quad	.LC247
 	.quad	.LC248
@@ -10381,9 +10375,9 @@ c_keywords:
 	.quad	.LC250
 	.quad	.LC251
 	.quad	.LC252
-	.quad	.LC23
 	.quad	.LC253
 	.quad	.LC254
+	.quad	.LC23
 	.quad	.LC255
 	.quad	.LC256
 	.quad	.LC257
@@ -10402,6 +10396,8 @@ c_keywords:
 	.quad	.LC270
 	.quad	.LC271
 	.quad	.LC272
+	.quad	.LC273
+	.quad	.LC274
 	.quad	0
 	.local	name_map
 	.comm	name_map,24,16
