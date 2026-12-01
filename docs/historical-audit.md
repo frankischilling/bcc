@@ -388,6 +388,22 @@ using a 15,726-byte image from the application-emulated seed. Assembly
 inside the restored system still reports phase and branch errors on
 this source group. [Assembler discrepancy](https://github.com/frankischilling/bcc/issues/55).
 
+### Linked section placement
+
+The layout pass follows the November 1971 manual for `0405`. It places
+text after the 12-byte header, inserts zero-filled space between modules
+where an input declares uninitialized storage, and records the final
+module's uninitialized storage in the output header. The restored
+`0407` linker combines initialized text and data into separate regions,
+then places common storage ahead of ordinary BSS. The layout pass uses
+those same coordinates. It rejects sums that exceed the 16-bit format
+before returning sizes and offsets to the caller.
+
+The restored B compiler built the placement test inside Unix V1 and its
+output matched all 43 expected records. End-to-end linking still requires
+an output writer and a second pass that applies these offsets to sections
+and symbols.
+
 ## Outstanding questions
 
 Compatibility case expressions are not part of the B72 grammar. The C-output
