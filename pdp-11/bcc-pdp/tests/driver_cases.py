@@ -35,7 +35,9 @@ def main():
         for case in ('t67_global_string_limits','t92_source_library','t93_source_printf','t94_source_library_data'):
             shutil.copyfile(root/'tests/run'/f'{case}.b', work/f'{case}.b')
         cases = [('long-string', 't67_global_string_limits.b', b'OK\n'), ('source-data','t94_source_library_data.b',b'OK\n'), ('source-library','t92_source_library.b',b'OK\n'), ('source-printf','t93_source_printf.b',b'custom\n'), ('valid', 'good.b', b'OK\n'), ('large-clock', 'clock.b', (root / 'tests/run/t24_ctime.out').read_bytes()), ('syntax-error', 'bad.b', None), ('missing-input', 'missing.b', None), ('unresolved-symbol', 'undef.b', None), ('missing-main', 'nomain.b', None), ('oversized-program', 'large.b', None)]
+        output = work / 'a.out'
         for name, source, expected in cases:
+            output.unlink(missing_ok=True)
             result = subprocess.run([str(apout), str(work/'bin/b'), source], cwd=work, env=env, capture_output=True, timeout=30)
             ok = (result.returncode == 0) == (expected is not None)
             if name == 'unresolved-symbol':
@@ -54,6 +56,19 @@ def main():
                 if not ok: print('execution:', run.returncode, repr(run.stdout), repr(run.stderr))
             print(f'{"PASS" if ok else "FAIL"}: driver/{name}', flush=True)
             if not ok: print(result.returncode, repr(result.stdout), repr(result.stderr))
+            passed += ok
+            failed += not ok
+        old = (work / 'bin/echo').read_bytes()
+        for name, source in (('syntax-error', 'bad.b'), ('missing-main', 'nomain.b'),
+                             ('oversized-program', 'large.b')):
+            output.write_bytes(old)
+            result = subprocess.run([str(apout), str(work/'bin/b'), source], cwd=work, env=env,
+                                    capture_output=True, timeout=30)
+            ok = (result.returncode != 0 and output.is_file() and output.read_bytes() == old
+                  and not (work / '.b.prev').exists() and not (work / '.b.aout').exists())
+            print(f'{"PASS" if ok else "FAIL"}: driver/preserve-output/{name}', flush=True)
+            if not ok:
+                print(result.returncode, repr(result.stdout), repr(result.stderr))
             passed += ok
             failed += not ok
         for name, target, diagnostic in [
