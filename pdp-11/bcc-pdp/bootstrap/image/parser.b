@@ -1,19 +1,20 @@
-symset(name,kind,value){
-    extrn phase,skind,svalue;
+deflabel(name){
+    extrn phase,skind,svalue,pc;
     auto s;
     s=findsym(name);
-    if(kind==3){
-        if(phase==1){if(skind[s]!=1)fatal("duplicate label");}
-        else if(skind[s]!=3|svalue[s]!=value)fatal("label phase mismatch");
+    if(phase==2){
+        if(svalue[s]!=pc)fatal("label phase mismatch");
+        return;
     }
-    skind[s]=kind;svalue[s]=value;
+    if(skind[s]!=1)fatal("duplicate label");
+    skind[s]=3;svalue[s]=pc;
 }
 locdef(n){
-    extrn ncount,pc;
+    extrn ncount;
     auto raw 4;
     if(n<0|n>9)fatal("bad numeric label");
     if(ncount[n]==32767)fatal("local label overflow");
-    ncount[n]++;locname(n,ncount[n],raw);symset(raw,3,pc);
+    ncount[n]++;locname(n,ncount[n],raw);deflabel(raw);
 }
 finish(){extrn tok;if(tok!=0&tok!=10&tok!=';')fatal("extra statement text");}
 string(){
@@ -29,7 +30,7 @@ stmt(){
         if(tok==257)locdef(tval);
         else{
             if(nameeq(tname,".")|nameeq(tname,".."))fatal("location counter is not a label");
-            symset(tname,3,pc);
+            deflabel(tname);
         }
         next();next();return;
     }
@@ -44,7 +45,7 @@ stmt(){
         else if(nameeq(raw,"..")){
             if(kind!=2|value!=16396)fatal("native image needs origin 40014");origin=value;
         }
-        else symset(raw,kind,value);
+        else{s=findsym(raw);skind[s]=kind;svalue[s]=value;}
         finish();return;
     }
     if(tok=='<'){string();return;}

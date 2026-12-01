@@ -87,6 +87,26 @@ octal 40. A separate test checks the B writer against the hardware rule.
 The 280-expression comparison used the same assembler inputs under apout and
 inside Unix V1. The two runs differed in 12 output words at that boundary.
 
+### Assembler labels and symbol assignments
+
+The pinned assembler accepts `alias=next` before the label `next:`. It also
+lets a symbol take a different relocatable value between uses. BCC applied
+the phase check for colon labels to both forms and rejected these sources.
+The image writer now updates assignments on each pass and checks that a colon
+label keeps its first-pass address. At origin `040014`, the instruction
+`mov $alias,r0` followed by `next:0` produces octal words `012700 040020
+000000` when the assignment precedes the instruction. The reference fixture
+also checks relocation when the same symbol is assigned a second time.
+[Unix V1 as(I)](../historical-docs/unix-v1-docs/unix-commands-p1.md#asi).
+
+A separate comparison crossed 107 source operands with the same 107
+destination operands for `mov`. All 11,449 instruction encodings, including
+the extension words for indexed and PC-relative operands, matched the pinned
+assembler in the 16-bit, 32-bit and host-word builds. The same comparison
+covered all 256 encodable displacements for 19 branch mnemonics and aliases
+(4,864 cases). These comparisons cover the fixed-origin writer. Separate
+sections, relocatable object output and a general object linker remain open.
+
 ### Returning without a value
 
 Thompson §5.6 reserves the value-returning form for `return(expression)`.

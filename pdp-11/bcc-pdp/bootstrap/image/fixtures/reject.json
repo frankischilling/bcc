@@ -15,6 +15,21 @@
     "duplicate label"
   ],
   [
+    "assignment-before-label",
+    "alias=0\nalias:0\n",
+    "duplicate label"
+  ],
+  [
+    "label-phase-change",
+    "next:0\nnext=next+2\n",
+    "label phase mismatch"
+  ],
+  [
+    "two-forward-assignments",
+    "first=second\nsecond=last\nlast:0\n",
+    "undefined symbol"
+  ],
+  [
     "origin",
     "..=0\n",
     "origin"
