@@ -86,7 +86,7 @@ os.execv(gcc, [gcc, *sys.argv[1:]])
                BCC_TEST_GCC=shutil.which('gcc'))
     stream = work / 'input'
     stream.write_text('main(){return(0);}')
-    processes = [subprocess.Popen([str(compiler), str(stream), '-o', name],
+    processes = [subprocess.Popen([str(compiler), str(stream), '-o', name, '-X', '-g'],
                                   env=env, cwd=work, stdout=subprocess.PIPE,
                                   stderr=subprocess.PIPE) for name in ('one', 'two')]
     try:
@@ -101,6 +101,10 @@ os.execv(gcc, [gcc, *sys.argv[1:]])
     ok = (all(process.returncode == 0 for process in processes) and len(paths) == 2
           and paths[0] != paths[1] and all(not path.exists() for path in paths))
     yield 'concurrent-private-c', ok, outputs
+    images = [work / name for name in ('one', 'two')]
+    same = all(image.is_file() for image in images) and images[0].read_bytes() == images[1].read_bytes()
+    yield 'reproducible-with-debug', same, outputs
+
 
     result = build(stream, '-o', 'fail', env=env)
     record = work / 'fail.path'

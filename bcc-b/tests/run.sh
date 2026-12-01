@@ -107,6 +107,12 @@ for pair in "1 2" "2 3"; do
   fi
 done
 
+if cmp -s "$BBC" "$BBC3"; then
+  ok "stage2/stage3 executables match"
+else
+  bad "stage2/stage3 executables differ"
+fi
+
 mkdir -p "$TMP/path with spaces and 'quotes'"
 cp "$ROOT/tests/strict-ok/expr.b" "$TMP/path with spaces and 'quotes'/input.b"
 if "$BBC" --libdir "$ROOT/../lib" "$TMP/path with spaces and 'quotes'/input.b" -o "$TMP/path with spaces and 'quotes'/output" && "$TMP/path with spaces and 'quotes'/output"; then

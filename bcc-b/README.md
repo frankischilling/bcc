@@ -10,8 +10,8 @@ make -C bcc-b test
 
 The tests run expression and lexical conformance cases through all three
 stages, execute accepted programs, reject selected invalid syntax, and
-compare the C emitted by all three stages. Matching output is a bootstrap
-fixed-point check, not proof that the compiler implements every B rule.
+compare the C emitted by all three stages. The stage 2 and stage 3
+executables must also match byte for byte under the same GCC toolchain.
 The bootstrap compiler currently targets the host C runtime and does not
 replace the separate native PDP-11 compiler. See the
 [B-native bootstrap goals](../wiki/BOOTSTRAP.md) for the remaining dependencies
@@ -38,7 +38,9 @@ supported; shell expansion and redirection are not performed.
 without compiling. Inputs with other suffixes get a private temporary C file
 whose path is printed on standard error. A normal build uses private temporary
 C files for all inputs and removes them after GCC returns. `--keep-c` prints
-their paths and leaves them in place. Both compiler passes use the same source
+their paths and leaves them in place. GCC records stable unit names in the
+executable even though the temporary names change on each run.
+Both compiler passes use the same source
 bytes, so one input can come from a stream such as `/dev/stdin`.
 
 Strict mode rejects names longer than eight characters. Compatibility mode

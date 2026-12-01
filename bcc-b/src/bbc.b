@@ -2194,7 +2194,8 @@ runtime_dir(prog) {
 }
 
 build_cmd(cfiles, nc, out, extras, nextra) {
-    auto b, i;
+    auto b, i, map;
+    extrn free;
     b = buf_new(4096);
     buf_str(b, "gcc -std=c99 -O2 -Wno-implicit-function-declaration -I ");
     cmdarg(b, LIBDIR);
@@ -2205,6 +2206,16 @@ build_cmd(cfiles, nc, out, extras, nextra) {
     while (i < nc) {
         buf_ch(b, ' ');
         cmdarg(b, cfiles[i]);
+        /* GCC records the input's name in the executable. */
+        map = buf_new(128);
+        buf_str(map, "-ffile-prefix-map=");
+        buf_str(map, cfiles[i]);
+        buf_str(map, "=bbc-unit-");
+        buf_num(map, i);
+        buf_str(map, ".c");
+        buf_ch(b, ' ');
+        cmdarg(b, map[0]);
+        free(map[0]); free(map);
         i = i + 1;
     }
     buf_ch(b, ' ');
