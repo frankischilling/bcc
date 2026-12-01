@@ -36,6 +36,14 @@ independent toolchain.
   `arread(state, buffer, count)` reads from the current member. A call to
   `arnext` skips any remaining bytes of the previous member. The caller
   closes the descriptor. See the [format review](../../../docs/historical-audit.md#unix-v1-archive-framing).
+- `linker/object.b` reads the two PDP-11 object layouts from a descriptor
+  or the current archive member. Give `obinit` a ten-word state and room
+  for a 16-byte header. It takes a descriptor with the third argument
+  set to zero or an archive state with it set to one. `obnext` selects
+  the next nonempty section and places its byte count in state word 3.
+  Consume the section with `obread` before advancing. A return of zero
+  from `obnext` marks the end of the object. See the
+  [object format review](../../../docs/historical-audit.md#pdp-11-object-sections).
 - `src/ic.b` reads bounded records in 128-byte input blocks and checks signed
   16-bit decimal fields. Selecting a new input discards unread buffered bytes.
 - `src/resolver16.b` keeps the native resolver at 200 symbols and a 2,047-byte

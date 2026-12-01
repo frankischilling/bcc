@@ -93,6 +93,8 @@ def main():
                  '--compiler', str(compiler)], 'PDP-11 examples on the host')
         enqueue([sys.executable, str(root/'pdp-11/bcc-pdp/bootstrap/test_archive.py'),
                  '--compiler', str(compiler)], 'Unix V1 archive framing')
+        enqueue([sys.executable, str(root/'pdp-11/bcc-pdp/bootstrap/test_object.py'),
+                 '--compiler', str(compiler)], 'PDP-11 object sections')
         for word in ('16', '32', 'host'):
             enqueue([sys.executable, str(root/'tests/test_expression_differential.py'),
                      '--compiler', str(compiler), '--word', word], f'generated expressions ({word})')
