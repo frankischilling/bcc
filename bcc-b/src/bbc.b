@@ -13,6 +13,7 @@ HOIST; OUT; FUNS; NFUNS; MAIN_NARGS; HAS_MAIN; GLOBS; NGLOBS;
 ALLFUNS; NALLFUNS; ALLGLOBS; NALLGLOBS;
 EXTERNS[2048]; NEXTERNS; CURFUNC;
 VERBOSE; LIBDIR; LOCALS; NLOCALS; LABELS; NLABELS; LABELPASS; PARAMCOUNT;
+TEMPC[256]; NTEMPC;
 
 CWORDS[] "auto","break","case","char","const","continue","default",
     "do","double","else","enum","extern","float","for","goto","if",
@@ -42,6 +43,11 @@ private_name(name) {
     return(1);
 }
 
+remove_tempc() {
+    extrn unlink;
+    while (NTEMPC) unlink(TEMPC[--NTEMPC]);
+}
+
 fatal(msg) {
     auto number;
     extrn exit;
@@ -52,6 +58,7 @@ fatal(msg) {
     number = itoa(LINE);
     write_all(2, number, slen(number));
     write_all(2, "*n", 1);
+    remove_tempc();
     exit(1);
 }
 
@@ -226,8 +233,9 @@ read_file(path) {
         if (total >= cap) fatal("input too large");
         n = read(10, data + total, cap - total);
     }
-    close(10);
+    fd = close(10);
     if (n < 0) fatal("cannot read input");
+    if (fd < 0) fatal("cannot close input");
     lchar(data, total, 0);
     SRC = data;
     SRCLEN = total;
@@ -236,13 +244,32 @@ read_file(path) {
     COL = 1;
 }
 
+save_c(fd, data, n) {
+    auto written, closed;
+    extrn close;
+    written = write_all(fd, data, n);
+    closed = close(fd);
+    if (written != 0) fatal("write failed");
+    if (closed < 0) fatal("cannot close output");
+}
+
 save_file(path, data, n) {
     auto fd;
-    extrn openw, close;
+    extrn openw;
     fd = openw(11, path);
     if (fd < 0) fatal("cannot open output");
-    if (write_all(11, data, n) != 0) fatal("write failed");
-    if (close(11) < 0) fatal("cannot close output");
+    save_c(fd, data, n);
+}
+
+save_tempc(data, n) {
+    auto path, fd;
+    extrn mkstemps;
+    path = scat("/tmp/bbc_XXXXXX.c", "");
+    fd = mkstemps(path, 2);
+    if (fd < 0) fatal("cannot create temporary C file");
+    TEMPC[NTEMPC++] = path;
+    save_c(fd, data, n);
+    return(path);
 }
 
 peekc() {
@@ -945,6 +972,7 @@ wrap_arg_cptr(name, idx) {
     if (streq(name, "memset") & (idx == 0)) return(1);
     if (streq(name, "memcpy") & ((idx == 0) | (idx == 1))) return(1);
     if (streq(name, "memmove") & ((idx == 0) | (idx == 1))) return(1);
+    if (streq(name, "mkstemps") & (idx == 0)) return(1);
     if (streq(name, "realloc") & (idx == 0)) return(1);
     if (streq(name, "tcgetattr") & (idx == 1)) return(1);
     if (streq(name, "tcsetattr") & (idx == 2)) return(1);
@@ -1842,9 +1870,9 @@ emit_global_storage(name, size, values, count, vector) {
 }
 
 /* Collect the project's definitions before lowering its individual files. */
-scan_project(inputs, count) {
+scan_project(inputs, count, sources) {
     auto i, j, k;
-    extrn malloc;
+    extrn malloc, free;
     ALLFUNS = malloc(2048 * &0[1]);
     ALLGLOBS = malloc(2048 * &0[1]);
     NALLFUNS = 0;
@@ -1852,6 +1880,7 @@ scan_project(inputs, count) {
     i = 0;
     while (i < count) {
         read_file(inputs[i]);
+        sources[2*i] = SRC; sources[2*i+1] = SRCLEN;
         FUNS = malloc(2048 * &0[1]); GLOBS = malloc(2048 * &0[1]);
         LOCALS = malloc(2048 * &0[1]); LABELS = malloc(2048 * &0[1]);
         scan_functions();
@@ -1878,6 +1907,7 @@ scan_project(inputs, count) {
             ALLGLOBS[NALLGLOBS] = GLOBS[j];
             NALLGLOBS = NALLGLOBS + 1; j = j + 1;
         }
+        free(FUNS); free(GLOBS); free(LOCALS); free(LABELS);
         i = i + 1;
     }
     i = 0;
@@ -2066,6 +2096,7 @@ emit_body() {
 }
 
 emit_header() {
+    emitln("#define _DEFAULT_SOURCE 1");
     emitln("#include <stdio.h>");
     emitln("#include <stdlib.h>");
     emitln("#include <stdint.h>");
@@ -2095,9 +2126,10 @@ emit_main_wrapper() {
     emitln("}");
 }
 
-compile_to_c(inpath) {
-    extrn malloc;
-    read_file(inpath);
+compile_to_c(data, length) {
+    extrn malloc, free;
+    SRC = data; SRCLEN = length;
+    POS = 0; LINE = 1; COL = 1;
     FUNS = malloc(2048 * &0[1]);
     GLOBS = malloc(2048 * &0[1]);
     LOCALS = malloc(2048 * &0[1]);
@@ -2112,6 +2144,7 @@ compile_to_c(inpath) {
     emit_prototypes();
     parse_program();
     emit_main_wrapper();
+    free(FUNS); free(GLOBS); free(LOCALS); free(LABELS);
     return(buf_take(OUT));
 }
 
@@ -2122,20 +2155,6 @@ ends_b(s) {
     if (char(s, n - 2) != '.') return(0);
     if (char(s, n - 1) != 'b') return(0);
     return(1);
-}
-
-make_c_name(s, idx) {
-    auto b;
-    b = buf_new(128);
-    if (ends_b(s)) {
-        buf_str(b, s);
-        buf_str(b, ".c");
-    } else {
-        buf_str(b, "/tmp/bbc_boot_");
-        buf_num(b, idx);
-        buf_str(b, ".c");
-    }
-    return(buf_take(b));
 }
 
 /* Quote one argument for the runtime's shell-free command parser. */
@@ -2175,7 +2194,8 @@ runtime_dir(prog) {
 }
 
 build_cmd(cfiles, nc, out, extras, nextra) {
-    auto b, i;
+    auto b, i, map;
+    extrn free;
     b = buf_new(4096);
     buf_str(b, "gcc -std=c99 -O2 -Wno-implicit-function-declaration -I ");
     cmdarg(b, LIBDIR);
@@ -2186,6 +2206,16 @@ build_cmd(cfiles, nc, out, extras, nextra) {
     while (i < nc) {
         buf_ch(b, ' ');
         cmdarg(b, cfiles[i]);
+        /* GCC records the input's name in the executable. */
+        map = buf_new(128);
+        buf_str(map, "-ffile-prefix-map=");
+        buf_str(map, cfiles[i]);
+        buf_str(map, "=bbc-unit-");
+        buf_num(map, i);
+        buf_str(map, ".c");
+        buf_ch(b, ' ');
+        cmdarg(b, map[0]);
+        free(map[0]); free(map);
         i = i + 1;
     }
     buf_ch(b, ' ');
@@ -2207,8 +2237,8 @@ usage() {
 
 main() {
     auto ac, i, emit_stdout, emit_c, keep_c, out, inputs, ninputs, cfiles, nc;
-    auto a, csrc, cname, cmd, rc, extras, nextra;
-    extrn argc, argv, malloc, system, unlink;
+    auto a, csrc, cname, cmd, rc, extras, nextra, sources;
+    extrn argc, argv, malloc, free, system;
     ac = argc();
     LIBDIR = runtime_dir(argv(0));
     emit_stdout = 0;
@@ -2275,33 +2305,41 @@ main() {
         usage();
         return(2);
     }
-    scan_project(inputs,ninputs);
+    sources = malloc(2 * ninputs * &0[1]);
+    scan_project(inputs,ninputs,sources);
     nc = 0;
     i = 0;
     while (i < ninputs) {
-        csrc = compile_to_c(inputs[i]);
+        csrc = compile_to_c(sources[2*i], sources[2*i+1]);
+        free(sources[2*i]);
         if (emit_stdout) {
             if (write_all(1, csrc, slen(csrc)) != 0)
                 fatal("cannot write standard output");
         } else {
-            cname = make_c_name(inputs[i], i);
-            save_file(cname, csrc, slen(csrc));
-            cfiles[nc] = cname;
-            nc = nc + 1;
+            if (emit_c & ends_b(inputs[i])) {
+                cname = scat(inputs[i], ".c");
+                save_file(cname, csrc, slen(csrc));
+            } else cname = save_tempc(csrc, slen(csrc));
+            cfiles[nc++] = cname;
         }
+        free(csrc); free(OUT);
         i = i + 1;
     }
+    free(sources);
     if (emit_stdout) return(0);
+    if (keep_c) {
+        i = 0;
+        while (i < NTEMPC) {
+            cname = TEMPC[i++];
+            write_all(2, "Generated C: ", 13);
+            write_all(2, cname, slen(cname));
+            write_all(2, "*n", 1);
+        }
+    }
     if (emit_c) return(0);
     cmd = build_cmd(cfiles, nc, out, extras, nextra);
     rc = system(cmd);
-    if (!keep_c) {
-        i = 0;
-        while (i < nc) {
-            unlink(cfiles[i]);
-            i = i + 1;
-        }
-    }
+    if (!keep_c) remove_tempc();
     if (rc != 0) return(1);
     return(0);
 }
