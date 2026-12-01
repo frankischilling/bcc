@@ -6,6 +6,74 @@ import subprocess
 import tempfile
 
 
+def output_planning(compiler, work):
+    def run(*args):
+        return subprocess.run([compiler, '--strict', *args], cwd=work,
+                              capture_output=True, timeout=30)
+
+    source = work / 'main.b'
+    part = work / 'part.b'
+    source.write_text('main(){extrn part;return(part()!=42);}')
+    part.write_text('part(){return(42);}')
+    generated = work / 'main.b.c'
+    sentinel = b'previous output\n'
+
+    generated.write_bytes(sentinel)
+    result = run('--emit-c', source, part, '-o', generated)
+    yield ('executable-and-c-same-path', result.returncode > 0
+           and b'conflicts with output' in result.stderr and generated.read_bytes() == sentinel
+           and not (work / 'part.b.c').exists(), result.stderr)
+
+    other_c = work / 'part.b.c'
+    other_c.unlink(missing_ok=True)
+    generated.write_bytes(sentinel)
+    other_c.hardlink_to(generated)
+    result = run('--emit-c', source, part, '-o', 'program')
+    yield ('generated-c-hardlinks', result.returncode > 0 and b'conflicts with output' in result.stderr
+           and generated.read_bytes() == other_c.read_bytes() == sentinel
+           and not (work / 'program').exists(), result.stderr)
+    other_c.unlink()
+    generated.unlink()
+
+    (work / 'alias').symlink_to('.', target_is_directory=True)
+    result = run('-c', '--emit-c', source, '-o', 'alias/main.b.c')
+    yield ('object-and-c-same-directory-entry', result.returncode > 0
+           and b'conflicts with output' in result.stderr and not generated.exists(), result.stderr)
+
+    generated.unlink(missing_ok=True)
+    generated.symlink_to('missing')
+    result = run('--emit-c', source, part, '-o', 'missing')
+    yield ('dangling-generated-c-alias', result.returncode > 0 and b'conflicts with output' in result.stderr
+           and generated.is_symlink() and not (work / 'missing').exists(), result.stderr)
+    generated.unlink()
+
+    first_obj = work / 'main.o'
+    second_obj = work / 'part.o'
+    first_obj.write_bytes(sentinel)
+    second_obj.hardlink_to(first_obj)
+    result = run('-c', source, part)
+    yield ('object-hardlinks', result.returncode > 0 and b'conflicts with output' in result.stderr
+           and first_obj.read_bytes() == second_obj.read_bytes() == sentinel, result.stderr)
+
+    result = run('--emit-c', source, part, '-o', 'program')
+    yield ('distinct-explicit-outputs', result.returncode == 0 and b'int main' in generated.read_bytes()
+           and b'int main' not in other_c.read_bytes(), result.stderr)
+
+    for flags, inputs, label in (([], [source, part], 'executable'),
+                                 (['-g'], [source, part], 'executable-with-debug'),
+                                 (['-c', '-g'], [part], 'object-with-debug')):
+        first = run(*flags, *inputs, '-o', 'one')
+        second = run(*flags, *inputs, '-o', 'two')
+        ok = (first.returncode == second.returncode == 0
+              and (work / 'one').read_bytes() == (work / 'two').read_bytes())
+        yield 'reproducible-' + label, ok, (first.stderr, second.stderr)
+
+    first = run('--asm', part)
+    second = run('--asm', part)
+    yield ('reproducible-assembly', first.returncode == second.returncode == 0
+           and bool(first.stdout) and first.stdout == second.stdout, (first.stderr, second.stderr))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--compiler', type=Path, required=True)
@@ -113,6 +181,14 @@ def main():
                 result = run(str(source), '-o', str(source))
                 check(result.returncode != 0 and b'overwrite input' in result.stderr
                       and source.read_bytes() == original, 'executable-protected', result.stderr)
+        planning = root / 'planned'
+        planning.mkdir()
+        for name, ok, detail in output_planning(compiler, planning):
+            print(f'{"PASS" if ok else "FAIL"}: object/planning/{name}', flush=True)
+            if not ok:
+                print(detail)
+            passed += ok
+            failed += not ok
     print(f'Results: {passed} passed, {failed} failed')
     return bool(failed)
 

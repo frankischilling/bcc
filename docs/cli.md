@@ -23,8 +23,11 @@ smaller interfaces documented in their own directories.
   compilation still continues.
 - `--keep-c` retains generated C, including temporary-name output.
 
-Output paths that refer to an input file, including hard links and symlinks,
-are rejected before writing.
+Output paths that refer to an input file are rejected before writing. Named
+outputs must also refer to distinct files, including when two paths reach the
+same file through symlinks or hard links. When GCC compiles temporary C files,
+the compiler maps their paths to stable unit names so the random names do not
+change the generated assembly or object files.
 
 Choose one output mode at a time. Generated host assembly can be assembled
 and linked with GCC and `-ldl -lm`. It is not PDP-11 assembly.

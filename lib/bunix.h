@@ -73,6 +73,59 @@ static inline word __bcc_unix_seek(word fd, word offset, word origin) {
     return lseek((int)fd, position, (int)origin) < 0 ? (word)-1 : (word)0;
 }
 
+/* Split a mutable command into arguments and release it after running it. */
+static inline word __bcc_unix_system(char *line) {
+    if (!line) return -1;
+    char **argv = NULL;
+    size_t argc = 0, capacity = 0;
+    word result = -1;
+    char *p = line, *q = line;
+    while (*p) {
+        while (*p && isspace((unsigned char)*p)) p++;
+        if (!*p) break;
+        if (argc + 1 >= capacity) {
+            if (capacity > SIZE_MAX / sizeof(*argv) / 2) goto done;
+            capacity = capacity ? capacity * 2 : 16;
+            char **larger = realloc(argv, capacity * sizeof(*argv));
+            if (!larger) goto done;
+            argv = larger;
+        }
+        argv[argc++] = q;
+        int quote = 0;
+        while (*p && (quote || !isspace((unsigned char)*p))) {
+            unsigned char c = (unsigned char)*p++;
+            if (c == '\\' && quote != '\'') {
+                if (!*p) goto done;
+                *q++ = *p++;
+            } else if (c == '\'' || c == '"') {
+                if (!quote) quote = c;
+                else if (quote == c) quote = 0;
+                else *q++ = (char)c;
+            } else *q++ = (char)c;
+        }
+        if (quote) goto done;
+        if (*p) p++;
+        *q++ = 0;
+    }
+    if (argc == 0) goto done;
+    argv[argc] = NULL;
+    pid_t pid = fork();
+    if (pid == 0) {
+        execvp(argv[0], argv);
+        _exit(127);
+    }
+    if (pid < 0) goto done;
+    int st = 0;
+    pid_t w;
+    do { w = waitpid(pid, &st, 0); } while (w < 0 && errno == EINTR);
+    if (w == pid) result = (word)st;
+
+done:
+    free(argv);
+    free(line);
+    return result;
+}
+
 static inline mode_t __bcc_unix_mode(word value, int directory) {
     /* Larger modes retain the existing POSIX-mode compatibility interface. */
     if ((uword)value > 077) return (mode_t)value;

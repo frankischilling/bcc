@@ -210,6 +210,7 @@ jobs:
               python3 tests/test_library_bindings.py --compiler "$RUNNER_TEMP/bcc-instrumented"
               python3 tests/test_identifier_bytes.py --compiler "$RUNNER_TEMP/bcc-instrumented"
               python3 tests/test_open_runtime.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              python3 tests/test_command_arguments.py --compiler "$RUNNER_TEMP/bcc-instrumented"
               ;;
             native-code)
               python3 native-b/test_x64.py --compiler "$RUNNER_TEMP/bcc-instrumented"
