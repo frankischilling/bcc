@@ -87,7 +87,7 @@ def main():
                 run = subprocess.run([binary, archive, 'skip'], capture_output=True, timeout=15)
                 assert run.returncode == 1, (width, name, run)
                 count += 2
-    print(f'{count} Unix V1 archive checks passed')
+    print(f'Results: {count} passed, 0 failed')
     return 0
 
 
