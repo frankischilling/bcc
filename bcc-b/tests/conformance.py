@@ -41,6 +41,7 @@ GRAMMAR_CASES = {
 }
 
 COMPAT_CASES = {
+    "grammar_compat_star": ("main(){return('*'!=42 | '**'!=42);}", 0),
     'grammar_missing_hex_digits': ('main(){return(0x);}', None),
     'grammar_missing_upper_hex_digits': ('main(){return(0X);}', None),
     'grammar_hex_digits': ('main(){return(0X2a!=42 | 0x2A!=42);}', 0),

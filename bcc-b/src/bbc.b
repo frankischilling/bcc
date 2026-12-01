@@ -407,7 +407,8 @@ scan_char() {
         if (c == 39) break;
         if ((c == 92) & !STRICT) c = read_backslash();
         else if ((c == 42) & is_star_escape(peekc())) {
-            if ((peekc() != 39) | (char(SRC, POS + 1) == 39)) c = read_escape();
+            if (STRICT) c = read_escape();
+            else if ((peekc() != 39) | (char(SRC, POS + 1) == 39)) c = read_escape();
         }
         v = (v << 8) | c;
         n = n + 1;

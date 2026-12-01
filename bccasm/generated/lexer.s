@@ -788,7 +788,7 @@ lx_next:
 .L141:
 	movq	136(%rsp), %rax
 	subq	%fs:40, %rax
-	jne	.L477
+	jne	.L478
 	addq	$152, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 56
@@ -822,11 +822,11 @@ lx_next:
 	movzwl	(%rdx,%rax,2), %eax
 	testb	$4, %ah
 	je	.L145
-.L347:
+.L348:
 	movq	%r12, %rbp
 .L153:
 	cmpq	%r14, %rbp
-	jnb	.L478
+	jnb	.L479
 .L152:
 	movzbl	(%r15,%rbp), %eax
 	movzbl	%al, %ecx
@@ -848,7 +848,7 @@ lx_next:
 	movl	%eax, 28(%rbx)
 	cmpq	%r14, %rbp
 	jb	.L152
-.L478:
+.L479:
 	testb	$8, (%rdx)
 	jne	.L153
 .L154:
@@ -858,20 +858,20 @@ lx_next:
 	movq	%rbp, %rdx
 	subq	%r12, %rdx
 	cmpq	$8, %rdx
-	ja	.L479
+	ja	.L480
 	movq	%r11, %rdi
 	movl	$46, %esi
 	movq	%r11, 24(%rsp)
 	call	memchr@PLT
 	movq	24(%rsp), %r11
 	testq	%rax, %rax
-	jne	.L480
+	jne	.L481
 .L158:
 	movq	g_compilation_arena(%rip), %rdi
 	testq	%rdi, %rdi
-	jne	.L481
+	jne	.L482
 	cmpq	%rbp, %r12
-	jnb	.L348
+	jnb	.L349
 	subq	%r12, %rbp
 	leaq	1(%rbp), %r14
 .L162:
@@ -898,10 +898,10 @@ lx_next:
 	testl	%edx, %edx
 	je	.L164
 	cmpb	$105, (%r12)
-	jne	.L367
+	jne	.L368
 	cmpb	$102, 1(%r12)
-	je	.L482
-.L367:
+	je	.L483
+.L368:
 	leaq	.LC10(%rip), %rsi
 	movq	%r12, %rdi
 	call	strcmp@PLT
@@ -932,7 +932,7 @@ lx_next:
 	je	.L164
 	movl	g_extensions(%rip), %r14d
 	andl	$64, %r14d
-	jne	.L483
+	jne	.L484
 .L166:
 	leaq	.LC16(%rip), %rsi
 	movq	%r12, %rdi
@@ -994,41 +994,41 @@ lx_next:
 	.p2align 3
 .L145:
 	cmpl	$95, %ebp
-	je	.L347
+	je	.L348
 	cmpl	$8, %ebp
-	je	.L347
+	je	.L348
 	testb	$8, %ah
-	jne	.L484
+	jne	.L485
 	leaq	1(%r12), %rdx
 	cmpl	$34, %ebp
-	je	.L485
-	cmpl	$39, %ebp
 	je	.L486
-	cmpl	$43, %ebp
+	cmpl	$39, %ebp
 	je	.L487
+	cmpl	$43, %ebp
+	je	.L488
 	cmpl	$45, %ebp
-	jne	.L488
+	jne	.L489
 	cmpq	%r14, %rdx
-	jnb	.L489
+	jnb	.L490
 	movzbl	1(%r15,%r12), %eax
 	cmpb	$45, %al
-	je	.L490
+	je	.L491
 	testb	$8, g_extensions(%rip)
-	je	.L470
+	je	.L471
 	cmpb	$61, %al
-	je	.L296
-.L252:
+	je	.L297
+.L253:
 	movq	%rdx, 16(%rbx)
 	cmpl	$10, %ebp
-	je	.L325
-.L327:
+	je	.L326
+.L328:
 	movl	16(%rsp), %eax
 	subl	$33, %ecx
 	addl	$1, %eax
 	movl	%eax, 28(%rbx)
 	cmpb	$92, %cl
-	ja	.L328
-	leaq	.L330(%rip), %rdx
+	ja	.L329
+	leaq	.L331(%rip), %rdx
 	movzbl	%cl, %ecx
 	movslq	(%rdx,%rcx,4), %rax
 	addq	%rdx, %rax
@@ -1036,104 +1036,104 @@ lx_next:
 	.section	.rodata
 	.align 4
 	.align 4
-.L330:
-	.long	.L319-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L266-.L330
-	.long	.L270-.L330
-	.long	.L328-.L330
-	.long	.L341-.L330
-	.long	.L340-.L330
-	.long	.L258-.L330
-	.long	.L339-.L330
-	.long	.L338-.L330
-	.long	.L337-.L330
-	.long	.L328-.L330
-	.long	.L262-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L336-.L330
-	.long	.L335-.L330
-	.long	.L321-.L330
-	.long	.L316-.L330
-	.long	.L324-.L330
-	.long	.L334-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L333-.L330
-	.long	.L328-.L330
-	.long	.L332-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L328-.L330
-	.long	.L331-.L330
-	.long	.L326-.L330
-	.long	.L329-.L330
+.L331:
+	.long	.L320-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L267-.L331
+	.long	.L271-.L331
+	.long	.L329-.L331
+	.long	.L342-.L331
+	.long	.L341-.L331
+	.long	.L259-.L331
+	.long	.L340-.L331
+	.long	.L339-.L331
+	.long	.L338-.L331
+	.long	.L329-.L331
+	.long	.L263-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L337-.L331
+	.long	.L336-.L331
+	.long	.L322-.L331
+	.long	.L317-.L331
+	.long	.L325-.L331
+	.long	.L335-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L334-.L331
+	.long	.L329-.L331
+	.long	.L333-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L329-.L331
+	.long	.L332-.L331
+	.long	.L327-.L331
+	.long	.L330-.L331
 	.text
 	.p2align 4,,10
 	.p2align 3
-.L481:
+.L482:
 	movq	%rbp, %rcx
 	movq	%r12, %rdx
 	movq	%r15, %rsi
@@ -1143,53 +1143,53 @@ lx_next:
 	jmp	.L161
 	.p2align 4,,10
 	.p2align 3
-.L348:
+.L349:
 	movl	$1, %r14d
 	xorl	%ebp, %ebp
 	jmp	.L162
 	.p2align 4,,10
 	.p2align 3
-.L482:
+.L483:
 	cmpb	$0, 2(%r12)
 	movl	$6, %eax
 	je	.L164
-	jmp	.L367
+	jmp	.L368
 	.p2align 4,,10
 	.p2align 3
-.L484:
+.L485:
 	movq	%r12, %rax
 	cmpl	$48, %ebp
-	je	.L491
+	je	.L492
 	.p2align 4,,10
 	.p2align 3
 .L197:
 	cmpq	%r14, %rax
 	jnb	.L195
-.L493:
+.L494:
 	movzbl	(%r15,%rax), %esi
 	testb	$8, 1(%rdx,%rsi,2)
-	je	.L463
+	je	.L464
 	testl	%esi, %esi
 	je	.L197
 	addq	$1, %rax
 	movq	%rax, 16(%rbx)
 	cmpl	$10, %esi
-	je	.L492
+	je	.L493
 	movl	28(%rbx), %edi
 	leal	1(%rdi), %ecx
 .L194:
 	movl	%ecx, 28(%rbx)
 	cmpq	%r14, %rax
-	jb	.L493
+	jb	.L494
 .L195:
 	testw	$2048, (%rdx)
 	jne	.L197
-.L463:
+.L464:
 	movl	$0, 32(%rsp)
 	movl	$10, %r14d
 .L183:
 	cmpq	%rax, %r12
-	jnb	.L364
+	jnb	.L365
 	subq	%r12, %rax
 	movq	%rax, %rbp
 	leaq	1(%rax), %r12
@@ -1211,11 +1211,11 @@ lx_next:
 	movq	%rax, %r12
 	cmpl	$8, %r14d
 	jne	.L200
-	movl	32(%rsp), %r9d
-	testl	%r9d, %r9d
+	movl	32(%rsp), %r10d
+	testl	%r10d, %r10d
 	jne	.L200
 	testq	%rbp, %rbp
-	je	.L365
+	je	.L366
 	movq	%r15, %rdx
 	addq	%r15, %rbp
 	xorl	%esi, %esi
@@ -1226,7 +1226,7 @@ lx_next:
 	movl	%r9d, %eax
 	subl	$48, %eax
 	cmpb	$9, %al
-	ja	.L494
+	ja	.L495
 	subl	$48, %r9d
 	addq	$1, %rdx
 	movslq	%r9d, %r9
@@ -1238,9 +1238,9 @@ lx_next:
 .L204:
 	movq	%r15, %rdi
 	call	free@PLT
-	movl	(%r12), %r8d
-	testl	%r8d, %r8d
-	jne	.L473
+	movl	(%r12), %r9d
+	testl	%r9d, %r9d
+	jne	.L474
 	movq	32(%rbx), %rax
 	movq	8(%rsp), %rdi
 	movl	$2, 0(%r13)
@@ -1253,7 +1253,7 @@ lx_next:
 	jmp	.L141
 	.p2align 4,,10
 	.p2align 3
-.L483:
+.L484:
 	leaq	.LC14(%rip), %rsi
 	movq	%r12, %rdi
 	call	strcmp@PLT
@@ -1269,20 +1269,20 @@ lx_next:
 	testl	%edx, %edx
 	jne	.L166
 	jmp	.L164
-.L522:
+.L523:
 	testb	$16, %al
-	jne	.L495
-	cmpl	$0, g_pedantic(%rip)
 	jne	.L496
+	cmpl	$0, g_pedantic(%rip)
+	jne	.L497
 	movq	%rdx, 16(%rbx)
 	cmpl	$10, %ebp
-	jne	.L471
-.L325:
+	jne	.L472
+.L326:
 	movl	40(%rsp), %eax
 	movl	$1, 28(%rbx)
 	addl	$1, %eax
 	movl	%eax, 24(%rbx)
-.L328:
+.L329:
 	leaq	64(%rsp), %r14
 	movl	$64, %ecx
 	movl	%ebp, %r9d
@@ -1300,17 +1300,17 @@ lx_next:
 	call	error_at_location@PLT
 	.p2align 4,,10
 	.p2align 3
-.L492:
+.L493:
 	addl	$1, 24(%rbx)
 	movl	$1, %ecx
 	jmp	.L194
 	.p2align 4,,10
 	.p2align 3
-.L364:
+.L365:
 	movl	$1, %r12d
 	xorl	%ebp, %ebp
 	jmp	.L198
-.L491:
+.L492:
 	leaq	1(%r12), %rax
 	cmpq	%r14, %rax
 	jnb	.L169
@@ -1318,7 +1318,7 @@ lx_next:
 	movzbl	(%rsi), %ecx
 	andl	$-33, %ecx
 	cmpb	$88, %cl
-	je	.L497
+	je	.L498
 .L169:
 	movl	16(%rsp), %edi
 	movq	%rax, 16(%rbx)
@@ -1332,7 +1332,7 @@ lx_next:
 	jnb	.L189
 	movzbl	(%r15,%rax), %esi
 	testb	$8, 1(%rdx,%rsi,2)
-	je	.L464
+	je	.L465
 	testl	%esi, %esi
 	je	.L191
 	addq	$1, %rax
@@ -1348,7 +1348,7 @@ lx_next:
 .L189:
 	testw	$2048, (%rdx)
 	jne	.L191
-.L464:
+.L465:
 	movl	$0, 32(%rsp)
 	movl	$8, %r14d
 	jmp	.L183
@@ -1360,7 +1360,7 @@ lx_next:
 	cmpl	$34, (%r12)
 	movq	%rax, %rsi
 	jne	.L205
-.L473:
+.L474:
 	movq	32(%rbx), %rdi
 	movl	16(%rsp), %edx
 	leaq	.LC23(%rip), %r8
@@ -1369,16 +1369,16 @@ lx_next:
 	call	error_at_location@PLT
 	.p2align 4,,10
 	.p2align 3
-.L487:
+.L488:
 	cmpq	%r14, %rdx
-	jnb	.L498
+	jnb	.L499
 	cmpb	$43, 1(%r15,%r12)
-	je	.L499
+	je	.L500
 	testb	$8, g_extensions(%rip)
-	je	.L242
+	je	.L243
 	cmpb	$61, 1(%r15,%r12)
-	jne	.L252
-.L476:
+	jne	.L253
+.L477:
 	movq	%rbx, %rdi
 	call	lx_get
 	call	lx_get
@@ -1386,7 +1386,7 @@ lx_next:
 	movq	32(%rbx), %rax
 	.p2align 4,,10
 	.p2align 3
-.L472:
+.L473:
 	movq	8(%rsp), %rdi
 	movq	$0, 8(%r13)
 	movq	$0, 16(%r13)
@@ -1395,7 +1395,7 @@ lx_next:
 	movq	%rdi, 40(%r13)
 	movq	%rax, 48(%r13)
 	jmp	.L141
-.L485:
+.L486:
 	movl	16(%rsp), %eax
 	movq	%rdx, 16(%rbx)
 	movl	$1, %edi
@@ -1416,7 +1416,7 @@ lx_next:
 	jmp	.L219
 	.p2align 4,,10
 	.p2align 3
-.L505:
+.L506:
 	movq	(%rbx), %r15
 	addq	$1, %r14
 .L219:
@@ -1426,24 +1426,24 @@ lx_next:
 	addq	$1, %rdx
 	movq	%rdx, 16(%rbx)
 	cmpl	$10, %r10d
-	je	.L500
+	je	.L501
 	addl	$1, 28(%rbx)
 	cmpl	$34, %r10d
-	je	.L501
-	cmpl	$42, %r10d
 	je	.L502
-	cmpl	$92, %r10d
+	cmpl	$42, %r10d
 	je	.L503
+	cmpl	$92, %r10d
+	je	.L504
 .L210:
 	leaq	2(%r14), %rax
 	cmpq	%rax, %rbp
-	jb	.L504
+	jb	.L505
 .L218:
 	movq	16(%rbx), %rdx
 	movq	8(%rbx), %rsi
 	movb	%r10b, (%r12,%r14)
 	cmpq	%rsi, %rdx
-	jb	.L505
+	jb	.L506
 .L208:
 	movq	32(%rbx), %rdi
 	movl	16(%rsp), %edx
@@ -1453,7 +1453,7 @@ lx_next:
 	call	error_at_location@PLT
 	.p2align 4,,10
 	.p2align 3
-.L502:
+.L503:
 	cmpq	%rsi, %rdx
 	jnb	.L210
 	movzbl	(%r15,%rdx), %eax
@@ -1473,7 +1473,7 @@ lx_next:
 	jmp	.L210
 	.p2align 4,,10
 	.p2align 3
-.L504:
+.L505:
 	leaq	8(%rbp,%rbp), %rbp
 	movq	%r12, %rdi
 	movl	%r10d, 24(%rsp)
@@ -1489,13 +1489,13 @@ lx_next:
 	call	dief@PLT
 	.p2align 4,,10
 	.p2align 3
-.L500:
+.L501:
 	addl	$1, 24(%rbx)
 	movl	$1, 28(%rbx)
 	jmp	.L210
 	.p2align 4,,10
 	.p2align 3
-.L503:
+.L504:
 	movl	16(%rsp), %edx
 	movl	40(%rsp), %esi
 	movq	%rbx, %rdi
@@ -1512,7 +1512,7 @@ lx_next:
 	btq	%rax, %rdx
 	jc	.L216
 	jmp	.L210
-.L501:
+.L502:
 	movq	g_compilation_arena(%rip), %rdi
 	movb	$0, (%r12,%r14)
 	movl	$1, %eax
@@ -1541,36 +1541,36 @@ lx_next:
 	movq	%rax, 40(%r13)
 	movq	%rdx, 48(%r13)
 	jmp	.L141
-.L488:
+.L489:
 	movl	g_extensions(%rip), %eax
 	testb	$8, %al
-	jne	.L245
+	jne	.L246
 	movl	g_pedantic(%rip), %esi
 	testl	%esi, %esi
-	je	.L280
+	je	.L281
 	cmpb	$47, %cl
-	jg	.L281
+	jg	.L282
 	cmpb	$36, %cl
-	jg	.L506
-.L248:
+	jg	.L507
+.L249:
 	cmpl	$33, %ebp
-	jne	.L252
+	jne	.L253
 	cmpq	%r14, %rdx
-	jnb	.L320
+	jnb	.L321
 	cmpb	$61, 1(%r15,%r12)
-	je	.L507
-.L320:
+	je	.L508
+.L321:
 	movl	16(%rsp), %r12d
 	movq	%rdx, 16(%rbx)
 	addl	$1, %r12d
 	movl	%r12d, 28(%rbx)
-.L319:
+.L320:
 	movl	$35, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
+	jmp	.L473
 	.p2align 4,,10
 	.p2align 3
-.L486:
+.L487:
 	movl	16(%rsp), %eax
 	pxor	%xmm0, %xmm0
 	movq	%rdx, 16(%rbx)
@@ -1580,12 +1580,12 @@ lx_next:
 	cmpq	%r14, %rdx
 	jnb	.L222
 	xorl	%ebp, %ebp
-	jmp	.L236
+	jmp	.L237
 	.p2align 4,,10
 	.p2align 3
 .L231:
 	cmpl	$92, %eax
-	je	.L508
+	je	.L509
 .L224:
 	movl	%eax, 48(%rsp,%rbp,4)
 	cmpq	%r14, %rcx
@@ -1593,17 +1593,17 @@ lx_next:
 	movq	(%rbx), %r15
 	addq	$1, %rbp
 	movq	%rcx, %rdx
-.L236:
+.L237:
 	movzbl	(%r15,%rdx), %eax
 	testl	%eax, %eax
 	je	.L222
 	leaq	1(%rdx), %rcx
 	movq	%rcx, 16(%rbx)
 	cmpl	$10, %eax
-	je	.L509
+	je	.L510
 	addl	$1, 28(%rbx)
 	cmpl	$39, %eax
-	je	.L510
+	je	.L511
 	cmpq	$1, %rbp
 	jbe	.L228
 	testb	$32, g_extensions(%rip)
@@ -1618,7 +1618,7 @@ lx_next:
 	movzbl	(%r15,%rcx), %esi
 	cmpb	$39, %sil
 	je	.L232
-	jle	.L511
+	jle	.L512
 	cmpb	$116, %sil
 	jg	.L224
 	cmpb	$100, %sil
@@ -1645,7 +1645,7 @@ lx_next:
 	movl	$8, %ecx
 	movl	40(%rsp), %esi
 	call	error_at_location@PLT
-.L509:
+.L510:
 	addl	$1, 24(%rbx)
 	movl	$1, 28(%rbx)
 	cmpq	$1, %rbp
@@ -1661,24 +1661,24 @@ lx_next:
 	movl	$8, %ecx
 	movl	40(%rsp), %esi
 	call	error_at_location@PLT
-.L280:
+.L281:
 	cmpl	$61, %ebp
-	jne	.L286
-.L343:
+	jne	.L287
+.L344:
 	cmpq	%r14, %rdx
-	jnb	.L317
+	jnb	.L318
 	movzbl	1(%r15,%r12), %ecx
 	movl	%ecx, %eax
 	cmpb	$43, %cl
-	je	.L476
+	je	.L477
 	cmpb	$60, %cl
-	jg	.L290
+	jg	.L291
 	cmpb	$36, %cl
-	jle	.L291
+	jle	.L292
 	subl	$37, %eax
 	cmpb	$23, %al
-	ja	.L292
-	leaq	.L294(%rip), %rsi
+	ja	.L293
+	leaq	.L295(%rip), %rsi
 	movzbl	%al, %eax
 	movslq	(%rsi,%rax,4), %rax
 	addq	%rsi, %rax
@@ -1686,121 +1686,121 @@ lx_next:
 	.section	.rodata
 	.align 4
 	.align 4
-.L294:
-	.long	.L299-.L294
-	.long	.L298-.L294
-	.long	.L292-.L294
-	.long	.L292-.L294
-	.long	.L292-.L294
-	.long	.L297-.L294
-	.long	.L292-.L294
-	.long	.L292-.L294
-	.long	.L296-.L294
-	.long	.L292-.L294
-	.long	.L295-.L294
-	.long	.L292-.L294
-	.long	.L292-.L294
-	.long	.L292-.L294
-	.long	.L292-.L294
-	.long	.L292-.L294
-	.long	.L292-.L294
-	.long	.L292-.L294
-	.long	.L292-.L294
-	.long	.L292-.L294
-	.long	.L292-.L294
-	.long	.L292-.L294
-	.long	.L292-.L294
-	.long	.L293-.L294
+.L295:
+	.long	.L300-.L295
+	.long	.L299-.L295
+	.long	.L293-.L295
+	.long	.L293-.L295
+	.long	.L293-.L295
+	.long	.L298-.L295
+	.long	.L293-.L295
+	.long	.L293-.L295
+	.long	.L297-.L295
+	.long	.L293-.L295
+	.long	.L296-.L295
+	.long	.L293-.L295
+	.long	.L293-.L295
+	.long	.L293-.L295
+	.long	.L293-.L295
+	.long	.L293-.L295
+	.long	.L293-.L295
+	.long	.L293-.L295
+	.long	.L293-.L295
+	.long	.L293-.L295
+	.long	.L293-.L295
+	.long	.L293-.L295
+	.long	.L293-.L295
+	.long	.L294-.L295
 	.text
-.L292:
+.L293:
 	cmpl	$61, %ecx
-	jne	.L306
+	jne	.L307
 	cmpb	$61, 2(%r15,%r12)
-	je	.L512
-.L306:
-	cmpq	%r14, %rdx
-	jnb	.L317
-	cmpb	$61, 1(%r15,%r12)
 	je	.L513
-.L317:
+.L307:
+	cmpq	%r14, %rdx
+	jnb	.L318
+	cmpb	$61, 1(%r15,%r12)
+	je	.L514
+.L318:
 	movl	16(%rsp), %r12d
 	movq	%rdx, 16(%rbx)
 	addl	$1, %r12d
 	movl	%r12d, 28(%rbx)
-.L316:
+.L317:
 	movl	$21, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L296:
+	jmp	.L473
+.L297:
 	movq	%rbx, %rdi
 	call	lx_get
 	call	lx_get
 	movl	$39, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L245:
+	jmp	.L473
+.L246:
 	cmpl	$42, %ebp
-	je	.L514
+	je	.L515
 	cmpl	$47, %ebp
-	jne	.L259
+	jne	.L260
 	cmpq	%r14, %rdx
-	jnb	.L260
+	jnb	.L261
 	cmpb	$61, 1(%r15,%r12)
-	jne	.L252
-.L295:
+	jne	.L253
+.L296:
 	movq	%rbx, %rdi
 	call	lx_get
 	call	lx_get
 	movl	$41, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L514:
+	jmp	.L473
+.L515:
 	cmpq	%r14, %rdx
-	jnb	.L256
+	jnb	.L257
 	cmpb	$61, 1(%r15,%r12)
-	jne	.L252
-.L297:
+	jne	.L253
+.L298:
 	movq	%rbx, %rdi
 	call	lx_get
 	call	lx_get
 	movl	$40, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L298:
+	jmp	.L473
+.L299:
 	movq	%rbx, %rdi
 	call	lx_get
 	call	lx_get
 	movl	$45, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L299:
+	jmp	.L473
+.L300:
 	movq	%rbx, %rdi
 	call	lx_get
 	call	lx_get
 	movl	$42, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L293:
+	jmp	.L473
+.L294:
 	movzbl	2(%r15,%r12), %eax
 	movq	%rbx, %rdi
 	cmpb	$60, %al
-	je	.L475
+	je	.L476
 	cmpb	$61, %al
-	je	.L515
+	je	.L516
 	call	lx_get
 	call	lx_get
 	movl	$47, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
+	jmp	.L473
 	.p2align 4,,10
 	.p2align 3
-.L497:
+.L498:
 	testb	$1, g_extensions(%rip)
 	jne	.L170
-	movl	g_pedantic(%rip), %r10d
+	movl	g_pedantic(%rip), %r11d
 	movq	32(%rbx), %rdi
-	testl	%r10d, %r10d
-	jne	.L516
+	testl	%r11d, %r11d
+	jne	.L517
 	movl	16(%rsp), %r12d
 	movq	%rax, 16(%rbx)
 	movq	8(%rsp), %rax
@@ -1814,7 +1814,7 @@ lx_next:
 	movq	%rax, 40(%r13)
 	movq	%rdi, 48(%r13)
 	jmp	.L141
-.L508:
+.L509:
 	movl	16(%rsp), %edx
 	movl	40(%rsp), %esi
 	movq	%rbx, %rdi
@@ -1823,33 +1823,33 @@ lx_next:
 	movq	8(%rbx), %r14
 	movzbl	%al, %eax
 	jmp	.L224
-.L498:
+.L499:
 	testb	$8, g_extensions(%rip)
-	jne	.L252
-.L242:
+	jne	.L253
+.L243:
 	movl	g_pedantic(%rip), %eax
 	testl	%eax, %eax
-	je	.L252
+	je	.L253
 	cmpq	%r14, %rdx
-	jnb	.L252
-.L466:
+	jnb	.L253
+.L467:
 	cmpb	$61, 1(%r15,%r12)
-	je	.L282
-.L268:
+	je	.L283
+.L269:
 	movq	%rdx, 16(%rbx)
-	jmp	.L327
-.L489:
+	jmp	.L328
+.L490:
 	testb	$8, g_extensions(%rip)
-	jne	.L252
-.L470:
+	jne	.L253
+.L471:
 	movl	g_pedantic(%rip), %edi
 	testl	%edi, %edi
-	je	.L252
+	je	.L253
 	cmpq	%r14, %rdx
-	jnb	.L252
+	jnb	.L253
 	cmpb	$61, 1(%r15,%r12)
-	jne	.L252
-.L282:
+	jne	.L253
+.L283:
 	movq	32(%rbx), %rdi
 	movl	16(%rsp), %edx
 	leaq	.LC29(%rip), %r8
@@ -1859,48 +1859,51 @@ lx_next:
 	.p2align 4,,10
 	.p2align 3
 .L232:
+	movl	g_strict(%rip), %r8d
+	testl	%r8d, %r8d
+	jne	.L234
 	leaq	2(%rdx), %rsi
 	cmpq	%r14, %rsi
 	jnb	.L224
 	cmpb	$39, 2(%r15,%rdx)
 	jne	.L224
 	jmp	.L234
-.L286:
+.L287:
 	cmpl	$60, %ebp
-	jne	.L309
+	jne	.L310
 	cmpq	%r14, %rdx
-	jnb	.L322
-.L468:
+	jnb	.L323
+.L469:
 	cmpb	$60, 1(%r15,%r12)
-	je	.L517
-	cmpb	$61, 1(%r15,%r12)
 	je	.L518
-.L322:
+	cmpb	$61, 1(%r15,%r12)
+	je	.L519
+.L323:
 	movl	16(%rsp), %r12d
 	movq	%rdx, 16(%rbx)
 	addl	$1, %r12d
 	movl	%r12d, 28(%rbx)
-.L321:
+.L322:
 	movl	$24, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L259:
+	jmp	.L473
+.L260:
 	cmpl	$37, %ebp
-	jne	.L263
+	jne	.L264
 	cmpq	%r14, %rdx
-	jnb	.L264
+	jnb	.L265
 	cmpb	$61, 1(%r15,%r12)
-	je	.L299
-.L264:
+	je	.L300
+.L265:
 	movl	16(%rsp), %r12d
 	movq	%rdx, 16(%rbx)
 	addl	$1, %r12d
 	movl	%r12d, 28(%rbx)
-.L266:
+.L267:
 	movl	$34, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L511:
+	jmp	.L473
+.L512:
 	cmpb	$34, %sil
 	jne	.L224
 	jmp	.L234
@@ -1935,30 +1938,30 @@ lx_next:
 .L184:
 	cmpq	%r14, %rax
 	jnb	.L181
-.L520:
+.L521:
 	movzbl	(%r15,%rax), %esi
 	testb	$16, 1(%rdx,%rsi,2)
-	je	.L462
+	je	.L463
 	testl	%esi, %esi
 	je	.L184
 	addq	$1, %rax
 	movq	%rax, 16(%rbx)
 	cmpl	$10, %esi
-	je	.L519
+	je	.L520
 	movl	28(%rbx), %edi
 	leal	1(%rdi), %ecx
 .L180:
 	movl	%ecx, 28(%rbx)
 	cmpq	%r14, %rax
-	jb	.L520
+	jb	.L521
 .L181:
 	testw	$4096, (%rdx)
 	jne	.L184
-.L462:
+.L463:
 	movl	$1, 32(%rsp)
 	movl	$16, %r14d
 	jmp	.L183
-.L519:
+.L520:
 	addl	$1, 24(%rbx)
 	movl	$1, %ecx
 	jmp	.L180
@@ -1968,21 +1971,21 @@ lx_next:
 	btq	%rsi, %rdx
 	jc	.L234
 	jmp	.L224
-.L510:
+.L511:
 	movq	32(%rbx), %rdi
 	testl	%ebp, %ebp
-	je	.L521
+	je	.L522
 	leaq	48(%rsp), %rdx
 	movslq	%ebp, %rbp
 	xorl	%eax, %eax
 	leaq	(%rdx,%rbp,4), %rsi
-.L238:
+.L239:
 	movl	(%rdx), %ecx
 	salq	$8, %rax
 	addq	$4, %rdx
 	orq	%rcx, %rax
 	cmpq	%rdx, %rsi
-	jne	.L238
+	jne	.L239
 	movq	%rax, 32(%r13)
 	movq	8(%rsp), %rax
 	movl	$4, 0(%r13)
@@ -1992,191 +1995,191 @@ lx_next:
 	movq	%rax, 40(%r13)
 	movq	%rdi, 48(%r13)
 	jmp	.L141
-.L365:
+.L366:
 	xorl	%ebp, %ebp
 	jmp	.L204
-.L281:
+.L282:
 	cmpb	$124, %cl
-	jne	.L280
+	jne	.L281
 	cmpq	%r14, %rdx
-	jnb	.L271
+	jnb	.L272
 	cmpb	$61, 1(%r15,%r12)
-	je	.L282
-.L272:
+	je	.L283
+.L273:
 	cmpb	$124, 1(%r15,%r12)
-	je	.L522
-.L271:
+	je	.L523
+.L272:
 	movq	%rdx, 16(%rbx)
-.L471:
+.L472:
 	movl	16(%rsp), %r12d
 	addl	$1, %r12d
 	movl	%r12d, 28(%rbx)
-.L326:
+.L327:
 	movl	$54, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L256:
+	jmp	.L473
+.L257:
 	movl	16(%rsp), %r12d
 	movq	%rdx, 16(%rbx)
 	addl	$1, %r12d
 	movl	%r12d, 28(%rbx)
-.L258:
+.L259:
 	movl	$32, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L340:
+	jmp	.L473
+.L341:
 	movl	$14, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L341:
+	jmp	.L473
+.L342:
 	movl	$13, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L263:
+	jmp	.L473
+.L264:
 	cmpl	$38, %ebp
-	jne	.L267
+	jne	.L268
 	cmpq	%r14, %rdx
-	jnb	.L268
+	jnb	.L269
 	cmpb	$61, 1(%r15,%r12)
-	je	.L298
+	je	.L299
 	movl	16(%rsp), %r12d
 	movq	%rdx, 16(%rbx)
 	addl	$1, %r12d
 	movl	%r12d, 28(%rbx)
-.L270:
+.L271:
 	movl	$53, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L329:
+	jmp	.L473
+.L330:
 	movl	$16, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L332:
+	jmp	.L473
+.L333:
 	movl	$20, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L333:
+	jmp	.L473
+.L334:
 	movl	$19, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L334:
+	jmp	.L473
+.L335:
 	movl	$56, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L309:
+	jmp	.L473
+.L310:
 	cmpl	$62, %ebp
-	jne	.L310
+	jne	.L311
 	cmpq	%r14, %rdx
-	jnb	.L323
-.L278:
+	jnb	.L324
+.L279:
 	cmpb	$62, 1(%r15,%r12)
-	je	.L279
+	je	.L280
 	cmpb	$61, 1(%r15,%r12)
-	je	.L523
-.L323:
+	je	.L524
+.L324:
 	movl	16(%rsp), %r12d
 	movq	%rdx, 16(%rbx)
 	addl	$1, %r12d
 	movl	%r12d, 28(%rbx)
-.L324:
+.L325:
 	movl	$26, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L331:
+	jmp	.L473
+.L332:
 	movl	$15, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L499:
+	jmp	.L473
+.L500:
 	movq	%rbx, %rdi
 	call	lx_get
 	call	lx_get
 	movl	$36, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L290:
+	jmp	.L473
+.L291:
 	cmpb	$124, %cl
-	jne	.L524
-.L300:
+	jne	.L525
+.L301:
 	movq	%rbx, %rdi
 	call	lx_get
 	call	lx_get
 	movl	$46, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L490:
+	jmp	.L473
+.L491:
 	movq	%rbx, %rdi
 	call	lx_get
 	call	lx_get
 	movl	$37, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L335:
+	jmp	.L473
+.L336:
 	movl	$18, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L336:
+	jmp	.L473
+.L337:
 	movl	$57, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L260:
+	jmp	.L473
+.L261:
 	movl	16(%rsp), %r12d
 	movq	%rdx, 16(%rbx)
 	addl	$1, %r12d
 	movl	%r12d, 28(%rbx)
-.L262:
+.L263:
 	movl	$33, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L337:
+	jmp	.L473
+.L338:
 	movl	$31, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L338:
+	jmp	.L473
+.L339:
 	movl	$17, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L339:
+	jmp	.L473
+.L340:
 	movl	$30, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L517:
+	jmp	.L473
+.L518:
 	movq	%rbx, %rdi
 	call	lx_get
 	call	lx_get
 	movl	$28, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L513:
+	jmp	.L473
+.L514:
 	movq	%rbx, %rdi
 	call	lx_get
 	call	lx_get
 	movl	$22, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L518:
+	jmp	.L473
+.L519:
 	movq	%rbx, %rdi
 	call	lx_get
 	call	lx_get
 	movl	$25, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L477:
+	jmp	.L473
+.L478:
 	call	__stack_chk_fail@PLT
-.L507:
+.L508:
 	movq	%rbx, %rdi
 	call	lx_get
 	call	lx_get
 	movl	$23, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L495:
+	jmp	.L473
+.L496:
 	movq	%rbx, %rdi
 	call	lx_get
 	call	lx_get
 	movl	$55, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L494:
+	jmp	.L473
+.L495:
 	leaq	64(%rsp), %rbp
 	leaq	.LC22(%rip), %r8
 	movl	$64, %ecx
@@ -2191,151 +2194,151 @@ lx_next:
 	movl	40(%rsp), %esi
 	movl	$8, %ecx
 	call	error_at_location@PLT
-.L241:
+.L242:
 	cmpl	$60, %ebp
-	jne	.L273
+	jne	.L274
 	cmpq	%r14, %rdx
-	jnb	.L322
+	jnb	.L323
 	cmpb	$60, 1(%r15,%r12)
-	jne	.L468
+	jne	.L469
 	leaq	2(%r12), %rax
 	cmpq	%r14, %rax
-	jnb	.L468
+	jnb	.L469
 	cmpb	$61, 2(%r15,%r12)
 	movq	%rbx, %rdi
-	jne	.L468
-.L475:
+	jne	.L469
+.L476:
 	call	lx_get
 	call	lx_get
 	call	lx_get
 	movl	$43, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L515:
+	jmp	.L473
+.L516:
 	call	lx_get
 	call	lx_get
 	call	lx_get
 	movl	$48, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L480:
+	jmp	.L473
+.L481:
 	movq	32(%rbx), %rdi
 	movl	16(%rsp), %edx
 	leaq	.LC7(%rip), %r8
 	movl	$8, %ecx
 	movl	40(%rsp), %esi
 	call	error_at_location@PLT
-.L479:
+.L480:
 	movq	32(%rbx), %rdi
 	movl	16(%rsp), %edx
 	leaq	.LC6(%rip), %r8
 	movl	$8, %ecx
 	movl	40(%rsp), %esi
 	call	error_at_location@PLT
-.L496:
+.L497:
 	movq	32(%rbx), %rdi
 	movl	16(%rsp), %edx
 	leaq	.LC30(%rip), %r8
 	movl	$8, %ecx
 	movl	40(%rsp), %esi
 	call	error_at_location@PLT
-.L523:
+.L524:
 	movq	%rbx, %rdi
 	call	lx_get
 	call	lx_get
 	movl	$27, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L279:
+	jmp	.L473
+.L280:
 	movq	%rbx, %rdi
 	call	lx_get
 	call	lx_get
 	movl	$29, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L310:
+	jmp	.L473
+.L311:
 	cmpl	$124, %ebp
-	jne	.L248
+	jne	.L249
 	cmpq	%r14, %rdx
-	jb	.L272
-	jmp	.L271
-.L506:
+	jb	.L273
+	jmp	.L272
+.L507:
 	movl	$1379, %eax
 	salq	$37, %rax
 	btq	%rcx, %rax
-	jnc	.L252
+	jnc	.L253
 	cmpq	%r14, %rdx
-	jb	.L466
-	jmp	.L248
-.L521:
+	jb	.L467
+	jmp	.L249
+.L522:
 	movl	16(%rsp), %edx
 	movl	40(%rsp), %esi
 	movl	$8, %ecx
 	leaq	.LC28(%rip), %r8
 	call	error_at_location@PLT
-.L524:
+.L525:
 	cmpl	$62, %ecx
-	jne	.L292
+	jne	.L293
 	movzbl	2(%r15,%r12), %eax
 	movq	%rbx, %rdi
 	cmpb	$62, %al
-	je	.L474
+	je	.L475
 	cmpb	$61, %al
-	je	.L525
+	je	.L526
 	call	lx_get
 	call	lx_get
 	movl	$49, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
+	jmp	.L473
 	.p2align 4,,10
 	.p2align 3
-.L273:
+.L274:
 	cmpl	$62, %ebp
-	jne	.L276
+	jne	.L277
 	cmpq	%r14, %rdx
-	jnb	.L323
+	jnb	.L324
 	cmpb	$62, 1(%r15,%r12)
-	jne	.L278
+	jne	.L279
 	leaq	2(%r12), %rax
 	cmpq	%r14, %rax
-	jnb	.L279
+	jnb	.L280
 	cmpb	$61, 2(%r15,%r12)
 	movq	%rbx, %rdi
-	jne	.L278
-.L474:
+	jne	.L279
+.L475:
 	call	lx_get
 	call	lx_get
 	call	lx_get
 	movl	$44, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L525:
+	jmp	.L473
+.L526:
 	call	lx_get
 	call	lx_get
 	call	lx_get
 	movl	$50, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
+	jmp	.L473
 	.p2align 4,,10
 	.p2align 3
-.L267:
+.L268:
 	cmpl	$124, %ebp
-	jne	.L241
+	jne	.L242
 	cmpq	%r14, %rdx
-	jnb	.L271
+	jnb	.L272
 	cmpb	$61, 1(%r15,%r12)
-	jne	.L272
-	jmp	.L300
-.L516:
+	jne	.L273
+	jmp	.L301
+.L517:
 	movl	16(%rsp), %edx
 	movl	40(%rsp), %esi
 	movl	$8, %ecx
 	leaq	.LC20(%rip), %r8
 	call	error_at_location@PLT
-.L276:
+.L277:
 	cmpl	$61, %ebp
-	je	.L343
-	jmp	.L248
+	je	.L344
+	jmp	.L249
 .L176:
 	movq	32(%rbx), %rdi
 	movl	16(%rsp), %edx
@@ -2350,26 +2353,26 @@ lx_next:
 	movl	$8, %ecx
 	movl	40(%rsp), %esi
 	call	error_at_location@PLT
-.L291:
+.L292:
 	cmpl	$33, %ecx
-	jne	.L306
+	jne	.L307
 	cmpb	$61, 2(%r15,%r12)
-	jne	.L306
+	jne	.L307
 	movq	%rbx, %rdi
 	call	lx_get
 	call	lx_get
 	call	lx_get
 	movl	$52, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
-.L512:
+	jmp	.L473
+.L513:
 	movq	%rbx, %rdi
 	call	lx_get
 	call	lx_get
 	call	lx_get
 	movl	$51, 0(%r13)
 	movq	32(%rbx), %rax
-	jmp	.L472
+	jmp	.L473
 	.cfi_endproc
 .LFE57:
 	.size	lx_next, .-lx_next
@@ -2386,11 +2389,11 @@ tok_free:
 	movq	%rdi, %rbx
 	movq	8(%rdi), %rdi
 	testq	%rdi, %rdi
-	je	.L527
+	je	.L528
 	movl	24(%rbx), %eax
 	testl	%eax, %eax
-	jne	.L532
-.L527:
+	jne	.L533
+.L528:
 	movq	$0, 8(%rbx)
 	popq	%rbx
 	.cfi_remember_state
@@ -2398,7 +2401,7 @@ tok_free:
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L532:
+.L533:
 	.cfi_restore_state
 	call	free@PLT
 	movq	$0, 8(%rbx)
@@ -2522,8 +2525,8 @@ tk_name:
 	.cfi_startproc
 	endbr64
 	cmpl	$61, %edi
-	ja	.L534
-	leaq	.L536(%rip), %rdx
+	ja	.L535
+	leaq	.L537(%rip), %rdx
 	movl	%edi, %edi
 	movslq	(%rdx,%rdi,4), %rax
 	addq	%rdx, %rax
@@ -2531,381 +2534,381 @@ tk_name:
 	.section	.rodata
 	.align 4
 	.align 4
-.L536:
-	.long	.L597-.L536
-	.long	.L598-.L536
-	.long	.L595-.L536
-	.long	.L594-.L536
-	.long	.L593-.L536
-	.long	.L592-.L536
-	.long	.L591-.L536
-	.long	.L590-.L536
-	.long	.L589-.L536
-	.long	.L588-.L536
-	.long	.L587-.L536
-	.long	.L586-.L536
-	.long	.L585-.L536
-	.long	.L584-.L536
-	.long	.L583-.L536
-	.long	.L582-.L536
-	.long	.L581-.L536
-	.long	.L580-.L536
-	.long	.L579-.L536
-	.long	.L578-.L536
-	.long	.L577-.L536
-	.long	.L576-.L536
-	.long	.L575-.L536
-	.long	.L574-.L536
-	.long	.L573-.L536
-	.long	.L572-.L536
-	.long	.L571-.L536
-	.long	.L570-.L536
-	.long	.L569-.L536
-	.long	.L568-.L536
-	.long	.L567-.L536
-	.long	.L566-.L536
-	.long	.L565-.L536
-	.long	.L564-.L536
-	.long	.L563-.L536
-	.long	.L562-.L536
-	.long	.L561-.L536
-	.long	.L560-.L536
-	.long	.L559-.L536
-	.long	.L558-.L536
-	.long	.L557-.L536
-	.long	.L556-.L536
-	.long	.L555-.L536
-	.long	.L554-.L536
-	.long	.L553-.L536
-	.long	.L552-.L536
-	.long	.L551-.L536
-	.long	.L550-.L536
-	.long	.L549-.L536
-	.long	.L548-.L536
-	.long	.L547-.L536
-	.long	.L546-.L536
-	.long	.L545-.L536
-	.long	.L544-.L536
-	.long	.L543-.L536
-	.long	.L542-.L536
-	.long	.L541-.L536
-	.long	.L540-.L536
-	.long	.L539-.L536
-	.long	.L538-.L536
-	.long	.L537-.L536
-	.long	.L535-.L536
+.L537:
+	.long	.L598-.L537
+	.long	.L599-.L537
+	.long	.L596-.L537
+	.long	.L595-.L537
+	.long	.L594-.L537
+	.long	.L593-.L537
+	.long	.L592-.L537
+	.long	.L591-.L537
+	.long	.L590-.L537
+	.long	.L589-.L537
+	.long	.L588-.L537
+	.long	.L587-.L537
+	.long	.L586-.L537
+	.long	.L585-.L537
+	.long	.L584-.L537
+	.long	.L583-.L537
+	.long	.L582-.L537
+	.long	.L581-.L537
+	.long	.L580-.L537
+	.long	.L579-.L537
+	.long	.L578-.L537
+	.long	.L577-.L537
+	.long	.L576-.L537
+	.long	.L575-.L537
+	.long	.L574-.L537
+	.long	.L573-.L537
+	.long	.L572-.L537
+	.long	.L571-.L537
+	.long	.L570-.L537
+	.long	.L569-.L537
+	.long	.L568-.L537
+	.long	.L567-.L537
+	.long	.L566-.L537
+	.long	.L565-.L537
+	.long	.L564-.L537
+	.long	.L563-.L537
+	.long	.L562-.L537
+	.long	.L561-.L537
+	.long	.L560-.L537
+	.long	.L559-.L537
+	.long	.L558-.L537
+	.long	.L557-.L537
+	.long	.L556-.L537
+	.long	.L555-.L537
+	.long	.L554-.L537
+	.long	.L553-.L537
+	.long	.L552-.L537
+	.long	.L551-.L537
+	.long	.L550-.L537
+	.long	.L549-.L537
+	.long	.L548-.L537
+	.long	.L547-.L537
+	.long	.L546-.L537
+	.long	.L545-.L537
+	.long	.L544-.L537
+	.long	.L543-.L537
+	.long	.L542-.L537
+	.long	.L541-.L537
+	.long	.L540-.L537
+	.long	.L539-.L537
+	.long	.L538-.L537
+	.long	.L536-.L537
 	.text
 	.p2align 4,,10
 	.p2align 3
-.L598:
+.L599:
 	leaq	.LC33(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L597:
+.L598:
 	leaq	.LC32(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L535:
+.L536:
 	leaq	.LC19(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L552:
+.L553:
 	leaq	.LC71(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L553:
+.L554:
 	leaq	.LC70(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L554:
+.L555:
 	leaq	.LC69(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L555:
+.L556:
 	leaq	.LC68(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L556:
+.L557:
 	leaq	.LC67(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L557:
+.L558:
 	leaq	.LC66(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L558:
+.L559:
 	leaq	.LC65(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L559:
+.L560:
 	leaq	.LC64(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L560:
+.L561:
 	leaq	.LC63(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L561:
+.L562:
 	leaq	.LC62(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L562:
+.L563:
 	leaq	.LC58(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L563:
+.L564:
 	leaq	.LC57(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L564:
+.L565:
 	leaq	.LC56(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L565:
+.L566:
 	leaq	.LC55(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L566:
+.L567:
 	leaq	.LC54(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L543:
+.L544:
 	leaq	.LC80(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L544:
+.L545:
 	leaq	.LC79(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L545:
+.L546:
 	leaq	.LC78(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L546:
+.L547:
 	leaq	.LC77(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L547:
+.L548:
 	leaq	.LC76(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L548:
+.L549:
 	leaq	.LC75(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L549:
+.L550:
 	leaq	.LC74(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L550:
+.L551:
 	leaq	.LC73(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L539:
+.L540:
 	leaq	.LC16(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L540:
+.L541:
 	leaq	.LC82(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L541:
+.L542:
 	leaq	.LC59(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L542:
+.L543:
 	leaq	.LC81(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L537:
+.L538:
 	leaq	.LC18(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L551:
+.L552:
 	leaq	.LC72(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L593:
+.L594:
 	leaq	.LC36(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L594:
+.L595:
 	leaq	.LC35(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L589:
+.L590:
 	leaq	.LC11(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L590:
+.L591:
 	leaq	.LC10(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L591:
+.L592:
 	leaq	.LC37(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L592:
+.L593:
 	leaq	.LC9(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L581:
+.L582:
 	leaq	.LC41(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L582:
+.L583:
 	leaq	.LC40(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L583:
+.L584:
 	leaq	.LC39(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L584:
+.L585:
 	leaq	.LC38(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L585:
+.L586:
 	leaq	.LC13(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L586:
+.L587:
 	leaq	.LC15(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L587:
+.L588:
 	leaq	.LC14(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L588:
+.L589:
 	leaq	.LC12(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L538:
+.L539:
 	leaq	.LC17(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L595:
+.L596:
 	leaq	.LC34(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L567:
+.L568:
 	leaq	.LC53(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L568:
+.L569:
 	leaq	.LC52(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L569:
+.L570:
 	leaq	.LC51(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L570:
+.L571:
 	leaq	.LC50(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L571:
+.L572:
 	leaq	.LC49(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L572:
+.L573:
 	leaq	.LC48(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L573:
+.L574:
 	leaq	.LC47(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L574:
+.L575:
 	leaq	.LC46(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L575:
+.L576:
 	leaq	.LC45(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L576:
+.L577:
 	leaq	.LC44(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L577:
+.L578:
 	leaq	.LC61(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L578:
+.L579:
 	leaq	.LC60(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L579:
+.L580:
 	leaq	.LC43(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L580:
+.L581:
 	leaq	.LC42(%rip), %rax
 	ret
-.L534:
+.L535:
 	leaq	.LC83(%rip), %rax
 	ret
 	.cfi_endproc

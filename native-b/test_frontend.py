@@ -71,6 +71,7 @@ def main():
         check('global-minimum', 'data -9223372036854775808;main(){return(0);}', b'gvc -9223372036854775808')
         check('global-maximum', 'data 9223372036854775807;main(){return(0);}', b'gvc 9223372036854775807')
         check('octal-eight-nine', 'main(){return(099);}', b'n 81')
+        check('packed-apostrophe', "main(){return('*'x');}", b'n 10104')
         check('two-character', "main(){return('AB');}", b'n 16706')
         check('too-many-characters', "main(){return('ABC');}", error=b'character constant too long')
         check('eight-character-name', 'abcdefgh 1;main(){extrn abcdefgh;return(abcdefgh);}')

@@ -29,6 +29,14 @@ instruction tables and the KE11-A manual DEC-11-HKEA-D, §§1.1 and 2.1.
 The native arithmetic peripheral is memory-mapped; it must not be replaced
 with the later PDP-11 EIS instruction set.
 
+### Apostrophes in packed characters
+
+In Thompson §2, `*'` represents an apostrophe and `**` represents a star.
+Section 4.1.2 permits two characters in one constant. Thus `'*'x'` packs
+an apostrophe and the letter x into octal 023570. The strict host and
+bootstrap scanners now consume the escaped apostrophe in either position.
+Their compatibility dialect still accepts the single-star spelling `'*'`.
+
 ### Parenthesized lvalues
 
 Thompson §4.1.6 gives parentheses the job of changing expression binding.

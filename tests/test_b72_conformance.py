@@ -54,6 +54,8 @@ CASES = {
     "brace_escapes": ("main(){return('*('!='{' | '*)'!='}');}", 0),
     "string_escapes": ('main(){auto p; p="*(*e"; if(char(p,0)!=\'{\' | char(p,1)!=004)return(1); p="*)"; return(char(p,0)!=\'}\');}', 0),
     "embedded_zero": ('main(){auto p,q; p="a*0b"; q="a*0c"; return(char(p,1)!=0 | char(p,2)!=\'b\' | char(q,2)!=\'c\' | char(p,3)!=004);}', 0),
+    "quote_escape_packed": ("main(){return('*'x'!=10104 | 'x*''!=30759 | '**'!=42);}", 0),
+    "quote_escape_unterminated": ("main(){return('*');}", None),
     "quote_escape": ("main(){return('*''!=047);}", 0),
     "shift_precedence": ("main(){return((1<<2+1)!=8 | (16>>2-1)!=8);}", 0),
     "bitwise_order": ("main(){auto x,r; x=1; r=x++ & x++; if(x!=3 | r!=0)return(1); x=1; r=x++ | x++; return(x!=3 | r!=3);}", 0),

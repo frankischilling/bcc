@@ -325,9 +325,8 @@ Token lx_next(Lexer *L) {
                 int look = lx_peek(L);
                 switch (look) {
                     case '\'':
-                        /* *' quotes a single quote; '*' remains a one-byte
-                         * constant when no second closing quote follows. */
-                        if (L->i + 1 < L->len && L->src[L->i + 1] == '\'')
+                        /* Compatibility mode also accepts a bare star. */
+                        if (g_strict || (L->i + 1 < L->len && L->src[L->i + 1] == '\''))
                             ch = parse_escape(L, line, col);
                         break;
                     case '0': case 'e': case '(': case ')':
