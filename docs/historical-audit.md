@@ -280,6 +280,28 @@ and pseudoterminals lack the physical DC-11 registers. The host mapping is
 tracked in [issue 30](https://github.com/frankischilling/bcc/issues/30).
 [Unix V1 stty(II)](../historical-docs/unix-v1-docs/unix-sys-calls-p2.md#sys-stty-ii).
 
+### Unix V1 archive framing
+
+The B reader checks the 177555 magic word and reads each 16-byte member
+header and its payload. It handles the unsigned size on 16-bit targets and
+reports truncation while reading or skipping a member. The reader exposes
+the raw header so a linker can consume its metadata. A member name ends at
+the first NUL or after eight bytes. [Unix V1 archive(V)](../historical-docs/unix-v1-docs/unix-file-formats.md#archive-v).
+
+The pinned `ar` seeks one byte forward after writing an odd-sized member.
+The pad exists when another header follows. A final 23-byte member produced
+a 41-byte archive with no pad on the RK disk. A second archive ended its
+short member name with the bytes `pre\0efgh` because the writer reused the
+header from `abcdefgh`. The reader accepts both forms. The restored
+`ar t` printed `pre`. [Pinned archive source](https://github.com/jserv/unix-v1/blob/7bce7b1e3f8cc08582ffcfd01d4e25273dc6646a/src/cmd/ar.s).
+
+The archive reader does not resolve symbols or relocate members. The
+restored linker advances to the next input at the end of an archive, so a
+member appearing before the member that references it can require listing
+the archive a second time. The November 1971 `ld(I)` page describes repeated
+searches. The object reader and linker still need tests that distinguish
+these versions. [Linker comparison](https://github.com/frankischilling/bcc/issues/41).
+
 ### Unix V1 assembler temporary-file limit
 
 The restored assembler's pass-one token stream can outgrow a Unix V1

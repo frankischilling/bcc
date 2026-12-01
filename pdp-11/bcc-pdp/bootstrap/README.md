@@ -30,6 +30,12 @@ independent toolchain.
 - `frontend/word16.b` keeps literal normalization at 16 bits. The experimental
   [wide frontend](../../../native-b/frontend/README.md) selects separate
   numeric helpers without changing this target.
+- `linker/archive.b` reads Unix V1 archive headers and member contents.
+  Call `arinit(state, fd)` with a three-word state vector and an open
+  descriptor, then `arnext(state, header)` with space for 16 bytes.
+  `arread(state, buffer, count)` reads from the current member. A call to
+  `arnext` skips any remaining bytes of the previous member. The caller
+  closes the descriptor. See the [format review](../../../docs/historical-audit.md#unix-v1-archive-framing).
 - `src/ic.b` reads bounded records in 128-byte input blocks and checks signed
   16-bit decimal fields. Selecting a new input discards unread buffered bytes.
 - `src/resolver16.b` keeps the native resolver at 200 symbols and a 2,047-byte
