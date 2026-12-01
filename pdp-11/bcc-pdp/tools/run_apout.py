@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import shlex
 import shutil
+import stat
 import subprocess
 import struct
 import sys
@@ -34,6 +35,19 @@ def emit_seed_image(root, source, output, *, raw_v1=False):
         subprocess.run(command, env=dict(os.environ, _BCC_NATIVE_LOCKED='1'), check=True, timeout=180)
 
 
+def save_image(path, image, source_status):
+    # Check the opened file before truncating it. The destination can change
+    # between argument validation and the end of compilation.
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT, 0o666)
+    with os.fdopen(fd, 'wb') as output:
+        status = os.fstat(output.fileno())
+        if os.path.samestat(source_status, status):
+            raise ValueError('image destination must differ from source')
+        if stat.S_ISREG(status.st_mode):
+            output.truncate()
+        output.write(image)
+
+
 def main():
     root = Path(__file__).resolve().parents[1]
     v1 = root.parent / 'unix-v1'
@@ -47,8 +61,12 @@ def main():
     source = args.source.resolve(strict=True)
     if args.emit_image and args.arguments:
         parser.error('--emit-image does not accept program arguments')
-    if args.emit_image and args.emit_image.resolve() == source:
-        parser.error('image destination must differ from source')
+    if args.emit_image:
+        try:
+            if source.samefile(args.emit_image):
+                parser.error('image destination must differ from source')
+        except FileNotFoundError:
+            pass
     apout = v1 / 'tools/apout/apout'
     caller = Path.cwd()
     with tempfile.TemporaryDirectory(prefix='bcc-v1-run-') as directory:
@@ -69,7 +87,9 @@ def main():
             runtimes = {name:(root/'runtime'/name).read_bytes()
                         for name in ('bmain.s','brt.s','libb.s')}
         apout = work/'apout'
-        shutil.copyfile(source,work/'program.b')
+        with source.open('rb') as original, (work / 'program.b').open('wb') as staged:
+            source_status = os.fstat(original.fileno())
+            shutil.copyfileobj(original, staged)
         env = dict(os.environ,APOUT_ROOT=str(work))
         flags = shlex.split(os.environ.get('B00FLAGS', os.environ.get('B0FLAGS', '')))
         commands = [
@@ -118,7 +138,7 @@ def main():
             executable.write_bytes(test_image((work / 'a.out').read_bytes()))
             env['APOUT_UNIX_VERSION'] = 'V2'
         if args.emit_image:
-            args.emit_image.write_bytes(executable.read_bytes())
+            save_image(args.emit_image, executable.read_bytes(), source_status)
             return 0
         result = subprocess.run([str(apout), str(executable), *args.arguments],
                                 cwd=caller, env=env, timeout=args.timeout)
