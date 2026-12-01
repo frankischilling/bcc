@@ -13,7 +13,7 @@
     "bcc-c/parser.c": "11248ed610178c1b18c11c615029efc84dc53379c82bb3dfae75e5a8e2b5ca95",
     "bcc-c/sem.c": "13ad5c28cfc840ea5b606bc89e8a4a9dd2a152a95a31683145ddfbab0729a3b2",
     "bcc-c/arena.c": "4b5303dbbbcd6247c3e1bb8452c61060fbb07a0a2563a72894eee999e0b90812",
-    "bcc-c/emitter.c": "26dfe1bf53ecdb8008358e93192c663e27568721132d2c87e09e5abf2abb96eb",
+    "bcc-c/emitter.c": "0f70e35dc2adc78099a02a2d280dac14cf090da605134b6dfae7bdde43892828",
     "bcc-c/runtime_cache.c": "33dd5a5af056ac29f4cbe26457ba1f8e736e8b07bc5266d7af3c067644d46fe2",
     "bcc-c/main.c": "4f71c3455bf34f2507f3ac4b7288e195b070f266316e0a23ecbff247ed319070"
   },
@@ -23,7 +23,7 @@
     "parser.s": "fe5d1993e55afd1f58b8f452d78f204d8908043ff27dbfb928138aad7f4f4d43",
     "sem.s": "e18953a61e010010fabb966088bcbbeada35fb52b7d4953edd524dc6555cf9b6",
     "arena.s": "f4b8574aa52e13e31c4e86a26068bf2508ce43a6fbea8119aec94d3bdf47c9b5",
-    "emitter.s": "15521977b8adcacead65b398034cf4239c0ef3e485a3fe5f9627cf45cb7d3771",
+    "emitter.s": "700a39159b3dec96330f4c6647bc157338700e34358e1615c516df2442790d64",
     "runtime_cache.s": "dbb2ccc9e6700a7468b70aa2994026c4ecc201ca97fa2fdc984085fe9131ab9a",
     "main.s": "a2087cc89d55cf518517ad141f3ebe50c0199012c8ea2f6df33d4e6aef3f2864"
   }

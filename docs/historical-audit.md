@@ -87,6 +87,26 @@ octal 40. A separate test checks the B writer against the hardware rule.
 The 280-expression comparison used the same assembler inputs under apout and
 inside Unix V1. The two runs differed in 12 output words at that boundary.
 
+### Returning without a value
+
+Thompson §5.6 reserves the value-returning form for `return(expression)`.
+The [reconstructed compiler](https://github.com/aap/b/blob/8779d9e8684d1daaa47c6fab1705194d732863bb/unix1_bdir/bc.B)
+emits the same return instruction at the end of a function as it does for
+`return;`. Its [no-value return](https://github.com/aap/b/blob/8779d9e8684d1daaa47c6fab1705194d732863bb/unix1_bdir/bilib/n11.s)
+restores the caller without pushing a result. The strict C-output and native
+Linux compilers use zero for a fall-through return. The PDP-11 seed may
+leave the last register value in place. The final statement still executes. The C host compatibility
+dialect can return the final expression's value.
+
+The unmodified §9.2 example ends with a call that prints two packed newlines.
+Before this change the strict host executable exited 10. All three bootstrap
+stages and the native Linux executable exited zero. Their 4,802 output bytes
+matched decimal conversion of the finite factorial sum, including the spaces
+and all three trailing newlines. The PDP-11 seed also compiled and ran the
+full example inside Unix V1 and produced the same bytes. The manual specifies
+the output and leaves
+the return value unspecified.
+
 ### Generated expressions
 
 The differential corpus uses the same B source for each compiler. An

@@ -3409,7 +3409,7 @@ emit_expr:
 	.p2align 4,,10
 	.p2align 3
 .L933:
-	leaq	CSWTCH.189(%rip), %rdx
+	leaq	CSWTCH.190(%rip), %rdx
 	movl	%r12d, %ecx
 	movl	$2, %esi
 	movq	%rbx, %rdi
@@ -8760,18 +8760,21 @@ emit_function_body:
 	cmpq	$0, 16(%r13)
 	jne	.L1691
 .L1675:
-	movl	g_strict(%rip), %eax
-	testl	%eax, %eax
+	movl	g_strict(%rip), %edx
+	testl	%edx, %edx
 	jne	.L1692
 .L1677:
 	cmpq	$0, 8+function_labels(%rip)
 	jne	.L1693
 .L1681:
+	movl	g_strict(%rip), %eax
 	movq	32(%r13), %rsi
+	xorl	%ecx, %ecx
 	movq	%r12, %r8
-	movl	$1, %ecx
-	movq	%rbx, %rdi
 	movl	$1, %edx
+	movq	%rbx, %rdi
+	testl	%eax, %eax
+	sete	%cl
 	call	emit_stmt
 	movq	%rbx, %rcx
 	movl	$16, %edx
@@ -10212,9 +10215,9 @@ emit_program_c_ext:
 	.size	emit_program_c_ext, .-emit_program_c_ext
 	.section	.rodata
 	.align 16
-	.type	CSWTCH.189, @object
-	.size	CSWTCH.189, 24
-CSWTCH.189:
+	.type	CSWTCH.190, @object
+	.size	CSWTCH.190, 24
+CSWTCH.190:
 	.long	24
 	.long	25
 	.long	26

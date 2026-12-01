@@ -1526,7 +1526,7 @@ static void emit_function_body(FILE *out, Func *f, const char *filename) {
         }
         fputs("        __bcc_labels_ready = 1;\n    }\n", out);
     }
-    emit_stmt(out, f->body, 1, 1, filename);
+    emit_stmt(out, f->body, 1, !g_strict, filename);
     fputs("    return 0;\n}\n", out);
     function_labels.len = 0;
 }
