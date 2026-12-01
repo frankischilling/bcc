@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """The CI gates must not accept failed, cancelled, skipped or absent lanes."""
+import importlib.util
 import itertools
 from pathlib import Path
 import subprocess
 import unittest
 
 GATE = Path(__file__).resolve().parents[1] / '.github/scripts/require-success.sh'
+SPEC = importlib.util.spec_from_file_location('test_scope', GATE.with_name('test_scope.py'))
+SCOPE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(SCOPE)
 
 
 class Gate(unittest.TestCase):
@@ -35,8 +39,8 @@ class Gate(unittest.TestCase):
     def test_bootstrap_gate_covers_all_lanes(self):
         workflow = (GATE.parents[1] / 'workflows/conformance.yml').read_text()
         gate = workflow.split('  b_bootstrap:\n', 1)[1].split('\n  assembly:', 1)[0]
-        self.assertIn('needs: [b_bootstrap_checks, b_native, b_native_rebuild]', gate)
-        self.assertIn('if: ${{ always() }}', gate)
+        self.assertIn('needs: [scope, b_bootstrap_checks, b_native, b_native_rebuild]', gate)
+        self.assertIn("if: ${{ always() && needs.scope.outputs.mode != 'linker' }}", gate)
         self.assertIn('BOOTSTRAP_RESULT: ${{ needs.b_bootstrap_checks.result }}', gate)
         self.assertIn('NATIVE_RESULT: ${{ needs.b_native.result }}', gate)
         self.assertIn('REBUILD_RESULT: ${{ needs.b_native_rebuild.result }}', gate)
@@ -62,8 +66,8 @@ class Gate(unittest.TestCase):
     def test_unix_v1_gate_covers_all_lanes(self):
         workflow = (GATE.parents[1] / 'workflows/conformance.yml').read_text()
         gate = workflow.split('  unix-v1:\n', 1)[1].split('\n  b-passes-v1:', 1)[0]
-        self.assertIn('needs: [unix_v1_seed, unix_v1_runtime, unix_v1_bootstrap]', gate)
-        self.assertIn('if: ${{ always() }}', gate)
+        self.assertIn('needs: [scope, unix_v1_seed, unix_v1_runtime, unix_v1_bootstrap]', gate)
+        self.assertIn("if: ${{ always() && needs.scope.outputs.mode != 'linker' }}", gate)
         for variable, lane in (('SEED', 'seed'), ('RUNTIME', 'runtime'), ('RESOLVER', 'bootstrap')):
             self.assertIn(variable + '_RESULT: ${{ needs.unix_v1_' + lane + '.result }}', gate)
         self.assertIn('require-success.sh 3 "$SEED_RESULT" "$RUNTIME_RESULT" "$RESOLVER_RESULT"', gate)
@@ -74,7 +78,7 @@ class Gate(unittest.TestCase):
                 self.assertEqual(self.run_gate(['success'] * 3, count).returncode, 2)
         self.assertEqual(subprocess.run(['sh', str(GATE)], capture_output=True, timeout=5).returncode, 2)
 
-    def test_only_result_gates_use_lightweight_runners(self):
+    def test_only_scope_and_result_gates_use_lightweight_runners(self):
         import re
         workflow = (GATE.parents[1] / 'workflows/conformance.yml').read_text()
         jobs = re.split(r'^  ([A-Za-z0-9_-]+):\n', workflow, flags=re.MULTILINE)
@@ -84,9 +88,12 @@ class Gate(unittest.TestCase):
             if 'runs-on: ubuntu-slim' in body:
                 slim.append(name)
                 self.assertIn('timeout-minutes: 5', body)
-                self.assertIn('require-success.sh', body)
+                if name == 'scope':
+                    self.assertIn('test_scope.py --base', body)
+                else:
+                    self.assertIn('require-success.sh', body)
                 self.assertNotIn('run: make', body)
-        self.assertEqual(set(slim), {'b_bootstrap', 'host', 'sanitizers', 'sanitizer_generated', 'unix-v1',
+        self.assertEqual(set(slim), {'scope', 'b_bootstrap', 'host', 'sanitizers', 'sanitizer_generated', 'unix-v1',
                                      'b-vm', 'b-passes-v1', 'b-toolchain-v1'})
 
     def test_host_suite_concurrency_is_explicit(self):
@@ -100,6 +107,37 @@ class Gate(unittest.TestCase):
         workflow = (GATE.parents[1] / 'workflows/conformance.yml').read_text()
         self.assertIn('require-success.sh 3 "$HOST_RESULT" "$BOOTSTRAP_RESULT" "$ASSEMBLY_RESULT"', workflow)
         self.assertIn('require-success.sh 2 "$COMPILER_RESULT" "$GENERATED_RESULT"', workflow)
+
+
+class Scope(unittest.TestCase):
+    def registration(self, name):
+        return (f"        enqueue([sys.executable, str(root/'{SCOPE.BOOTSTRAP}test_{name}.py'),\n"
+                f"                 '--compiler', str(compiler)], '{name}')\n")
+
+    def test_focused_linker_registration(self):
+        archive = self.registration('archive')
+        obj = self.registration('object')
+        changes = [('A', SCOPE.BOOTSTRAP + 'linker/object.b'),
+                   ('A', SCOPE.BOOTSTRAP + 'test_object.py'), ('M', SCOPE.SUITE)]
+        self.assertEqual(SCOPE.select_scope(changes, archive + 'tail', archive + obj + 'tail'), 'linker')
+        for base, head, paths in (
+            (archive, archive + obj, changes + [('M', 'bcc-c/main.c')]),
+            (archive, archive + obj, changes + [('T', SCOPE.BOOTSTRAP + 'linker/archive.b')]),
+            (archive, archive, changes),
+            (archive, archive + obj + 'changed other behavior', changes),
+            (archive + obj, archive, [('M', SCOPE.BOOTSTRAP + 'linker/archive.b')]),
+            (archive, archive + obj, [changes[0], changes[2]]),
+            (archive, archive, [('M', 'docs/historical-audit.md')]),
+        ):
+            with self.subTest(head=head, paths=paths):
+                self.assertEqual(SCOPE.select_scope(paths, base, head), 'full')
+
+    def test_focused_runs_are_restricted_to_repo_drafts(self):
+        workflow = (GATE.parents[1] / 'workflows/conformance.yml').read_text()
+        scope = workflow.split('  scope:\n', 1)[1].split('  linker_draft:\n', 1)[0]
+        self.assertIn('ready_for_review', workflow)
+        self.assertIn("github.event_name == 'pull_request' && github.event.pull_request.draft", scope)
+        self.assertIn('github.event.pull_request.head.repo.full_name == github.repository', scope)
 
 
 if __name__ == '__main__':

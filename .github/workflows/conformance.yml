@@ -4,6 +4,7 @@ on:
     branches: [main]
     tags: ['**']
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +12,52 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  scope:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.select.outputs.mode }}
+    env:
+      PR_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.sha || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.PR_BASE != ''
+        with:
+          fetch-depth: 2
+      - name: Select the test scope
+        id: select
+        run: |
+          mode=full
+          if [ -n "$PR_BASE" ]; then
+            mode=$(python3 .github/scripts/test_scope.py --base "$PR_BASE")
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "Conformance scope: $mode" >> "$GITHUB_STEP_SUMMARY"
+
+  linker_draft:
+    name: PDP-11 linker draft (${{ matrix.cc }})
+    needs: [scope]
+    if: needs.scope.outputs.mode == 'linker'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the host compiler
+        run: make -j"$(nproc)" CC=${{ matrix.cc }}
+      - name: Run the registered linker checks
+        run: |
+          tests=$(python3 .github/scripts/test_scope.py --linker-tests)
+          for test in $tests; do
+            python3 "$test" --compiler ./bcc
+          done
+
   host_tests:
+    needs: [scope]
+    if: needs.scope.outputs.mode == 'full'
     name: host tests (${{ matrix.cc }})
     runs-on: ubuntu-24.04
     strategy:
@@ -35,6 +81,8 @@ jobs:
       - name: Reject delayed compiler output failures
         run: python3 tests/test_output_errors.py --compiler ./bcc --close-faults
   b_bootstrap_checks:
+    needs: [scope]
+    if: needs.scope.outputs.mode == 'full'
     name: B bootstrap regressions (${{ matrix.cc }})
     runs-on: ubuntu-24.04
     strategy:
@@ -53,6 +101,8 @@ jobs:
             python3 tests/test_output_errors.py --bootstrap --compiler bcc-b/build/stage$stage/bbc --close-faults
           done
   b_native:
+    needs: [scope]
+    if: needs.scope.outputs.mode == 'full'
     name: B native construction (${{ matrix.cc }}, ${{ matrix.stage }})
     runs-on: ubuntu-24.04
     strategy:
@@ -77,6 +127,8 @@ jobs:
             make -j"$(nproc)" --output-sync=target -C native-b native-stage-test NATIVE_COMPILER=../bcc-b/build/stage${{ matrix.stage }}/bbc NATIVE_FLAGS=--bootstrap
           fi
   b_native_rebuild:
+    needs: [scope]
+    if: needs.scope.outputs.mode == 'full'
     name: B native rebuild (${{ matrix.cc }})
     runs-on: ubuntu-24.04
     strategy:
@@ -91,8 +143,8 @@ jobs:
         run: make -C native-b rebuild-test
   b_bootstrap:
     name: B bootstrap (${{ matrix.cc }})
-    needs: [b_bootstrap_checks, b_native, b_native_rebuild]
-    if: ${{ always() }}
+    needs: [scope, b_bootstrap_checks, b_native, b_native_rebuild]
+    if: ${{ always() && needs.scope.outputs.mode != 'linker' }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     strategy:
@@ -108,6 +160,8 @@ jobs:
           REBUILD_RESULT: ${{ needs.b_native_rebuild.result }}
         run: sh .github/scripts/require-success.sh 3 "$BOOTSTRAP_RESULT" "$NATIVE_RESULT" "$REBUILD_RESULT"
   assembly:
+    needs: [scope]
+    if: needs.scope.outputs.mode == 'full'
     name: assembly (${{ matrix.mode }})
     runs-on: ubuntu-24.04
     strategy:
@@ -130,25 +184,13 @@ jobs:
           BCC_TEST_JOBS=4 make -C bccasm "${{ matrix.target }}"
       - name: Check B-written native construction through this build
         run: |
-          python3 native-b/test_elfimage.py --compiler "${{ matrix.compiler }}" --close-faults
-          python3 native-b/test_x64.py --compiler "${{ matrix.compiler }}" --close-faults
-          python3 native-b/test_labels.py --compiler "${{ matrix.compiler }}"
-          python3 native-b/test_ops.py --compiler "${{ matrix.compiler }}"
-          python3 native-b/test_frontend.py --compiler "${{ matrix.compiler }}"
-          python3 native-b/test_arity.py --compiler "${{ matrix.compiler }}"
-          python3 native-b/test_scalar.py --compiler "${{ matrix.compiler }}"
-          python3 native-b/test_memory.py --compiler "${{ matrix.compiler }}"
-          python3 native-b/test_control.py --compiler "${{ matrix.compiler }}"
-          python3 native-b/test_calls.py --compiler "${{ matrix.compiler }}"
-          python3 native-b/test_data.py --compiler "${{ matrix.compiler }}"
-          python3 native-b/test_resolver.py --compiler "${{ matrix.compiler }}"
-          python3 native-b/test_runtime.py --compiler "${{ matrix.compiler }}"
-          python3 native-b/test_argv.py --compiler "${{ matrix.compiler }}"
-          python3 pdp-11/bcc-pdp/bootstrap/test_source_reader.py --compiler "${{ matrix.compiler }}"
+          make -j"$(nproc)" --output-sync=target -C native-b native-stage-test \
+            NATIVE_COMPILER="../${{ matrix.compiler }}" NATIVE_CLOSE_FLAGS=--close-faults
+
   host:
     name: host (${{ matrix.cc }})
-    needs: [host_tests, b_bootstrap, assembly]
-    if: always()
+    needs: [scope, host_tests, b_bootstrap, assembly]
+    if: ${{ always() && needs.scope.outputs.mode != 'linker' }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     strategy:
@@ -164,6 +206,8 @@ jobs:
           ASSEMBLY_RESULT: ${{ needs.assembly.result }}
         run: sh .github/scripts/require-success.sh 3 "$HOST_RESULT" "$BOOTSTRAP_RESULT" "$ASSEMBLY_RESULT"
   sanitizer_compiler:
+    needs: [scope]
+    if: needs.scope.outputs.mode == 'full'
     name: sanitizer compiler
     runs-on: ubuntu-24.04
     env:
@@ -176,6 +220,8 @@ jobs:
       - name: Check the instrumented compiler
         run: BCC_TEST_JOBS=4 make test
   sanitizer_generated_shards:
+    needs: [scope]
+    if: needs.scope.outputs.mode == 'full'
     name: sanitizer generated programs (${{ matrix.suite }})
     runs-on: ubuntu-24.04
     strategy:
@@ -237,8 +283,8 @@ jobs:
 
   sanitizer_generated:
     name: sanitizer generated programs
-    needs: [sanitizer_generated_shards]
-    if: ${{ always() }}
+    needs: [scope, sanitizer_generated_shards]
+    if: ${{ always() && needs.scope.outputs.mode != 'linker' }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
@@ -250,8 +296,8 @@ jobs:
 
   sanitizers:
     name: sanitizers
-    needs: [sanitizer_compiler, sanitizer_generated]
-    if: ${{ always() }}
+    needs: [scope, sanitizer_compiler, sanitizer_generated]
+    if: ${{ always() && needs.scope.outputs.mode != 'linker' }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
@@ -262,6 +308,8 @@ jobs:
           GENERATED_RESULT: ${{ needs.sanitizer_generated.result }}
         run: sh .github/scripts/require-success.sh 2 "$COMPILER_RESULT" "$GENERATED_RESULT"
   pdp11:
+    needs: [scope]
+    if: needs.scope.outputs.mode == 'full'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -309,6 +357,8 @@ jobs:
           python3 pdp-11/bcc-pdp/tests/output_close.py --bcc ./bcc
 
   b_vm_shards:
+    needs: [scope]
+    if: needs.scope.outputs.mode == 'full'
     name: b-vm (${{ matrix.suite }})
     runs-on: ubuntu-24.04
     strategy:
@@ -348,8 +398,8 @@ jobs:
           esac
 
   b-vm:
-    needs: [b_vm_shards]
-    if: ${{ always() }}
+    needs: [scope, b_vm_shards]
+    if: ${{ always() && needs.scope.outputs.mode != 'linker' }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
@@ -360,6 +410,8 @@ jobs:
         run: sh .github/scripts/require-success.sh 1 "$RESULT"
 
   b-image:
+    needs: [scope]
+    if: needs.scope.outputs.mode == 'full'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -374,6 +426,8 @@ jobs:
         run: python3 pdp-11/bcc-pdp/bootstrap/test_image.py --vm
 
   b-toolchain:
+    needs: [scope]
+    if: needs.scope.outputs.mode == 'full'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -398,6 +452,8 @@ jobs:
         run: python3 pdp-11/bcc-pdp/bootstrap/test_toolchain.py
 
   b_toolchain_v1_shards:
+    needs: [scope]
+    if: needs.scope.outputs.mode == 'full'
     name: b-toolchain-v1 (${{ matrix.phase }})
     runs-on: ubuntu-24.04
     strategy:
@@ -433,8 +489,8 @@ jobs:
           if-no-files-found: ignore
 
   b-toolchain-v1:
-    needs: [b_toolchain_v1_shards]
-    if: ${{ always() }}
+    needs: [scope, b_toolchain_v1_shards]
+    if: ${{ always() && needs.scope.outputs.mode != 'linker' }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
@@ -445,6 +501,8 @@ jobs:
         run: sh .github/scripts/require-success.sh 1 "$RESULT"
 
   unix_v1_seed:
+    needs: [scope]
+    if: needs.scope.outputs.mode == 'full'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -462,6 +520,8 @@ jobs:
         run: make -C pdp-11/bcc-pdp v1-selfhost B=tests/run/t26_postfix_index.b
 
   unix_v1_runtime:
+    needs: [scope]
+    if: needs.scope.outputs.mode == 'full'
     name: unix_v1_runtime (${{ matrix.suite }})
     runs-on: ubuntu-24.04
     strategy:
@@ -579,6 +639,8 @@ jobs:
 
 
   unix_v1_bootstrap:
+    needs: [scope]
+    if: needs.scope.outputs.mode == 'full'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -596,8 +658,8 @@ jobs:
         run: python3 pdp-11/bcc-pdp/bootstrap/test_vm_v1.py
 
   unix-v1:
-    needs: [unix_v1_seed, unix_v1_runtime, unix_v1_bootstrap]
-    if: ${{ always() }}
+    needs: [scope, unix_v1_seed, unix_v1_runtime, unix_v1_bootstrap]
+    if: ${{ always() && needs.scope.outputs.mode != 'linker' }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
@@ -610,6 +672,8 @@ jobs:
         run: sh .github/scripts/require-success.sh 3 "$SEED_RESULT" "$RUNTIME_RESULT" "$RESOLVER_RESULT"
 
   b_passes_v1_shards:
+    needs: [scope]
+    if: needs.scope.outputs.mode == 'full'
     name: b-passes-v1 (${{ matrix.suite }})
     runs-on: ubuntu-24.04
     strategy:
@@ -669,8 +733,8 @@ jobs:
           if-no-files-found: ignore
 
   b-passes-v1:
-    needs: [b_passes_v1_shards]
-    if: ${{ always() }}
+    needs: [scope, b_passes_v1_shards]
+    if: ${{ always() && needs.scope.outputs.mode != 'linker' }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
