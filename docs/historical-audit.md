@@ -235,6 +235,19 @@ positions. The host word-width option changes B arithmetic and storage.
 The kernel fixture exercises the restored file-position arithmetic.
 [Unix V1 seek(II)](../historical-docs/unix-v1-docs/unix-sys-calls-p2.md#sys-seek-ii).
 
+### Terminal mode and echo
+
+The Unix V1 kernel takes two DC-11 register words and one line-mode word.
+A zero register argument to `stty` leaves that register alone. In a restored
+guest on the simulated DC-11, setting octal 010 in raw mode made the kernel
+echo an input character. Clearing 010 suppressed the echo. The program read
+both characters and restored the original mode. This agrees with the output
+queue branch in kernel page `e09-02`. The November 1971 manual describes
+010 as disabling echo. The Linux wrappers expose three POSIX flag fields,
+and pseudoterminals lack the physical DC-11 registers. The host mapping is
+tracked in [issue 30](https://github.com/frankischilling/bcc/issues/30).
+[Unix V1 stty(II)](../historical-docs/unix-v1-docs/unix-sys-calls-p2.md#sys-stty-ii).
+
 ## Outstanding questions
 
 Compatibility case expressions are not part of the B72 grammar. The C-output

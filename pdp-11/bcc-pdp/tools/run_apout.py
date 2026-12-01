@@ -16,12 +16,12 @@ from runtime_selection import select_runtime, needs_b_library, select_primitive_
 
 
 @contextlib.contextmanager
-def build_snapshot_lock(root):
+def build_snapshot_lock(root, *, exclusive=False):
     if os.environ.get('_BCC_NATIVE_LOCKED') == '1':
         yield
         return
     with (root/'.native-build.lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_SH)
+        fcntl.flock(lock, fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH)
         yield
 
 
