@@ -133,6 +133,13 @@ checks the pinned assembler's diagnostic stream, rather than relying only
 on child status that the V1 kernel does not provide. Output headers, size,
 reads, writes, and installation are checked before reporting success.
 
+The driver holds a link to any prior `a.out` at `.b.prev` while the assembler
+uses its fixed output name. A failed build restores the prior file. A
+successful build removes the backup after installing the checked executable.
+The driver refuses occupied `.b.prev` and `.b.aout` paths. An interrupted
+build can leave the prior file at `.b.prev`. Builds in the same guest remain
+serialized because the compiler and assembler use shared scratch names.
+
 `runtime/brt.s` contains arithmetic helpers and syscall wrappers. Filenames
 and exec arguments are converted from B's `004` terminator to Unix NUL
 termination. `execv` takes a count, `execl` accepts an explicit `arg0`, `fork`

@@ -256,6 +256,17 @@ seconds and calendar dates across the unsigned 32-bit tick range. This
 implements §8's time conversion and preserves the existing date interface.
 [Thompson §8](https://cm-bell-labs.github.io/who/dmr/kbman.html).
 
+### Native driver output on failure
+
+The pinned C library wrappers for `link`, `unlink`, and `chmod` convert the
+syscall carry bit into an integer result of one. The native B wrappers use
+negative error results. The C driver now checks for nonzero results when
+saving and installing `a.out`. It keeps the prior inode linked while the
+assembler writes its fixed filename, and restores it after a failed build.
+The guest check reads both outputs and reserved scratch files from the RK
+disk after shutdown. It also runs the replacement executable.
+[Unix V1 link(II)](../historical-docs/unix-v1-docs/unix-sys-calls.md#sys-link-ii).
+
 ### Terminal mode and echo
 
 The Unix V1 kernel takes two DC-11 register words and one line-mode word.
