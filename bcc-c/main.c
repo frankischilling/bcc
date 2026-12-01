@@ -3,6 +3,7 @@
 #define _DEFAULT_SOURCE 1
 #include "bcc.h"
 #include <libgen.h>  /* For dirname() */
+#include <limits.h>
 #include <sys/stat.h>  /* For stat() */
 
 /* A buffered write failure may surface during close. */
@@ -31,6 +32,55 @@ static void protect_input(const char *output, Vec *inputs) {
         if (stat(inputs->data[i], &source) == 0 &&
             source.st_dev == destination.st_dev && source.st_ino == destination.st_ino)
             dief("output '%s' would overwrite input '%s'", output, (char*)inputs->data[i]);
+    }
+}
+
+static int stat_parent(const char *path, struct stat *parent) {
+    const char *slash = strrchr(path, '/');
+    if (!slash) return stat(".", parent);
+    size_t length = slash == path ? 1 : (size_t)(slash - path);
+    const char *directory = xstrdup_range(path, 0, length);
+    return stat(directory, parent);
+}
+
+/* Follow the final link even if its destination has yet to be created. */
+static const char *output_target(const char *path) {
+    char target[PATH_MAX + 1];
+    for (unsigned depth = 0; depth < 40; ++depth) {
+        ssize_t length = readlink(path, target, sizeof(target));
+        if (length < 0 || (size_t)length == sizeof(target)) break;
+        target[length] = 0;
+        const char *slash = strrchr(path, '/');
+        if (target[0] == '/' || !slash) path = sdup(target);
+        else path = fmt("%s%s", xstrdup_range(path, 0, (size_t)(slash - path) + 1), target);
+    }
+    return path;
+}
+
+static int same_output(const char *a, const char *b) {
+    if (strcmp(a, b) == 0) return 1;
+
+    struct stat left, right;
+    int have_left = stat(a, &left) == 0;
+    int have_right = stat(b, &right) == 0;
+    if (have_left && have_right)
+        return left.st_dev == right.st_dev && left.st_ino == right.st_ino;
+    if (have_left || have_right) return 0;
+
+    a = output_target(a);
+    b = output_target(b);
+    if (strcmp(a, b) == 0) return 1;
+    const char *a_name = strrchr(a, '/'), *b_name = strrchr(b, '/');
+    if (strcmp(a_name ? a_name + 1 : a, b_name ? b_name + 1 : b) != 0) return 0;
+    return stat_parent(a, &left) == 0 && stat_parent(b, &right) == 0 &&
+           left.st_dev == right.st_dev && left.st_ino == right.st_ino;
+}
+
+static void protect_output(const char *path, Vec *outputs) {
+    for (size_t i = 0; i < outputs->len; ++i) {
+        const char *other = outputs->data[i];
+        if (same_output(path, other))
+            dief("output '%s' conflicts with output '%s'", path, other);
     }
 }
 
@@ -138,7 +188,10 @@ static void collect_known_symbols(Program *prog) {
 }
 
 /* Run gcc with multiple C files for linking */
-int run_gcc_multi(Vec *cfiles, const char *out_exe, int compile_only, int debug, int wall, int wextra, int werror, Vec *extra_args, int use_libb, int byteptr, int word_bits, int verbose) {
+static int run_gcc_multi(Vec *cfiles, const char *out_exe, int compile_only, int debug,
+                         int wall, int wextra, int werror, Vec *extra_args, int use_libb,
+                         int byteptr, int word_bits, int verbose, int temporary_inputs,
+                         size_t first_unit) {
     char *libb_o = NULL;
     char include_flag[sizeof(g_libb_dir) + 3];
     
@@ -148,12 +201,17 @@ int run_gcc_multi(Vec *cfiles, const char *out_exe, int compile_only, int debug,
     
     snprintf(include_flag, sizeof(include_flag), "-I%s", g_libb_dir);
     
-    /* Dynamic argv: flags + cfiles + extra_args + libs + libb.o + NULL */
-    size_t max_args = 40 + cfiles->len + (extra_args ? extra_args->len : 0);
-    const char **argv = (const char**)malloc(max_args * sizeof(char*));
+    size_t extras = extra_args ? extra_args->len : 0;
+    size_t per_file = temporary_inputs ? 2 : 1;
+    size_t max_entries = SIZE_MAX / sizeof(char *);
+    if (extras > max_entries - 40 ||
+        cfiles->len > (max_entries - 40 - extras) / per_file)
+        dief("too many GCC arguments");
+    size_t max_args = 40 + per_file * cfiles->len + extras;
+    const char **argv = malloc(max_args * sizeof(*argv));
     if (!argv) dief("out of memory");
 
-    int n = 0;
+    size_t n = 0;
     argv[n++] = "gcc";
     argv[n++] = "-std=c99";
     if (!compile_only) argv[n++] = "-O2";
@@ -173,7 +231,10 @@ int run_gcc_multi(Vec *cfiles, const char *out_exe, int compile_only, int debug,
 
     /* Add all C files */
     for (size_t i = 0; i < cfiles->len; i++) {
-        argv[n++] = (const char*)cfiles->data[i];
+        const char *path = cfiles->data[i];
+        argv[n++] = path;
+        if (temporary_inputs)
+            argv[n++] = fmt("-ffile-prefix-map=%s=bcc-unit-%zu.c", path, first_unit + i);
     }
     
     /* Add libb.o when linking */
@@ -193,7 +254,7 @@ int run_gcc_multi(Vec *cfiles, const char *out_exe, int compile_only, int debug,
     
     if (verbose) {
         fprintf(stderr, "Running:");
-        for (int i = 0; argv[i]; i++) fprintf(stderr, " %s", argv[i]);
+        for (size_t i = 0; argv[i]; i++) fprintf(stderr, " %s", argv[i]);
         fprintf(stderr, "\n");
     }
 
@@ -471,6 +532,7 @@ static int run_main(int argc, char **argv) {
                 if (!strcmp(path, object_paths.data[j]))
                     dief("inputs produce the same object path '%s'; compile them separately with -o", path);
             protect_input(path, &in_paths);
+            protect_output(path, &object_paths);
             vec_push(&object_paths, path);
         }
     }
@@ -482,6 +544,19 @@ static int run_main(int argc, char **argv) {
 
     if ((stdout_only || emit_c_to_file) && in_paths.len > 1)
         dief("-S, --asm and -E only work with a single input file");
+    Vec generated_paths = {0};
+    if (emit_c && !stdout_only && !emit_c_to_file) {
+        Vec outputs = object_paths;
+        if (!compile_only) vec_push(&outputs, (void *)out_path);
+        for (size_t i = 0; i < in_paths.len; ++i) {
+            char *path = fmt("%s.c", (const char *)in_paths.data[i]);
+            protect_input(path, &in_paths);
+            protect_output(path, &outputs);
+            protect_output(path, &generated_paths);
+            vec_push(&generated_paths, path);
+        }
+    }
+
     Vec programs = {0};
     for (size_t i = 0; i < in_paths.len; i++) {
         Program *prog = parse_input(in_paths.data[i], word_bits, 0, verbose);
@@ -496,7 +571,7 @@ static int run_main(int argc, char **argv) {
         vec_push(&files, cfile);
         vec_push(&extra_gcc_args, sdup("-S"));
         int status = run_gcc_multi(&files, "-", 0, debug, wall, wextra, werror,
-                                   &extra_gcc_args, 0, byteptr, word_bits, verbose);
+                                   &extra_gcc_args, 0, byteptr, word_bits, verbose, 1, 0);
         if (keep_c || status) fprintf(stderr, "Generated C: %s\n", cfile);
         else unlink(cfile);
         free(cfile);
@@ -525,21 +600,9 @@ static int run_main(int argc, char **argv) {
     for (size_t i = 0; i < in_paths.len; i++) {
         const char *in_path = (const char*)in_paths.data[i];
 
-        /* Determine C output path */
-        char *emit_c_path = NULL;
-        if (emit_c) {
-            /* a.b -> a.b.c */
-            size_t plen = strlen(in_path);
-            emit_c_path = (char*)malloc(plen + 3);
-            if (!emit_c_path) dief("out of memory");
-            sprintf(emit_c_path, "%s.c", in_path);
-            protect_input(emit_c_path, &in_paths);
-        }
-
+        const char *emit_c_path = emit_c ? generated_paths.data[i] : NULL;
         char *cfile = emit_c_file(programs.data[i], in_path, byteptr, no_line, verbose,
                                  dump_ast, dump_c, emit_c_path, word_bits, use_libb);
-
-        if (emit_c_path) free(emit_c_path);
 
         vec_push(&cfiles, cfile);
         if (verbose) fprintf(stderr, "Compiled %s -> %s\n", in_path, cfile);
@@ -554,11 +617,12 @@ static int run_main(int argc, char **argv) {
             Vec unit = {0};
             unit.data = &cfiles.data[i]; unit.len = unit.cap = 1;
             rc = run_gcc_multi(&unit, object_paths.data[i], 1, debug, wall, wextra,
-                               werror, &extra_gcc_args, use_libb, byteptr, word_bits, verbose);
+                               werror, &extra_gcc_args, use_libb, byteptr, word_bits, verbose,
+                               !emit_c, i);
             if (rc) break;
         }
     } else rc = run_gcc_multi(&cfiles, out_path, 0, debug, wall, wextra, werror,
-                              &extra_gcc_args, use_libb, byteptr, word_bits, verbose);
+                              &extra_gcc_args, use_libb, byteptr, word_bits, verbose, !emit_c, 0);
 
     if (rc != 0) {
         fprintf(stderr, "gcc failed (exit %d)\n", rc);
