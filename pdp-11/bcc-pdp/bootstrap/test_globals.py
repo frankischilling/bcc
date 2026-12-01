@@ -105,7 +105,7 @@ def main():
             if not args.binary:
                 flags = ['--word=' + width] if width else []
                 sources = [str(HERE / 'linker' / name) for name in
-                           ('archive.b', 'object.b', 'global.b', 'global_test.b')]
+                           ('archive.b', 'object.b', 'global.b', 'common.b', 'global_test.b')]
                 subprocess.run([str(args.compiler.resolve()), '--strict', '--pedantic',
                                 *flags, *sources, '-o', binary], check=True, timeout=120)
             run = subprocess.run([binary], input=inputs, capture_output=True, timeout=15)

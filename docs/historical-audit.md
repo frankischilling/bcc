@@ -295,7 +295,7 @@ short member name with the bytes `pre\0efgh` because the writer reused the
 header from `abcdefgh`. The reader accepts both forms. The restored
 `ar t` printed `pre`. [Pinned archive source](https://github.com/jserv/unix-v1/blob/7bce7b1e3f8cc08582ffcfd01d4e25273dc6646a/src/cmd/ar.s).
 
-The archive reader does not resolve symbols or relocate members. The
+The archive reader supplies the members to the B selector. The
 restored linker advances to the next input at the end of an archive, so a
 member appearing before the member that references it can require listing
 the archive a second time. The November 1971 `ld(I)` page describes repeated
@@ -367,6 +367,26 @@ change an existing unresolved symbol. The directory exposes that
 update separately from deciding whether to load a member. A common
 declaration alone does not select a member.
 [Linker comparison](https://github.com/frankischilling/bcc/issues/41).
+
+### Archive member selection
+
+The selector makes one forward pass for restored `0407` archives. For
+November 1971 `0405` archives it starts another pass after finding new
+members, as described by the manual. It records member ordinals in load
+order, so repeated archive names do not identify or suppress a member.
+The restored linker rejects an archive containing only its magic word.
+Skipped members can update existing unresolved names under the restored
+`0407` rule. They cannot introduce new names into the directory.
+
+The directory used during selection carries the member symbol values
+before placement. A later linker pass must build the final symbol
+directory with relocated values before comparing duplicate definitions or
+writing the object. The existing assembler remains in the compile path.
+
+The compact selector passed 14 execution cases under restored Unix V1
+using a 15,726-byte image from the application-emulated seed. Assembly
+inside the restored system still reports phase and branch errors on
+this source group. [Assembler discrepancy](https://github.com/frankischilling/bcc/issues/55).
 
 ## Outstanding questions
 

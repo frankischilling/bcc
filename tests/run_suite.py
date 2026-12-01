@@ -101,6 +101,8 @@ def main():
                  '--compiler', str(compiler)], 'PDP-11 symbols and relocated words')
         enqueue([sys.executable, str(root/'pdp-11/bcc-pdp/bootstrap/test_globals.py'),
                  '--compiler', str(compiler)], 'PDP-11 global symbols')
+        enqueue([sys.executable, str(root/'pdp-11/bcc-pdp/bootstrap/test_selection.py'),
+                 '--compiler', str(compiler)], 'PDP-11 archive selection')
         for word in ('16', '32', 'host'):
             enqueue([sys.executable, str(root/'tests/test_expression_differential.py'),
                      '--compiler', str(compiler), '--word', word], f'generated expressions ({word})')

@@ -60,9 +60,17 @@ independent toolchain.
   entry. `gladd` takes the symbol type and its value in output-section
   coordinates. `glneed` checks whether a definition would select an
   archive member. `glhint` applies an unresolved archive declaration
-  to an existing unresolved `0407` symbol. After selection, `glplace`
-  turns common symbols into BSS definitions and returns the space they
-  use through its third argument.
+  to an existing unresolved `0407` symbol.
+- `linker/common.b` provides `glplace`. After selection it turns common
+  symbols into BSS definitions and returns the space they use through
+  its third argument.
+- `linker/select.b` scans a seekable archive. The caller supplies a plan
+  with its capacity in word zero and room for two header words followed
+  by one word per selected member. On success, word one holds the count
+  and the following words hold the zero-based member ordinals in load
+  order. Scratch space takes six words per external symbol in a member.
+  A return of -2 indicates exhausted capacity. Discard the plan and
+  directory after an error.
 - `src/ic.b` reads bounded records in 128-byte input blocks and checks signed
   16-bit decimal fields. Selecting a new input discards unread buffered bytes.
 - `src/resolver16.b` keeps the native resolver at 200 symbols and a 2,047-byte
