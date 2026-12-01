@@ -428,48 +428,9 @@ word b_execl(word path, ...) {
 }
 
 word b_system(word cmd) {
-    /* Split arguments without invoking a shell or expanding their contents. */
-    char *line = __b_dup_bstr(cmd);
-    if (!line) return -1;
-    char *argv[128];
-    size_t argc = 0;
-    char *p = line, *q = line;
-    while (*p) {
-        while (*p && isspace((unsigned char)*p)) p++;
-        if (!*p) break;
-        if (argc + 1 >= sizeof(argv)/sizeof(argv[0])) { free(line); return -1; }
-        argv[argc++] = q;
-        int quote = 0;
-        while (*p && (quote || !isspace((unsigned char)*p))) {
-            unsigned char c = (unsigned char)*p++;
-            if (c == '\\' && quote != '\'') {
-                if (!*p) { free(line); return -1; }
-                *q++ = *p++;
-            } else if (c == '\'' || c == '"') {
-                if (!quote) quote = c;
-                else if (quote == c) quote = 0;
-                else *q++ = (char)c;
-            } else *q++ = (char)c;
-        }
-        if (quote) { free(line); return -1; }
-        if (*p) p++;
-        *q++ = 0;
-    }
-    if (argc == 0) { free(line); return -1; }
-    argv[argc] = NULL;
-    pid_t pid = fork();
-    if (pid == 0) {
-        execvp(argv[0], argv);
-        _exit(127);
-    }
-    if (pid < 0) { free(line); return -1; }
-    int st = 0;
-    pid_t w;
-    do { w = waitpid(pid, &st, 0); } while (w < 0 && errno == EINTR);
-    free(line);
-    if (w < 0) return -1;
-    return (word)st;
+    return __bcc_unix_system(__b_dup_bstr(cmd));
 }
+
 
 /* Time/Delay */
 

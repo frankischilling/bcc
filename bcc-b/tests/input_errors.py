@@ -34,6 +34,18 @@ def driver_cases(compiler, work):
         result = subprocess.run([executable], capture_output=True, timeout=10)
     yield 'source-stream', result.returncode == 0, result.stderr
 
+    parts = []
+    for index in range(130):
+        part = work / f'part{index}.b'
+        part.write_text(f'part{index} {index};')
+        parts.append(part)
+    entry = work / 'many.b'
+    entry.write_text('main(){extrn part0,part129;return(part0!=0 | part129!=129);}')
+    result = build('--strict', entry, *parts, '-o', executable)
+    if result.returncode == 0:
+        result = subprocess.run([executable], capture_output=True, timeout=10)
+    yield 'link-many-inputs', result.returncode == 0, result.stderr
+
     result = build('--keep-c', source, '-o', executable)
     kept = [Path(line.removeprefix('Generated C: ')) for line in result.stderr.decode().splitlines()
             if line.startswith('Generated C: ')]
