@@ -49,6 +49,12 @@ independent toolchain.
   kind returned by `obnext`. Each `relnext` call returns a tag and operand
   in two caller-provided words. Continue until it returns zero to check
   the end of the section. A negative result reports invalid relocation.
+- `linker/symbol.b` reads a symbol from the active symbol section.
+  `symnext` writes eight name bytes and the original type and value. It
+  returns one for a symbol, zero at the end and a negative value on error.
+- `linker/apply.b` maps a decoded external relocation to a symbol index
+  and applies a relocation once the caller supplies the final placement
+  and symbol address. Its result is the low 16 bits of the relocated word.
 - `src/ic.b` reads bounded records in 128-byte input blocks and checks signed
   16-bit decimal fields. Selecting a new input discards unread buffered bytes.
 - `src/resolver16.b` keeps the native resolver at 200 symbols and a 2,047-byte

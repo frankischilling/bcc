@@ -331,8 +331,18 @@ with records constructed from the manual.
 For `0407` the decoder keeps the low relocation tag and extracts the
 12-bit index for an external reference. It checks that the index fits the
 object's symbol table. The restored library archives exercise the
-`0407` encoding. The decoder leaves resolution and application to the
-linker, including checking the symbol offset stored in a `0405` text word.
+`0407` encoding. Symbols retain all eight name bytes and the original type and value.
+The relocation helper checks `0405` symbol offsets for alignment to a
+12-byte entry and verifies the index against the table size. It applies
+relocations to individual words once the caller supplies placement and
+resolved target addresses.
+
+A restored assembler and linker fixture checks `0407` absolute and
+PC-relative references with addends. The assembler includes the
+original word position in an external PC-relative addend. The word
+helper removes the assembler origin and the source section's movement
+when applying that addend. The `0405` external cases use the positions
+and addends specified in the November 1971 manual.
 [Pinned linker](https://github.com/jserv/unix-v1/blob/7bce7b1e3f8cc08582ffcfd01d4e25273dc6646a/src/cmd/ld1.s).
 
 ## Outstanding questions
