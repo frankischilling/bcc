@@ -2,7 +2,7 @@
 extflg 0;
 usage() {
     extrn exit;
-    errinit();bouts("usage: b00 [-x] [-o out.ic] input.b*n");exit(1);
+    errinit();bouts("usage: b00 [-w] [-x] [-o out.ic] input.b*n");exit(1);
 }
 main() {
     extrn argv,char,open,creat,close,extflg;
@@ -13,6 +13,7 @@ main() {
         p=argv[i];
         if (char(p,0)=='-') {
             if (char(p,1)=='x') if (char(p,2)==0) {extflg=1;goto next;}
+            if (char(p,1)=='w') if (char(p,2)==0) {outlim(0);goto next;}
             if (char(p,1)=='s') if (char(p,2)==0) {i++;if (i>argv[0]) usage();done=argv[i];goto next;}
             if (char(p,1)=='o') if (char(p,2)==0) {i++;if (i>argv[0]) usage();out=argv[i];goto next;}
             usage();

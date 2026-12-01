@@ -4,15 +4,29 @@ outfd 1;
 outdiag 0;
 nlab 0;
 
-obufio[128]; oposio 0;
+obufio[128]; oposio 0; outrem 0; owide 1;
 oflush() {
-    extrn oposio,obufio,outfd,write,exit;
-    if(oposio) if(write(outfd,obufio,oposio)!=oposio) exit(1);
+    extrn oposio,obufio,outfd,outrem,owide,write,close,exit,fatal;
+    if (!oposio) return;
+    if (!owide) {
+        /* A negative 16-bit count still has at least 32768 bytes. */
+        if (outrem >= 0 & oposio > outrem) {
+            oposio=0;
+            close(outfd);
+            fatal("output exceeds Unix V1 file size");
+        }
+        outrem =- oposio;
+    }
+    if (write(outfd,obufio,oposio)!=oposio) exit(1);
     oposio=0;
 }
 outinit(fd) {
-    extrn outfd,outdiag,oposio;
-    oflush();outfd=fd;outdiag=0;oposio=0;
+    extrn outfd,outdiag,outrem;
+    oflush();outfd=fd;outdiag=0;outrem=0177777;
+}
+outlim(on) {
+    extrn owide;
+    owide = !on;
 }
 outc(c) {
     extrn outfd,outdiag,lchar,write,exit,obufio,oposio;

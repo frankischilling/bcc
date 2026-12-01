@@ -307,6 +307,7 @@ jobs:
           python3 pdp-11/bcc-pdp/bootstrap/test_ic_reader.py
           python3 pdp-11/bcc-pdp/bootstrap/test_source_reader.py
           python3 pdp-11/bcc-pdp/tests/output_close.py --bcc ./bcc
+          python3 pdp-11/bcc-pdp/tests/pass_output_limit.py --bcc ./bcc
 
   b_vm_shards:
     name: b-vm (${{ matrix.suite }})
