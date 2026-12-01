@@ -34,9 +34,15 @@ Input, output, library, and extra compiler arguments are quoted for the
 runtime's shell-free command parser. Spaces and apostrophes in paths are
 supported; shell expansion and redirection are not performed.
 
-`-S` prints generated C. `--emit-c` writes it beside each input without
-compiling. Strict mode rejects names longer than eight characters; ordinary
-compatibility mode keeps long names. `--strict --pedantic` selects the
+`-S` prints generated C. `--emit-c` writes `input.b.c` beside each `.b` input
+without compiling. Inputs with other suffixes get a private temporary C file
+whose path is printed on standard error. A normal build uses private temporary
+C files for all inputs and removes them after GCC returns. `--keep-c` prints
+their paths and leaves them in place. Both compiler passes use the same source
+bytes, so one input can come from a stream such as `/dev/stdin`.
+
+Strict mode rejects names longer than eight characters. Compatibility mode
+keeps long names. `--strict --pedantic` selects the
 bootstrap compiler's stricter syntax checks. Token and AST dumps are not implemented here.
 
 Strict definitions follow the January 1972 grammar: external initializers

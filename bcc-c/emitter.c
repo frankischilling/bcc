@@ -946,6 +946,7 @@ void emit_expr(FILE *out, Expr *e, const char *filename) {
                     else if (printf_wrap_s && printf_wrap_s[i]) wrap_arg_cstr = 1;
                     else if (strcmp(cname, "strlen") == 0 && i == 0) wrap_arg_cstr = 1;
                     else if (strcmp(cname, "atoi") == 0 && i == 0) wrap_arg_cstr = 1;
+                    else if (strcmp(cname, "mkstemps") == 0 && i == 0) wrap_arg_ptr = 1;
                     else if (strcmp(cname, "memmove") == 0 && (i == 0 || i == 1)) wrap_arg_ptr = 1;
                     else if (strcmp(cname, "tcgetattr") == 0 && i == 1) wrap_arg_ptr = 1;
                     else if (strcmp(cname, "tcsetattr") == 0 && i == 2) wrap_arg_ptr = 1;
