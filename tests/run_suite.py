@@ -88,6 +88,9 @@ def main():
         def enqueue(command, label):
             commands.append((command, label))
 
+        for word in ('host', '16', '32'):
+            enqueue([sys.executable, str(root / 'tests/test_library_bindings.py'),
+                     '--compiler', str(compiler), '--word', word], f'library binding callbacks ({word})')
         enqueue([sys.executable, str(root / 'tests/test_compiler_storage.py')], 'compiler allocation sizes')
         enqueue([sys.executable, str(root/'pdp-11/bcc-pdp/tests/examples.py'),
                  '--compiler', str(compiler)], 'PDP-11 examples on the host')
@@ -135,8 +138,6 @@ def main():
                           '--compiler', str(compiler)], 'terminal buffer safety')
         enqueue([sys.executable, str(root / 'tests/test_time_runtime.py'),
                           '--compiler', str(compiler)], 'time runtime')
-        enqueue([sys.executable, str(root / 'tests/test_library_bindings.py'),
-                          '--compiler', str(compiler)], 'library binding callbacks')
         enqueue([sys.executable, str(root / 'tests/test_library_names.py'),
                           '--compiler', str(compiler)], 'library names')
         enqueue([sys.executable, str(root / 'tests/test_putchar_runtime.py'),
