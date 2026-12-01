@@ -45,6 +45,11 @@
     "byte out of range"
   ],
   [
+    "relocatable-byte",
+    "x:0\n.byte x\n",
+    "relocatable byte"
+  ],
+  [
     "branch",
     "br x\n.=.+256.\nx:0\n",
     "branch out of range"

@@ -60,8 +60,11 @@ stmt(){
         }
         if(nameeq(tname,".byte")){
             next();
-         bytes:value=expr();if(etype==3)fatal("relocatable byte");
-            if(phase==2)if(value< -128|value>255)fatal("byte out of range");
+         bytes:value=expr();
+            if(phase==2){
+                if(etype==3)fatal("relocatable byte");
+                if(value< -128|value>255)fatal("byte out of range");
+            }
             ebyte(value);if(tok==','){next();goto bytes;}finish();return;
         }
         s=findsym(tname);kind=skind[s];opcode=svalue[s];
