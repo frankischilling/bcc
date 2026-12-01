@@ -24,11 +24,18 @@ class Gate(unittest.TestCase):
                     self.assertEqual(result.returncode, 0 if values == ('success',) * count else 1)
 
     def test_missing_or_extra_lanes(self):
-        for expected in (1, 2, 3):
-            for count in (0, 1, 2, 3, 4):
+        for expected in (1, 2, 3, 5):
+            for count in range(7):
                 if count != expected:
                     with self.subTest(expected=expected, count=count):
                         self.assertEqual(self.run_gate(['success'] * count, expected).returncode, 2)
+
+    def test_five_lane_host_gate(self):
+        self.assertEqual(self.run_gate(['success'] * 5, 5).returncode, 0)
+        for index in range(5):
+            values = ['success'] * 5
+            values[index] = 'skipped'
+            self.assertEqual(self.run_gate(values, 5).returncode, 1)
 
     def test_unknown_states(self):
         for count in (1, 2, 3):
@@ -105,7 +112,9 @@ class Gate(unittest.TestCase):
 
     def test_workflow_supplies_explicit_counts(self):
         workflow = (GATE.parents[1] / 'workflows/conformance.yml').read_text()
-        self.assertIn('require-success.sh 3 "$HOST_RESULT" "$BOOTSTRAP_RESULT" "$ASSEMBLY_RESULT"', workflow)
+        self.assertIn('needs: [scope, host_tests, b_bootstrap_checks, b_native, b_native_rebuild, assembly]', workflow)
+        self.assertIn('require-success.sh 5 "$HOST_RESULT" "$BOOTSTRAP_RESULT" "$NATIVE_RESULT" '
+                      '"$REBUILD_RESULT" "$ASSEMBLY_RESULT"', workflow)
         self.assertIn('require-success.sh 2 "$COMPILER_RESULT" "$GENERATED_RESULT"', workflow)
 
 
@@ -138,6 +147,7 @@ class Scope(unittest.TestCase):
         self.assertIn('ready_for_review', workflow)
         self.assertIn("github.event_name == 'pull_request' && github.event.pull_request.draft", scope)
         self.assertIn('github.event.pull_request.head.repo.full_name == github.repository', scope)
+        self.assertIn("needs.scope.result == 'skipped' || needs.scope.outputs.mode == 'full'", workflow)
 
 
 if __name__ == '__main__':

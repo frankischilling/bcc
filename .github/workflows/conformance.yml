@@ -13,24 +13,21 @@ concurrency:
   cancel-in-progress: true
 jobs:
   scope:
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-slim
     timeout-minutes: 5
     outputs:
       mode: ${{ steps.select.outputs.mode }}
     env:
-      PR_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.sha || '' }}
+      PR_BASE: ${{ github.event.pull_request.base.sha }}
     steps:
       - uses: actions/checkout@v4
-        if: env.PR_BASE != ''
         with:
           fetch-depth: 2
       - name: Select the test scope
         id: select
         run: |
-          mode=full
-          if [ -n "$PR_BASE" ]; then
-            mode=$(python3 .github/scripts/test_scope.py --base "$PR_BASE")
-          fi
+          mode=$(python3 .github/scripts/test_scope.py --base "$PR_BASE")
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "Conformance scope: $mode" >> "$GITHUB_STEP_SUMMARY"
 
@@ -57,7 +54,7 @@ jobs:
 
   host_tests:
     needs: [scope]
-    if: needs.scope.outputs.mode == 'full'
+    if: ${{ !cancelled() && (needs.scope.result == 'skipped' || needs.scope.outputs.mode == 'full') }}
     name: host tests (${{ matrix.cc }})
     runs-on: ubuntu-24.04
     strategy:
@@ -82,7 +79,7 @@ jobs:
         run: python3 tests/test_output_errors.py --compiler ./bcc --close-faults
   b_bootstrap_checks:
     needs: [scope]
-    if: needs.scope.outputs.mode == 'full'
+    if: ${{ !cancelled() && (needs.scope.result == 'skipped' || needs.scope.outputs.mode == 'full') }}
     name: B bootstrap regressions (${{ matrix.cc }})
     runs-on: ubuntu-24.04
     strategy:
@@ -102,7 +99,7 @@ jobs:
           done
   b_native:
     needs: [scope]
-    if: needs.scope.outputs.mode == 'full'
+    if: ${{ !cancelled() && (needs.scope.result == 'skipped' || needs.scope.outputs.mode == 'full') }}
     name: B native construction (${{ matrix.cc }}, ${{ matrix.stage }})
     runs-on: ubuntu-24.04
     strategy:
@@ -128,7 +125,7 @@ jobs:
           fi
   b_native_rebuild:
     needs: [scope]
-    if: needs.scope.outputs.mode == 'full'
+    if: ${{ !cancelled() && (needs.scope.result == 'skipped' || needs.scope.outputs.mode == 'full') }}
     name: B native rebuild (${{ matrix.cc }})
     runs-on: ubuntu-24.04
     strategy:
@@ -161,7 +158,7 @@ jobs:
         run: sh .github/scripts/require-success.sh 3 "$BOOTSTRAP_RESULT" "$NATIVE_RESULT" "$REBUILD_RESULT"
   assembly:
     needs: [scope]
-    if: needs.scope.outputs.mode == 'full'
+    if: ${{ !cancelled() && (needs.scope.result == 'skipped' || needs.scope.outputs.mode == 'full') }}
     name: assembly (${{ matrix.mode }})
     runs-on: ubuntu-24.04
     strategy:
@@ -189,7 +186,7 @@ jobs:
 
   host:
     name: host (${{ matrix.cc }})
-    needs: [scope, host_tests, b_bootstrap, assembly]
+    needs: [scope, host_tests, b_bootstrap_checks, b_native, b_native_rebuild, assembly]
     if: ${{ always() && needs.scope.outputs.mode != 'linker' }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
@@ -202,12 +199,14 @@ jobs:
       - name: Require every host lane to pass
         env:
           HOST_RESULT: ${{ needs.host_tests.result }}
-          BOOTSTRAP_RESULT: ${{ needs.b_bootstrap.result }}
+          BOOTSTRAP_RESULT: ${{ needs.b_bootstrap_checks.result }}
+          NATIVE_RESULT: ${{ needs.b_native.result }}
+          REBUILD_RESULT: ${{ needs.b_native_rebuild.result }}
           ASSEMBLY_RESULT: ${{ needs.assembly.result }}
-        run: sh .github/scripts/require-success.sh 3 "$HOST_RESULT" "$BOOTSTRAP_RESULT" "$ASSEMBLY_RESULT"
+        run: sh .github/scripts/require-success.sh 5 "$HOST_RESULT" "$BOOTSTRAP_RESULT" "$NATIVE_RESULT" "$REBUILD_RESULT" "$ASSEMBLY_RESULT"
   sanitizer_compiler:
     needs: [scope]
-    if: needs.scope.outputs.mode == 'full'
+    if: ${{ !cancelled() && (needs.scope.result == 'skipped' || needs.scope.outputs.mode == 'full') }}
     name: sanitizer compiler
     runs-on: ubuntu-24.04
     env:
@@ -221,7 +220,7 @@ jobs:
         run: BCC_TEST_JOBS=4 make test
   sanitizer_generated_shards:
     needs: [scope]
-    if: needs.scope.outputs.mode == 'full'
+    if: ${{ !cancelled() && (needs.scope.result == 'skipped' || needs.scope.outputs.mode == 'full') }}
     name: sanitizer generated programs (${{ matrix.suite }})
     runs-on: ubuntu-24.04
     strategy:
@@ -296,7 +295,7 @@ jobs:
 
   sanitizers:
     name: sanitizers
-    needs: [scope, sanitizer_compiler, sanitizer_generated]
+    needs: [scope, sanitizer_compiler, sanitizer_generated_shards]
     if: ${{ always() && needs.scope.outputs.mode != 'linker' }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
@@ -305,11 +304,11 @@ jobs:
       - name: Require both sanitizer lanes
         env:
           COMPILER_RESULT: ${{ needs.sanitizer_compiler.result }}
-          GENERATED_RESULT: ${{ needs.sanitizer_generated.result }}
+          GENERATED_RESULT: ${{ needs.sanitizer_generated_shards.result }}
         run: sh .github/scripts/require-success.sh 2 "$COMPILER_RESULT" "$GENERATED_RESULT"
   pdp11:
     needs: [scope]
-    if: needs.scope.outputs.mode == 'full'
+    if: ${{ !cancelled() && (needs.scope.result == 'skipped' || needs.scope.outputs.mode == 'full') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -358,7 +357,7 @@ jobs:
 
   b_vm_shards:
     needs: [scope]
-    if: needs.scope.outputs.mode == 'full'
+    if: ${{ !cancelled() && (needs.scope.result == 'skipped' || needs.scope.outputs.mode == 'full') }}
     name: b-vm (${{ matrix.suite }})
     runs-on: ubuntu-24.04
     strategy:
@@ -411,7 +410,7 @@ jobs:
 
   b-image:
     needs: [scope]
-    if: needs.scope.outputs.mode == 'full'
+    if: ${{ !cancelled() && (needs.scope.result == 'skipped' || needs.scope.outputs.mode == 'full') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -427,7 +426,7 @@ jobs:
 
   b-toolchain:
     needs: [scope]
-    if: needs.scope.outputs.mode == 'full'
+    if: ${{ !cancelled() && (needs.scope.result == 'skipped' || needs.scope.outputs.mode == 'full') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -453,7 +452,7 @@ jobs:
 
   b_toolchain_v1_shards:
     needs: [scope]
-    if: needs.scope.outputs.mode == 'full'
+    if: ${{ !cancelled() && (needs.scope.result == 'skipped' || needs.scope.outputs.mode == 'full') }}
     name: b-toolchain-v1 (${{ matrix.phase }})
     runs-on: ubuntu-24.04
     strategy:
@@ -502,7 +501,7 @@ jobs:
 
   unix_v1_seed:
     needs: [scope]
-    if: needs.scope.outputs.mode == 'full'
+    if: ${{ !cancelled() && (needs.scope.result == 'skipped' || needs.scope.outputs.mode == 'full') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -521,7 +520,7 @@ jobs:
 
   unix_v1_runtime:
     needs: [scope]
-    if: needs.scope.outputs.mode == 'full'
+    if: ${{ !cancelled() && (needs.scope.result == 'skipped' || needs.scope.outputs.mode == 'full') }}
     name: unix_v1_runtime (${{ matrix.suite }})
     runs-on: ubuntu-24.04
     strategy:
@@ -640,7 +639,7 @@ jobs:
 
   unix_v1_bootstrap:
     needs: [scope]
-    if: needs.scope.outputs.mode == 'full'
+    if: ${{ !cancelled() && (needs.scope.result == 'skipped' || needs.scope.outputs.mode == 'full') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -673,7 +672,7 @@ jobs:
 
   b_passes_v1_shards:
     needs: [scope]
-    if: needs.scope.outputs.mode == 'full'
+    if: ${{ !cancelled() && (needs.scope.result == 'skipped' || needs.scope.outputs.mode == 'full') }}
     name: b-passes-v1 (${{ matrix.suite }})
     runs-on: ubuntu-24.04
     strategy:
