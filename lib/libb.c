@@ -10,6 +10,9 @@
 #define B_CALL_DEFINE
 #include "libb.h"
 #include "bunix.h"
+#if WORD_BITS == 0 && B_BYTEPTR
+#include "bpaths.h"
+#endif
 #include "bargs.h"
 
 /* Global I/O State */
@@ -432,6 +435,10 @@ word b_system(word cmd) {
 }
 
 #if WORD_BITS == 0 && B_BYTEPTR
+word bcc_bootstrap_same_path(word left, word right) {
+    return bcc_same_path(B_CPTR(left), B_CPTR(right));
+}
+
 word bcc_bootstrap_open(word path, word writable) {
     if (!path) return -1;
     return open(B_CPTR(path), writable ? O_WRONLY | O_CREAT | O_TRUNC : O_RDONLY, 0666);

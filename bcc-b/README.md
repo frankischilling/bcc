@@ -40,8 +40,9 @@ whose path is printed on standard error. A normal build uses private temporary
 C files for all inputs and removes them after GCC returns. `--keep-c` prints
 their paths and leaves them in place. GCC records stable unit names in the
 executable even though the temporary names change on each run.
-Both compiler passes use the same source
-bytes, so one input can come from a stream such as `/dev/stdin`.
+The driver rejects a named output that refers to an input or overlaps
+another generated C path before writing any output. Both compiler passes use
+the same source bytes, so one input can come from a stream such as `/dev/stdin`.
 
 Strict mode rejects names longer than eight characters. Compatibility mode
 keeps long names. `--strict --pedantic` selects the

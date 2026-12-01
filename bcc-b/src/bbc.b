@@ -2259,6 +2259,20 @@ run_cc(cfiles, nc, out, extras, nextra) {
     return(status);
 }
 
+check_output(path, paths, count, conflict) {
+    auto i, same;
+    extrn bcc_bootstrap_same_path;
+    i = 0;
+    while (i < count) {
+        if (paths[i]) {
+            same = bcc_bootstrap_same_path(path, paths[i]);
+            if (same < 0) fatal("cannot compare output paths");
+            if (same) fatal(conflict);
+        }
+        i++;
+    }
+}
+
 usage() {
     extrn printf;
     printf("usage: bbc [-S] [--emit-c] [--keep-c] [-v] [--libdir path] input.b ... [-o out]*n");
@@ -2334,6 +2348,21 @@ main() {
         usage();
         return(2);
     }
+    if (!emit_stdout) {
+        if (emit_c) {
+            i = 0;
+            while (i < ninputs) {
+                cfiles[i] = 0;
+                if (ends_b(inputs[i])) {
+                    cname = oscat(inputs[i], ".c*0");
+                    check_output(cname, inputs, ninputs, "output would overwrite an input");
+                    check_output(cname, cfiles, i, "generated C paths share an output");
+                    cfiles[i] = cname;
+                }
+                i++;
+            }
+        } else check_output(out, inputs, ninputs, "output would overwrite an input");
+    }
     sources = malloc(2 * ninputs * &0[1]);
     scan_project(inputs,ninputs,sources);
     nc = 0;
@@ -2345,10 +2374,9 @@ main() {
             if (write_all(1, csrc, slen(csrc)) != 0)
                 fatal("cannot write standard output");
         } else {
-            if (emit_c & ends_b(inputs[i])) {
-                cname = oscat(inputs[i], ".c*0");
-                save_file(cname, csrc, slen(csrc));
-            } else cname = save_tempc(csrc, slen(csrc));
+            cname = emit_c ? cfiles[i] : 0;
+            if (cname) save_file(cname, csrc, slen(csrc));
+            else cname = save_tempc(csrc, slen(csrc));
             cfiles[nc++] = cname;
         }
         free(csrc); free(OUT);

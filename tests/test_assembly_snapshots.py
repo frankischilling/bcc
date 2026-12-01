@@ -17,6 +17,9 @@ def main():
         for source in (root / 'bcc-c').iterdir():
             if source.suffix in ('.c', '.h'):
                 shutil.copyfile(source, work / 'bcc-c' / source.name)
+        (work / 'lib').mkdir()
+        header = work / 'lib/bpaths.h'
+        shutil.copyfile(root / 'lib/bpaths.h', header)
         shutil.copytree(root / 'bccasm/generated', work / 'bccasm/generated',
                         ignore=shutil.ignore_patterns('*.o'))
         script = work / 'bccasm/regenerate.py'
@@ -48,6 +51,12 @@ def main():
             manifest.write_text(json.dumps(data))
             check(name, 2, diagnostic)
         manifest.write_bytes(original)
+        header_bytes = header.read_bytes()
+        header.write_bytes(header_bytes + b'\n/* changed source */\n')
+        check('stale-shared-header', 2, b'stale')
+        header.unlink()
+        check('missing-shared-header', 2, b'bpaths.h')
+        header.write_bytes(header_bytes)
         (work / 'bccasm/generated/lexer.s').unlink()
         check('missing-file', 2, b'lexer.s')
     print(f'Results: {passed} passed, {failed} failed')
