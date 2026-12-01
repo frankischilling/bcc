@@ -280,6 +280,24 @@ and pseudoterminals lack the physical DC-11 registers. The host mapping is
 tracked in [issue 30](https://github.com/frankischilling/bcc/issues/30).
 [Unix V1 stty(II)](../historical-docs/unix-v1-docs/unix-sys-calls-p2.md#sys-stty-ii).
 
+### Unix V1 assembler temporary-file limit
+
+The restored assembler's pass-one token stream can outgrow a Unix V1
+file even when its source fits. A 64,520-byte comment-heavy source
+assembled correctly. Expression-heavy sources as small as 21,776 bytes
+produced incomplete text with the usual I and II transcript. A separate
+kernel probe wrote 129 blocks of 512 bytes. The resulting file was
+65,024 bytes long and its first block held the data from the 129th
+write. The kernel increments and stores the file offset in one word.
+
+The C driver supplies two final marker words to the assembler and
+checks them before installing the stripped V1 image. The marker is
+removed from the executable. A symbol table at the expected file
+offset can leave a hole where text was never written. The marker
+checks that the end of text was emitted even when the file looks
+complete by length. The historical assembler and kernel limits still
+apply. [Assembler investigation](https://github.com/frankischilling/bcc/issues/55).
+
 ## Outstanding questions
 
 Compatibility case expressions are not part of the B72 grammar. The C-output
