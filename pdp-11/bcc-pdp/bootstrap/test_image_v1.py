@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Create a native executable with the B image writer inside Unix V1, then run it."""
+import argparse
 import fcntl
 import os
 from pathlib import Path
@@ -17,6 +18,7 @@ sys.path[:0] = [str(ROOT / 'tools'), str(NATIVE / 'tools')]
 from build_passes import snapshot, seed_image, source_text
 from build_vm import source_text as engine_source
 from v1_files import FileSystem
+from test_image import token_limit_words
 
 
 def child_inode(entries, name):
@@ -29,12 +31,22 @@ def child_inode(entries, name):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--token-limit', action='store_true',
+                        help='also assemble dense expressions beyond the historical token limit')
+    args = parser.parse_args()
     source = source_text('image')
     assembly = (ROOT / 'image/fixtures/hello.s').read_bytes()
     # Each term adds zero bytes if the image writer uses the guest's shift counts.
     assembly += b'.=.+[[3\\<177777]-1]+[[3\\>177777]-6]+[1\\<40]+[1\\>40]\n'
     expected = struct.pack('<14H', 0o405, 28, 0, 0, 0, 0,
                            0o12700, 1, 0o104404, 0o40030, 3, 0o104401, 0x4b4f, 10)
+    if args.token_limit:
+        dense, words = token_limit_words()
+        assembly += dense
+        expected += words
+        expected = expected[:2] + struct.pack('<H', len(expected)) + expected[4:]
+    run_timeout = 3600 if args.token_limit else 600
     with tempfile.TemporaryDirectory(prefix='bcc-B-image-v1-') as directory:
         work = Path(directory)
         snapshot(work)
@@ -54,9 +66,9 @@ def main():
                     else:
                         path.write_bytes(data)
                 subprocess.run(['bash', str(NATIVE / 'tools/v1-run.sh'), str(work / 'runner.b'),
-                                '--workdir', '/usr/tmp', '--timings', '--run-timeout=600',
+                                '--workdir', '/usr/tmp', '--timings', f'--run-timeout={run_timeout}',
                                 '--argument=code.vm', '--argument=out', '--argument=input.s'],
-                               env=dict(os.environ, _BCC_NATIVE_LOCKED='1'), check=True, timeout=900)
+                               env=dict(os.environ, _BCC_NATIVE_LOCKED='1'), check=True, timeout=run_timeout + 300)
                 fs = FileSystem((V1 / 'images/rk0.dsk').read_bytes())
                 actual = fs.read('tmp/out')
                 if actual != expected:
@@ -75,7 +87,8 @@ def main():
                 subprocess.run(['bash', str(NATIVE / 'tools/v1-run.sh'), str(work / 'execute.b'),
                                 '--workdir', '/usr/tmp', '--timings', '--run-timeout=60'],
                                env=dict(os.environ, _BCC_NATIVE_LOCKED='1'), check=True, timeout=300)
-                print('PASS: Unix-V1 B image writer, 28 exact bytes, native execute mode and execution', flush=True)
+                print(f'PASS: Unix-V1 B image writer, {len(expected)} exact bytes, execute mode and execution',
+                      flush=True)
             except BaseException as error:
                 failure = NATIVE / 'build/image-v1-failures' / str(time.time_ns())
                 failure.mkdir(parents=True)
