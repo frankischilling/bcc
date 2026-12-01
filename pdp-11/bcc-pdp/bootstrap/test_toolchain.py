@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent
 NATIVE = ROOT.parent
 sys.path[:0] = [str(ROOT / 'tools'), str(NATIVE / 'tools')]
 from build_toolchain import build, FILES
+from run_apout import emit_seed_image
 from apout_image import test_image
 
 SOURCE = "main(){extrn putchar;putchar('O');putchar('K');putchar('*n');return(0);}\n"
@@ -50,8 +51,7 @@ def main():
         assert not any((work / name).exists() for name in ('b00', 'b01', 'b1', 'as', 'bin/as'))
         (work / 'input.b').write_text(SOURCE)
         reference = root / 'reference'
-        subprocess.run([sys.executable, str(NATIVE / 'tools/run_apout.py'), '--raw-v1',
-                        '--emit-image', str(reference), str(work / 'input.b')], check=True, timeout=180)
+        emit_seed_image(NATIVE, work / 'input.b', reference, raw_v1=True)
         for name in ('bmain.s', 'brt.s', 'libb.s'):
             (work / name).unlink()
         driver = [apout, work / 'driver']

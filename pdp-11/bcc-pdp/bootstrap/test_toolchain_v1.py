@@ -15,6 +15,7 @@ NATIVE = ROOT.parent
 V1 = NATIVE.parent / 'unix-v1'
 sys.path[:0] = [str(ROOT / 'tools'), str(NATIVE / 'tools')]
 from build_toolchain import build, FILES
+from run_apout import emit_seed_image
 from seed_snapshot import copy_seed
 from v1_files import FileSystem
 
@@ -183,8 +184,7 @@ def main():
         (work / 'runner.out').write_bytes(b'OK\n')
         (work / 'input.b').write_text(SOURCE)
         reference = work / 'reference'
-        subprocess.run([sys.executable, str(NATIVE / 'tools/run_apout.py'), '--raw-v1',
-                        '--emit-image', str(reference), str(work / 'input.b')], check=True, timeout=180)
+        emit_seed_image(NATIVE, work / 'input.b', reference, raw_v1=True)
         expected = reference.read_bytes()
         references = {name: (seed / name).read_bytes() for name in ('bmain.s', 'brt.s', 'libb.s')}
         files = {name: (seed / name).read_bytes() for name in

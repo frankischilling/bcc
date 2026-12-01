@@ -25,6 +25,15 @@ def build_snapshot_lock(root):
         yield
 
 
+def emit_seed_image(root, source, output, *, raw_v1=False):
+    command = [sys.executable, str(root / 'tools/run_apout.py'), '--emit-image', str(output)]
+    if raw_v1:
+        command.append('--raw-v1')
+    command.append(str(source))
+    with build_snapshot_lock(root):
+        subprocess.run(command, env=dict(os.environ, _BCC_NATIVE_LOCKED='1'), check=True, timeout=180)
+
+
 def main():
     root = Path(__file__).resolve().parents[1]
     v1 = root.parent / 'unix-v1'

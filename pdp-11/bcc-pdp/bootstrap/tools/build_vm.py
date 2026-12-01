@@ -10,6 +10,9 @@ import tempfile
 
 BOOTSTRAP = Path(__file__).resolve().parents[1]
 NATIVE = BOOTSTRAP.parent
+sys.path.insert(0, str(NATIVE / 'tools'))
+from run_apout import build_snapshot_lock, emit_seed_image
+
 MODULES = ('fetch', 'arithmetic', 'heap', 'primitives', 'execute')
 
 
@@ -25,18 +28,13 @@ def build(output, *, host=None, main=None, raw_v1=False):
         source.write_text(source_text(main))
         if host:
             command = [str(host.resolve()), '--strict', '--pedantic', '--word=16', str(source), '-o', str(output)]
+            subprocess.run(command, check=True, timeout=180)
         else:
-            command = ['python3', str(NATIVE / 'tools/run_apout.py'), '--emit-image', str(output)]
-            if raw_v1:
-                command.append('--raw-v1')
-            command.append(str(source))
-        subprocess.run(command, check=True, timeout=180)
+            emit_seed_image(NATIVE, source, output, raw_v1=raw_v1)
 
 
 def resolver_image(work):
     """Resolve the B-written pass using the seed, then encode its VM image."""
-    sys.path.insert(0, str(NATIVE / 'tools'))
-    from run_apout import build_snapshot_lock
     from encode_vm import encode
     with build_snapshot_lock(NATIVE):
         for name in ('b00', 'b01'):

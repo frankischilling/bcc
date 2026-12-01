@@ -6,8 +6,12 @@ import signal
 import sys
 import subprocess
 import tempfile
+from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+from run_apout import emit_seed_image
+
 MARKER='else\nexport _BCC_NATIVE_LOCKED\n'
 BODY='''
 .PHONY: all
@@ -80,6 +84,27 @@ echo OK
         if not ok: print(result)
         passed += ok
         failed += not ok
+        # The parent must own the shared lock when the timed compiler starts.
+        seed = Path(directory) / 'seed'
+        (seed / 'tools').mkdir(parents=True)
+        (seed / 'tools/run_apout.py').write_text("""import fcntl, os, sys
+from pathlib import Path
+assert os.environ['_BCC_NATIVE_LOCKED'] == '1'
+with (Path(__file__).resolve().parents[1] / '.native-build.lock').open('a') as lock:
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        pass
+    else:
+        raise AssertionError('seed build has no shared lock')
+assert sys.argv[1:] == ['--emit-image', 'out', '--raw-v1', 'input.b']
+""")
+        # The project Makefile can set the marker for its own checkout. This
+        # fixture owns a different lock and must acquire it independently.
+        with patch.dict(os.environ, env, clear=True):
+            emit_seed_image(seed, 'input.b', 'out', raw_v1=True)
+        print('PASS: build-lock/timed-seed-image')
+        passed += 1
     print(f'Results: {passed} passed, {failed} failed')
     return bool(failed)
 
