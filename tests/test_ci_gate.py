@@ -47,7 +47,7 @@ class Gate(unittest.TestCase):
         workflow = (GATE.parents[1] / 'workflows/conformance.yml').read_text()
         gate = workflow.split('  b_bootstrap:\n', 1)[1].split('\n  assembly:', 1)[0]
         self.assertIn('needs: [scope, b_bootstrap_checks, b_native, b_native_rebuild]', gate)
-        self.assertIn("if: ${{ always() && needs.scope.outputs.mode != 'linker' }}", gate)
+        self.assertIn("if: ${{ !cancelled() && needs.scope.outputs.mode != 'linker' }}", gate)
         self.assertIn('BOOTSTRAP_RESULT: ${{ needs.b_bootstrap_checks.result }}', gate)
         self.assertIn('NATIVE_RESULT: ${{ needs.b_native.result }}', gate)
         self.assertIn('REBUILD_RESULT: ${{ needs.b_native_rebuild.result }}', gate)
@@ -74,7 +74,7 @@ class Gate(unittest.TestCase):
         workflow = (GATE.parents[1] / 'workflows/conformance.yml').read_text()
         gate = workflow.split('  unix-v1:\n', 1)[1].split('\n  b-passes-v1:', 1)[0]
         self.assertIn('needs: [scope, unix_v1_seed, unix_v1_runtime, unix_v1_bootstrap]', gate)
-        self.assertIn("if: ${{ always() && needs.scope.outputs.mode != 'linker' }}", gate)
+        self.assertIn("if: ${{ !cancelled() && needs.scope.outputs.mode != 'linker' }}", gate)
         for variable, lane in (('SEED', 'seed'), ('RUNTIME', 'runtime'), ('RESOLVER', 'bootstrap')):
             self.assertIn(variable + '_RESULT: ${{ needs.unix_v1_' + lane + '.result }}', gate)
         self.assertIn('require-success.sh 3 "$SEED_RESULT" "$RUNTIME_RESULT" "$RESOLVER_RESULT"', gate)

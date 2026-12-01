@@ -141,7 +141,7 @@ jobs:
   b_bootstrap:
     name: B bootstrap (${{ matrix.cc }})
     needs: [scope, b_bootstrap_checks, b_native, b_native_rebuild]
-    if: ${{ always() && needs.scope.outputs.mode != 'linker' }}
+    if: ${{ !cancelled() && needs.scope.outputs.mode != 'linker' }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     strategy:
@@ -187,7 +187,7 @@ jobs:
   host:
     name: host (${{ matrix.cc }})
     needs: [scope, host_tests, b_bootstrap_checks, b_native, b_native_rebuild, assembly]
-    if: ${{ always() && needs.scope.outputs.mode != 'linker' }}
+    if: ${{ !cancelled() && needs.scope.outputs.mode != 'linker' }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     strategy:
@@ -283,7 +283,7 @@ jobs:
   sanitizer_generated:
     name: sanitizer generated programs
     needs: [scope, sanitizer_generated_shards]
-    if: ${{ always() && needs.scope.outputs.mode != 'linker' }}
+    if: ${{ !cancelled() && needs.scope.outputs.mode != 'linker' }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
@@ -296,7 +296,7 @@ jobs:
   sanitizers:
     name: sanitizers
     needs: [scope, sanitizer_compiler, sanitizer_generated_shards]
-    if: ${{ always() && needs.scope.outputs.mode != 'linker' }}
+    if: ${{ !cancelled() && needs.scope.outputs.mode != 'linker' }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
@@ -398,7 +398,7 @@ jobs:
 
   b-vm:
     needs: [scope, b_vm_shards]
-    if: ${{ always() && needs.scope.outputs.mode != 'linker' }}
+    if: ${{ !cancelled() && needs.scope.outputs.mode != 'linker' }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
@@ -489,7 +489,7 @@ jobs:
 
   b-toolchain-v1:
     needs: [scope, b_toolchain_v1_shards]
-    if: ${{ always() && needs.scope.outputs.mode != 'linker' }}
+    if: ${{ !cancelled() && needs.scope.outputs.mode != 'linker' }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
@@ -658,7 +658,7 @@ jobs:
 
   unix-v1:
     needs: [scope, unix_v1_seed, unix_v1_runtime, unix_v1_bootstrap]
-    if: ${{ always() && needs.scope.outputs.mode != 'linker' }}
+    if: ${{ !cancelled() && needs.scope.outputs.mode != 'linker' }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
@@ -733,7 +733,7 @@ jobs:
 
   b-passes-v1:
     needs: [scope, b_passes_v1_shards]
-    if: ${{ always() && needs.scope.outputs.mode != 'linker' }}
+    if: ${{ !cancelled() && needs.scope.outputs.mode != 'linker' }}
     runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
