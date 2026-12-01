@@ -400,9 +400,21 @@ those same coordinates. It rejects sums that exceed the 16-bit format
 before returning sizes and offsets to the caller.
 
 The restored B compiler built the placement test inside Unix V1 and its
-output matched all 43 expected records. End-to-end linking still requires
-an output writer and a second pass that applies these offsets to sections
-and symbols.
+output matched all 43 expected records.
+
+### Stripped executables
+
+The writer emits the six-word `0405` header with zero symbol and
+relocation sizes. For `0407`, it emits the restored linker's eight-word
+header with the relocation-suppression word set to one. It checks the
+initialized byte count and the file size before writing. The caller
+supplies the relocated image and owns the output file.
+
+The restored B compiler built the writer inside Unix V1. It produced
+a 32-byte `0407` program that printed `OK` and matched the installed
+linker's `ld -s` output byte for byte. The next linker pass must apply
+the recorded offsets and resolve references before passing the bytes
+to this writer.
 
 ## Outstanding questions
 
