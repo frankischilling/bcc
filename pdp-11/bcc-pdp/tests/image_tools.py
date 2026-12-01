@@ -43,6 +43,24 @@ class ImageSafety(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'uses reserved block'):
             inspect(data)
 
+    def test_sparse_file_keeps_logical_block_positions(self):
+        for flags in (0o100000, 0o110000):
+            with self.subTest(flags=flags):
+                data = self.image()
+                offset = 2*BLOCK+42*32
+                struct.pack_into('<HHHHH', data, offset, flags, 1, BLOCK, 0, DATA_LIMIT)
+                self.assertEqual(inspect(data), DATA_LIMIT)
+                struct.pack_into('<H', data, offset + 6, DATA_LIMIT)
+                with self.assertRaisesRegex(ValueError, 'uses reserved block'):
+                    inspect(data)
+
+    def test_small_file_rejects_size_beyond_direct_pointers(self):
+        data = self.image()
+        offset = 2*BLOCK+42*32
+        struct.pack_into('<HHH', data, offset, 0o100000, 1, 8*BLOCK + 1)
+        with self.assertRaisesRegex(ValueError, 'exceeds direct block capacity'):
+            inspect(data)
+
     def test_truncated_rejected(self):
         with self.assertRaisesRegex(ValueError, 'truncated'):
             inspect(self.image()[:BLOCK])

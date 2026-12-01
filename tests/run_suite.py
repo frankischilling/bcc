@@ -34,11 +34,12 @@ def checked_run(command, label):
         if not summaries:
             print(f'FAIL: {label}: no test summary', flush=True)
             return False
-        passed, failed, _ = summaries[-1]
-        if int(passed) + int(failed) == 0:
+        if any(int(failed) for _, failed, _ in summaries):
+            return False
+        if int(summaries[-1][0]) == 0:
             print(f'FAIL: {label}: no tests executed', flush=True)
             return False
-        return result.returncode == 0 and int(failed) == 0
+        return result.returncode == 0
 
 
 def run_suites(suites, jobs):

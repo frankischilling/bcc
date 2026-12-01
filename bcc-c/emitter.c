@@ -1006,9 +1006,20 @@ void emit_expr(FILE *out, Expr *e, const char *filename) {
                 return;
             }
             if (op == TK_AMP) {
-                fputs("B_ADDR(", out);
-                emit_expr(out, e->as.unary.rhs, filename);
-                fputc(')', out);
+                Expr *operand = e->as.unary.rhs;
+                if (operand->kind == EX_UNARY && operand->as.unary.op == TK_STAR) {
+                    emit_expr(out, operand->as.unary.rhs, filename);
+                } else if (operand->kind == EX_INDEX) {
+                    fputs("B_INDEX_ADDR(", out);
+                    emit_expr(out, operand->as.index.base, filename);
+                    fputs(", ", out);
+                    emit_expr(out, operand->as.index.idx, filename);
+                    fputc(')', out);
+                } else {
+                    fputs("B_ADDR(", out);
+                    emit_expr(out, operand, filename);
+                    fputc(')', out);
+                }
                 return;
             }
 

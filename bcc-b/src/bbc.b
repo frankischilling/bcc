@@ -6,7 +6,7 @@
  */
 
 SRC; SRCLEN; POS; LINE; COL; STRICT; WANT_NCURSES;
-TOK; TNUM; TTEXT; TTEXTLEN; ISLV;
+TOK; TNUM; TTEXT; TTEXTLEN; ISLV; LVADDR;
 SWCUR; SWNEXT;
 PARDEPTH;
 HOIST; OUT; FUNS; NFUNS; MAIN_NARGS; HAS_MAIN; GLOBS; NGLOBS;
@@ -1010,6 +1010,7 @@ fmt_arg_is_s(fmt, want) {
 primary() {
     auto b, s, name, arg, narg, i;
     ISLV = 0;
+    LVADDR = 0;
     b = buf_new(128);
     if (TOK == 2) {
         buf_str(b, "((word)");
@@ -1181,12 +1182,13 @@ postfix() {
             idx = expr(1);
             expect(35);
             b = buf_new(256);
-            buf_str(b, "B_INDEX(");
+            buf_str(b, "B_INDEX_ADDR(");
             buf_str(b, lhs);
             buf_str(b, ", ");
             buf_str(b, idx);
             buf_ch(b, ')');
-            lhs = buf_take(b);
+            LVADDR = buf_take(b);
+            lhs = scat(scat("B_DEREF(", LVADDR), ")");
             ISLV=1;
         } else if ((TOK == 51) | (TOK == 52)) {
             if(!ISLV)fatal("postfix increment or decrement requires an lvalue");
@@ -1221,8 +1223,10 @@ unary_body() {
         if ((op == 45 | op == 51 | op == 52) & !ISLV)
             fatal("prefix operator requires an lvalue");
         ISLV = op == 42;
+        if (op == 45 & LVADDR != 0) return(LVADDR);
         b = buf_new(128);
         if (op == 42) {
+            LVADDR = e;
             buf_str(b, "B_DEREF(");
             buf_str(b, e);
             buf_ch(b, ')');

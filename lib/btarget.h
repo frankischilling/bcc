@@ -136,17 +136,17 @@ static inline void __b_target_leave(b_target_frame *frame) {
 #define B_PTR(p) B_PTR_N((p),sizeof(word))
 #define B_CPTR(p) __b_target_cptr(p)
 #define B_DEREF(p) (*(word*)B_CPTR(p))
-#define B_INDEX(a,i) B_DEREF(WADD((a),(uword)(i) * (B_BYTEPTR ? 2 : 1)))
+#define B_INDEX_ADDR(a,i) WADD((a),(uword)(i) * (B_BYTEPTR ? 2 : 1))
 #define B_FORGET(p) __b_target_forget(p)
 #else
 #if B_BYTEPTR
 #define B_PTR(p) ((word)(uword)(p))
 #define B_CPTR(p) ((void*)(uword)(p))
-#define B_INDEX(a,i) (*(word*)((uword)(a) + (uword)(i) * sizeof(word)))
+#define B_INDEX_ADDR(a,i) ((word)((uword)(a) + (uword)(i) * sizeof(word)))
 #else
 #define B_PTR(p) ((word)((uword)(p) / sizeof(word)))
 #define B_CPTR(p) ((void*)((uword)(p) * sizeof(word)))
-#define B_INDEX(a,i) B_DEREF((a) + (i))
+#define B_INDEX_ADDR(a,i) ((word)((uword)(a) + (uword)(i)))
 #endif
 #define B_PTR_N(p,n) B_PTR(p)
 #define B_DEREF(p) (*(word*)B_CPTR(p))
@@ -158,6 +158,7 @@ static inline void __b_target_leave(b_target_frame *frame) {
 #endif
 
 #define B_ADDR(x) B_PTR(&(x))
+#define B_INDEX(a,i) B_DEREF(B_INDEX_ADDR((a),(i)))
 #define B_STR(s) B_PTR(s)
 #define B_WORD_BYTES (WORD_BITS == 16 ? 2 : sizeof(word))
 

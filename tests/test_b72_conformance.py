@@ -46,6 +46,7 @@ CASES = {
     "getchar_eof": ("main(){extrn getchar; return(getchar()!=004);}", 0),
     "getchar_value_eof": ("main(){auto f; extrn getchar; f=getchar; return(f()!=004);}", 0),
     "multiply_assignment": ("main(){auto x; x=6; x=*7; return(x!=42);}", 0),
+    "address_identity": ("main(){auto p,q;p= -1;q= &*p++;if(q!=-1 | p!=0)return(1);p= -3;q= &p[1];return(q!=-2);}", 0),
     "spaced_dereference": ("main(){auto x,p,y; x=42; p= &x; y= *p; return(y!=42);}", 0),
     "brace_escapes": ("main(){return('*('!='{' | '*)'!='}');}", 0),
     "string_escapes": ('main(){auto p; p="*(*e"; if(char(p,0)!=\'{\' | char(p,1)!=004)return(1); p="*)"; return(char(p,0)!=\'}\');}', 0),
@@ -73,6 +74,7 @@ CASES = {
 }
 
 WORD_CASES = {
+    "address_identity_16": CASES["address_identity"][0],
     "pointer_add_zero": "main(){auto x,p; x=7; p= &x; p=p+0; return(*p!=7);}",
     "pointer_index": "main(){auto v 4,p; p=v; v[0]=3; v[1]=7; p=p+1; return(*p!=7 | &v[1]!=p);}",
     "pointer_roundtrip": "main(){auto x,p; x=9; p= &x; return(&*p!=p | *&x!=9);}",

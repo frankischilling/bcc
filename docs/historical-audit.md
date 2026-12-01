@@ -29,6 +29,22 @@ instruction tables and the KE11-A manual DEC-11-HKEA-D, §§1.1 and 2.1.
 The native arithmetic peripheral is memory-mapped; it must not be replaced
 with the later PDP-11 EIS instruction set.
 
+### Computed addresses and sparse files
+
+Thompson §§3 and 4.1.7 define the address of an indirection as its operand
+and a subscript as an indirection through the sum of two words. Forming
+either address requires no memory read. Both C-output frontends now keep
+the B address intact. The shared host header scales indices in byte-pointer
+mode. The address fixture uses a post-increment to check that the operand
+is evaluated once, and forms an address outside allocated storage.
+
+The November 1971 [filesystem(V)](../historical-docs/unix-v1-docs/unix-file-formats.md)
+assigns each pointer slot a logical position. A zero slot represents a
+hole. The RF image checker visits just the slots covered by the file size
+and diagnoses a small file that would need more than eight direct blocks.
+The check uses the inode count recorded by the pinned restoration's
+`tools/mkfs.c`, which writes inodes 1 through `icount - 1`.
+
 ## Reproducing the checks
 
 See [testing.md](testing.md) for the full build matrix. The new parser tests
