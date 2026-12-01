@@ -46,6 +46,17 @@ is printed in whole-suite groups as suites finish. A failed or crashed suite
 does not skip the others. The quick option still omits only the word-semantics
 shell suite.
 
+The parser robustness suite checks moderate and excessive nesting, long
+flat blocks and a fixed-seed set of malformed-source mutations. Run
+`python3 tests/test_parser_robustness.py --compiler ./bcc` against a host
+or assembly-source compiler. The B-written compiler runs its own parser
+depth and grammar cases at all three stages.
+
+Use `python3 bccasm/regenerate.py --check` to validate every assembly
+snapshot and its source hashes. With the exact compiler version named in
+the manifest, `python3 bccasm/regenerate.py --verify` additionally checks
+that regenerating the files produces identical bytes.
+
 ## CI scheduling
 
 The conformance workflow runs for pull requests, pushes to `main`, tags, and
@@ -119,6 +130,13 @@ apout. Each execution case gets a temporary tool root. Output bytes, optional
 exit expectations, and optional `.files.json` contents are checked; missing
 expected-output files fail the run. Oversized programs are rejected before
 execution.
+
+The V2 syscall observer copies Linux PIDs into a 16-bit register. A host
+PID whose low word is negative makes a successful fork look like a B error.
+On Linux with unprivileged PID namespaces, run the fast corpus with
+`unshare --user --map-current-user --pid --fork python3 pdp-11/bcc-pdp/tests/run_suite.py`.
+The namespace gives the emulator small process IDs. The restored-kernel
+`t34_fork.b` run below checks fork and wait against V1 itself.
 
 The pinned emulator's 0405 mode ignores exit results and does not correctly
 return fork/wait PIDs. The fast runner therefore uses an outer 0407 container

@@ -22,8 +22,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check CI result gates
         run: python3 tests/test_ci_gate.py
+      - name: Check the historical archive and wiki tools
+        run: |
+          python3 tests/test_wiki_sync.py
+          python3 tests/test_archive_fetch.py
       - name: Build the host compiler
-        run: make CC=${{ matrix.cc }}
+        run: make -j"$(nproc)" CC=${{ matrix.cc }}
       - name: Run host and emitted-assembly tests
         run: BCC_TEST_JOBS=4 make test
       - name: Check installed runtime lookup
@@ -40,9 +44,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build the seed compiler
-        run: make CC=${{ matrix.cc }}
+        run: make -j"$(nproc)" CC=${{ matrix.cc }}
       - name: Check the B-written bootstrap
-        run: make -C bcc-b test
+        run: make -j"$(nproc)" --output-sync=target -C bcc-b test
       - name: Reject delayed bootstrap output failures
         run: |
           for stage in 1 2 3; do
@@ -59,18 +63,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build the seed compiler
-        run: make CC=${{ matrix.cc }}
+        run: make -j"$(nproc)" CC=${{ matrix.cc }}
       - name: Build the selected B bootstrap stage
         if: matrix.stage != 'host'
         run: make -C bcc-b stage${{ matrix.stage }}
       - name: Check B-written host-native construction
         run: |
           if [ "${{ matrix.stage }}" = host ]; then
-            make -C native-b native-stage-test NATIVE_COMPILER=../bcc
+            make -j"$(nproc)" --output-sync=target -C native-b native-stage-test NATIVE_COMPILER=../bcc
             python3 native-b/test_elfimage.py --close-faults
             python3 native-b/test_x64.py --close-faults
           else
-            make -C native-b native-stage-test NATIVE_COMPILER=../bcc-b/build/stage${{ matrix.stage }}/bbc NATIVE_FLAGS=--bootstrap
+            make -j"$(nproc)" --output-sync=target -C native-b native-stage-test NATIVE_COMPILER=../bcc-b/build/stage${{ matrix.stage }}/bbc NATIVE_FLAGS=--bootstrap
           fi
   b_native_rebuild:
     name: B native rebuild (${{ matrix.cc }})
@@ -82,7 +86,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build the seed compiler
-        run: make CC=${{ matrix.cc }}
+        run: make -j"$(nproc)" CC=${{ matrix.cc }}
       - name: Rebuild the native tools without the seed toolchain
         run: make -C native-b rebuild-test
   b_bootstrap:
@@ -119,7 +123,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build the comparison compiler
-        run: make CC=gcc
+        run: make -j"$(nproc)" CC=gcc
       - name: Check assembly-source build and runtime
         run: |
           python3 tests/test_staged_runtime.py
@@ -168,46 +172,82 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build with address and undefined-behavior checks
-        run: make CFLAGS="-std=c99 -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer"
+        run: make -j"$(nproc)" CFLAGS="-std=c99 -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer"
       - name: Check the instrumented compiler
         run: BCC_TEST_JOBS=4 make test
-  sanitizer_generated:
-    name: sanitizer generated programs
+  sanitizer_generated_shards:
+    name: sanitizer generated programs (${{ matrix.suite }})
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [arithmetic, runtime, native-code, native-frontend, native-runtime]
     env:
       ASAN_OPTIONS: detect_leaks=0
       UBSAN_OPTIONS: halt_on_error=1
     steps:
       - uses: actions/checkout@v4
       - name: Build with address and undefined-behavior checks
-        run: make CFLAGS="-std=c99 -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer"
-      - name: Check generated arithmetic and inline runtime code
+        run: make -j"$(nproc)" CFLAGS="-std=c99 -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer"
+      - name: Prepare the instrumented compiler command
         run: |
           printf '#!/bin/sh\nexec "%s/bcc" -X -fsanitize=address,undefined "$@"\n' "$PWD" > "$RUNNER_TEMP/bcc-instrumented"
           chmod +x "$RUNNER_TEMP/bcc-instrumented"
-          python3 tests/test_word_arithmetic.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 tests/test_case_constants.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 tests/test_char_storage.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 tests/test_seek_runtime.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 tests/test_argv_runtime.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 tests/test_call_frames.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 tests/test_library_bindings.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 tests/test_identifier_bytes.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 tests/test_open_runtime.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 native-b/test_x64.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 native-b/test_labels.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 native-b/test_ops.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 native-b/test_frontend.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 native-b/test_arity.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 native-b/test_scalar.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 native-b/test_memory.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 native-b/test_control.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 native-b/test_calls.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 native-b/test_data.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 native-b/test_resolver.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 native-b/test_runtime.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 native-b/test_argv.py --compiler "$RUNNER_TEMP/bcc-instrumented"
-          python3 pdp-11/bcc-pdp/bootstrap/test_source_reader.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+      - name: Check instrumented programs
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          case "$SUITE" in
+            arithmetic)
+              python3 tests/test_word_arithmetic.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              python3 tests/test_case_constants.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              python3 tests/test_call_frames.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              python3 tests/test_seek_runtime.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              ;;
+            runtime)
+              python3 tests/test_char_storage.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              python3 tests/test_argv_runtime.py --compiler "$RUNNER_TEMP/bcc-instrumented" --check-leaks
+              python3 tests/test_library_bindings.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              python3 tests/test_identifier_bytes.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              python3 tests/test_open_runtime.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              python3 tests/test_command_arguments.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              ;;
+            native-code)
+              python3 native-b/test_x64.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              python3 native-b/test_labels.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              python3 native-b/test_ops.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              python3 native-b/test_control.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              python3 native-b/test_calls.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              python3 native-b/test_data.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              ;;
+            native-frontend)
+              python3 native-b/test_frontend.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              python3 native-b/test_arity.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              python3 native-b/test_scalar.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              python3 native-b/test_memory.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              ;;
+            native-runtime)
+              python3 native-b/test_resolver.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              python3 native-b/test_runtime.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              python3 native-b/test_argv.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              python3 pdp-11/bcc-pdp/bootstrap/test_source_reader.py --compiler "$RUNNER_TEMP/bcc-instrumented"
+              ;;
+            *) exit 2 ;;
+          esac
+
+  sanitizer_generated:
+    name: sanitizer generated programs
+    needs: [sanitizer_generated_shards]
+    if: ${{ always() }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require every shard to pass
+        env:
+          RESULT: ${{ needs.sanitizer_generated_shards.result }}
+        run: sh .github/scripts/require-success.sh 1 "$RESULT"
+
   sanitizers:
     name: sanitizers
     needs: [sanitizer_compiler, sanitizer_generated]
@@ -242,6 +282,8 @@ jobs:
           python3 pdp-11/bcc-pdp/tests/read_errors.py
           python3 pdp-11/bcc-pdp/tests/source_lines.py
           python3 pdp-11/bcc-pdp/tests/compiler_stack.py
+          python3 tests/test_expression_differential.py --backend pdp11
+          python3 pdp-11/bcc-pdp/tests/examples.py
           python3 pdp-11/bcc-pdp/tests/native_build.py
           python3 pdp-11/bcc-pdp/tests/argv_storage.py
           python3 tests/test_external_scope.py --native
@@ -266,8 +308,13 @@ jobs:
           python3 pdp-11/bcc-pdp/bootstrap/test_source_reader.py
           python3 pdp-11/bcc-pdp/tests/output_close.py --bcc ./bcc
 
-  b-vm:
+  b_vm_shards:
+    name: b-vm (${{ matrix.suite }})
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [execution, passes, codegen, rebuild]
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -278,14 +325,39 @@ jobs:
           make
           make -C pdp-11/bcc-pdp
       - name: Check experimental B execution and resolver
+        env:
+          SUITE: ${{ matrix.suite }}
         run: |
-          python3 pdp-11/bcc-pdp/bootstrap/test_vm.py
-          python3 pdp-11/bcc-pdp/bootstrap/test_vm_reentry.py
-          python3 pdp-11/bcc-pdp/bootstrap/test_vm_encoder.py
-          python3 pdp-11/bcc-pdp/bootstrap/test_vm_resolver.py
-          python3 pdp-11/bcc-pdp/bootstrap/test_passes.py --vm
-          python3 pdp-11/bcc-pdp/bootstrap/test_codegen.py --vm
-          python3 pdp-11/bcc-pdp/bootstrap/test_native_rebuild.py
+          case "$SUITE" in
+            execution)
+              python3 pdp-11/bcc-pdp/bootstrap/test_vm.py
+              python3 pdp-11/bcc-pdp/bootstrap/test_vm_reentry.py
+              python3 pdp-11/bcc-pdp/bootstrap/test_vm_encoder.py
+              python3 pdp-11/bcc-pdp/bootstrap/test_vm_resolver.py
+              ;;
+            passes)
+              python3 pdp-11/bcc-pdp/bootstrap/test_passes.py --vm
+              ;;
+            codegen)
+              python3 pdp-11/bcc-pdp/bootstrap/test_codegen.py --vm
+              ;;
+            rebuild)
+              python3 pdp-11/bcc-pdp/bootstrap/test_native_rebuild.py
+              ;;
+            *) exit 2 ;;
+          esac
+
+  b-vm:
+    needs: [b_vm_shards]
+    if: ${{ always() }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require every shard to pass
+        env:
+          RESULT: ${{ needs.b_vm_shards.result }}
+        run: sh .github/scripts/require-success.sh 1 "$RESULT"
 
   b-image:
     runs-on: ubuntu-24.04
@@ -325,8 +397,16 @@ jobs:
       - name: Check B-driven native construction and failure handling
         run: python3 pdp-11/bcc-pdp/bootstrap/test_toolchain.py
 
-  b-toolchain-v1:
+  b_toolchain_v1_shards:
+    name: b-toolchain-v1 (${{ matrix.phase }})
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # Keep the combined guest run on tags and manual workflow runs.
+        phase: ${{ (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')) && fromJSON('["full"]') || fromJSON('["runtime", "executable"]') }}
+    env:
+      BCC_V1_NO_HISTORY: "1"
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
@@ -337,18 +417,32 @@ jobs:
           python-version: '3.12'
       - name: Install console test dependency
         run: python3 -m pip install pexpect==4.9.0
-      - name: Check staging and build the seed
+      - name: Check staging and build the seed and SIMH
         run: |
           python3 pdp-11/bcc-pdp/bootstrap/test_kernel_staging.py
-          make -C pdp-11/bcc-pdp
-      - name: Regenerate runtimes and build with B inside Unix V1
-        run: python3 pdp-11/bcc-pdp/bootstrap/test_toolchain_v1.py
+          make -C pdp-11/bcc-pdp all v1-tools OPTIMIZE="-O3 -DNDEBUG=1 -march=native" LTO=1
+      - name: Check the B-written toolchain inside Unix V1
+        env:
+          PHASE: ${{ matrix.phase }}
+        run: python3 pdp-11/bcc-pdp/bootstrap/test_toolchain_v1.py --phase "$PHASE"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: b-toolchain-v1-failures
+          name: b-toolchain-v1-failures-${{ matrix.phase }}
           path: pdp-11/bcc-pdp/build/toolchain-v1-failures
           if-no-files-found: ignore
+
+  b-toolchain-v1:
+    needs: [b_toolchain_v1_shards]
+    if: ${{ always() }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require all Unix V1 toolchain checks
+        env:
+          RESULT: ${{ needs.b_toolchain_v1_shards.result }}
+        run: sh .github/scripts/require-success.sh 1 "$RESULT"
 
   unix_v1_seed:
     runs-on: ubuntu-24.04
@@ -362,11 +456,18 @@ jobs:
           python-version: '3.12'
       - name: Install console test dependency
         run: python3 -m pip install pexpect==4.9.0
+      - name: Check file position wrap in the Unix V1 kernel
+        run: make -C pdp-11/bcc-pdp v1-run B=tests/v1/seek_wrap.b
       - name: Rebuild the compiler inside Unix V1
         run: make -C pdp-11/bcc-pdp v1-selfhost B=tests/run/t26_postfix_index.b
 
   unix_v1_runtime:
+    name: unix_v1_runtime (${{ matrix.suite }})
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [fixtures-1, fixtures-2, fixtures-3, fixtures-4, fixtures-5, corpus]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -378,79 +479,103 @@ jobs:
       - name: Install console test dependency
         run: python3 -m pip install pexpect==4.9.0
       - name: Check real-kernel runtime behavior
+        env:
+          SUITE: ${{ matrix.suite }}
         run: |
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t27_ctime_check.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t32_time_registers.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t33_files.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t99_open_modes.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t34_fork.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t35_execv.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t111_exec_override.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t112_seek_offsets.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t113_lchar_result.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t114_dialect_names.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t115_literal_backslash.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t116_many_literals.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/v1/tty.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/v1/argv_many.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/v1/console_prompt.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/v1/console_no_newline.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t103_switch_nested.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t104_switch_far.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t105_switch_escape.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t106_switch_capacity.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t107_nested_parentheses.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t108_nested_parentheses32.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t109_switch_flow.b
-          pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/v1/stack_exhaustion.b --expect-compile-error --expect-diagnostic 'compiler stack exhausted'
-          pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/v1/stack_unary.b --expect-compile-error --expect-diagnostic 'compiler stack exhausted'
-          pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/v1/stack_blocks.b --expect-compile-error --expect-diagnostic 'compiler stack exhausted'
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t100_exit_no_argument.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t39_signed_math.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t40_print_min.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t41_eight_names.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t43_forward_labels.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t47_putchar_pair.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t52_argv_program.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t55_global_cells.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t56_statement_functions.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t57_character_vectors.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t61_keyword_names.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t62_function_values.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t63_function_cells.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t64_library_cells.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t65_call_stack.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t66_global_strings.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t67_global_string_limits.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t69_literal_storage.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t70_declaration_bodies.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t71_late_auto_vectors.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t72_auto_function_scope.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t82_many_vectors.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t83_word_pointer_steps.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t84_word_static_addresses.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t85_word_io_offsets.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t87_word_exec_offset.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t89_format_capture.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t90_label_cells.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t91_call_index_lvalue.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t92_source_library.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t93_source_printf.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t94_source_library_data.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t95_parameter_cells.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t96_word_arithmetic.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t97_call_arguments.b
-          make -C pdp-11/bcc-pdp v1-run B=tests/run/t98_library_callbacks.b
-          python3 tests/test_identifier_bytes.py --write-fixture "$RUNNER_TEMP/bcc-identifiers.b"
-          bash pdp-11/bcc-pdp/tools/v1-run.sh "$RUNNER_TEMP/bcc-identifiers.b"
-          bash pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/run/t86_word_argv_alignment.b --argument a --argument bb --argument ccc --argument dddd
-          bash pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/run/t19a_tilde.b --expect-compile-error
-          bash pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/run/t44_missing_label.b --expect-compile-error
-          bash pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/run/t49_empty_char.b --expect-compile-error
-          bash pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/run/t60_large_frame.b --expect-compile-error
-          bash pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/run/t68_global_literal_pool.b
-          bash pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/run/t78_duplicate_local.b --expect-compile-error
-          bash pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/run/t31_program_size.b --expect-compile-error
+          case "$SUITE" in
+            fixtures-1)
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t27_ctime_check.b
+              python3 pdp-11/bcc-pdp/tests/archived_ctime.py
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t32_time_registers.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t33_files.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t99_open_modes.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t34_fork.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t35_execv.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t111_exec_override.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t112_seek_offsets.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t113_lchar_result.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t114_dialect_names.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t115_literal_backslash.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t116_many_literals.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t121_address_identity.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t122_grouped_lvalues.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/v1/tty.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/v1/argv_many.b
+              python3 pdp-11/bcc-pdp/tests/shell_console.py
+              python3 pdp-11/bcc-pdp/tests/driver_output_v1.py
+              make -C pdp-11/bcc-pdp v1-run B=tests/v1/console_no_newline.b
+              ;;
+            fixtures-2)
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t103_switch_nested.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t104_switch_far.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t105_switch_escape.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t106_switch_capacity.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t107_nested_parentheses.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t108_nested_parentheses32.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t109_switch_flow.b
+              pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/v1/stack_exhaustion.b --expect-compile-error --expect-diagnostic 'compiler stack exhausted'
+              pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/v1/stack_unary.b --expect-compile-error --expect-diagnostic 'compiler stack exhausted'
+              pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/v1/stack_blocks.b --expect-compile-error --expect-diagnostic 'compiler stack exhausted'
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t100_exit_no_argument.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t39_signed_math.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t40_print_min.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t41_eight_names.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t43_forward_labels.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t47_putchar_pair.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t52_argv_program.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t55_global_cells.b
+              ;;
+            fixtures-3)
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t56_statement_functions.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t57_character_vectors.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t61_keyword_names.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t62_function_values.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t63_function_cells.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t64_library_cells.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t65_call_stack.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t66_global_strings.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t67_global_string_limits.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t69_literal_storage.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t70_declaration_bodies.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t71_late_auto_vectors.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t72_auto_function_scope.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t82_many_vectors.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t83_word_pointer_steps.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t84_word_static_addresses.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t85_word_io_offsets.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t87_word_exec_offset.b
+              ;;
+            fixtures-4)
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t89_format_capture.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t90_label_cells.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t91_call_index_lvalue.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t92_source_library.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t93_source_printf.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t94_source_library_data.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t95_parameter_cells.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t96_word_arithmetic.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t97_call_arguments.b
+              make -C pdp-11/bcc-pdp v1-run B=tests/run/t98_library_callbacks.b
+              python3 tests/test_identifier_bytes.py --write-fixture "$RUNNER_TEMP/bcc-identifiers.b"
+              bash pdp-11/bcc-pdp/tools/v1-run.sh "$RUNNER_TEMP/bcc-identifiers.b"
+              bash pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/run/t86_word_argv_alignment.b --argument a --argument bb --argument ccc --argument dddd
+              bash pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/run/t19a_tilde.b --expect-compile-error
+              bash pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/run/t44_missing_label.b --expect-compile-error
+              bash pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/run/t49_empty_char.b --expect-compile-error
+              bash pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/run/t60_large_frame.b --expect-compile-error
+              bash pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/run/t68_global_literal_pool.b
+              ;;
+            fixtures-5)
+              bash pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/run/t78_duplicate_local.b --expect-compile-error
+              bash pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/run/t31_program_size.b --expect-compile-error
+              bash pdp-11/bcc-pdp/tools/v1-run.sh pdp-11/bcc-pdp/tests/run/t120_missing_main.b --expect-compile-error --expect-diagnostic 'unresolved assembler relocation'
+              ;;
+            corpus)
+              python3 tests/test_expression_differential.py --backend unix-v1
+              python3 pdp-11/bcc-pdp/tests/examples_v1.py
+              ;;
+            *) exit 2 ;;
+          esac
 
 
   unix_v1_bootstrap:
@@ -484,8 +609,15 @@ jobs:
           RESOLVER_RESULT: ${{ needs.unix_v1_bootstrap.result }}
         run: sh .github/scripts/require-success.sh 3 "$SEED_RESULT" "$RUNTIME_RESULT" "$RESOLVER_RESULT"
 
-  b-passes-v1:
+  b_passes_v1_shards:
+    name: b-passes-v1 (${{ matrix.suite }})
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [grouping, calls, names, conditional, native]
+    env:
+      BCC_V1_NO_HISTORY: "1"
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -497,24 +629,53 @@ jobs:
       - name: Install console test dependency
         run: python3 -m pip install pexpect==4.9.0
       - name: Check clean kernel-test staging
+        if: matrix.suite == 'native'
         run: |
           python3 pdp-11/bcc-pdp/bootstrap/test_kernel_staging.py
           python3 pdp-11/bcc-pdp/tests/v1_prerequisites.py
       - name: Build the historical seed
         run: make -C pdp-11/bcc-pdp
-      - name: Run the B-written pipeline inside Unix V1
-        run: python3 pdp-11/bcc-pdp/bootstrap/test_passes_v1.py --failure-dir .cache/b-passes-v1
-      - name: Check B-written native assembly generation
-        run: python3 pdp-11/bcc-pdp/bootstrap/test_codegen_v1.py
-      - name: B-written native image construction and execution
-        run: python3 pdp-11/bcc-pdp/bootstrap/test_image_v1.py
-      - name: Check large instruction offsets inside Unix V1
-        run: python3 pdp-11/bcc-pdp/bootstrap/test_vm_v1_limits.py
+      - name: Check the B-written passes inside Unix V1
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          case "$SUITE" in
+            grouping)
+              python3 pdp-11/bcc-pdp/bootstrap/test_passes_v1.py --case grouping --failure-dir .cache/b-passes-v1
+              ;;
+            calls)
+              python3 pdp-11/bcc-pdp/bootstrap/test_passes_v1.py --case calls --failure-dir .cache/b-passes-v1
+              ;;
+            names)
+              python3 pdp-11/bcc-pdp/bootstrap/test_passes_v1.py --case names --failure-dir .cache/b-passes-v1
+              ;;
+            conditional)
+              python3 pdp-11/bcc-pdp/bootstrap/test_passes_v1.py --case conditional --failure-dir .cache/b-passes-v1
+              ;;
+            native)
+              python3 pdp-11/bcc-pdp/bootstrap/test_codegen_v1.py
+              python3 pdp-11/bcc-pdp/bootstrap/test_image_v1.py
+              python3 pdp-11/bcc-pdp/bootstrap/test_vm_v1_limits.py
+              ;;
+            *) exit 2 ;;
+          esac
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: b-passes-v1-failures
+          name: b-passes-v1-failures-${{ matrix.suite }}
           path: |
             .cache/b-passes-v1
             pdp-11/bcc-pdp/build/image-v1-failures
           if-no-files-found: ignore
+
+  b-passes-v1:
+    needs: [b_passes_v1_shards]
+    if: ${{ always() }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require every shard to pass
+        env:
+          RESULT: ${{ needs.b_passes_v1_shards.result }}
+        run: sh .github/scripts/require-success.sh 1 "$RESULT"

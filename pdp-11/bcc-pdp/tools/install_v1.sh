@@ -40,7 +40,7 @@ mkdir -p "$USR/lib"
 install -m 644 "$HERE/runtime/bmain.s" "$USR/lib/bmain.s"
 install -m 644 "$HERE/runtime/brt.s"   "$USR/lib/brt.s"
 install -m 644 "$HERE/runtime/libb.b"  "$USR/lib/libb.b"
-[ -f "$HERE/runtime/libb.s" ] && install -m 644 "$HERE/runtime/libb.s" "$USR/lib/libb.s" || true
+install -m 644 "$HERE/runtime/libb.s" "$USR/lib/libb.s"
 
 # Wipe old sources so renames (b0.c -> b00drv.c, btab.c split, etc.) don't
 # leave stale copies that would foul a self-host `cc *.c`.

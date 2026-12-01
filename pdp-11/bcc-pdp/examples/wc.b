@@ -24,4 +24,5 @@ done:
 	printn(lines, 10); putchar(' ');
 	printn(words, 10); putchar(' ');
 	printn(chars, 10); putchar('*n');
+	return(0);
 }

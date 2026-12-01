@@ -32,18 +32,23 @@ def inspect(data, require_reserved=True):
         if not flags & 0o100000 or size == 0:
             continue
         pointers = struct.unpack_from('<8H', data, offset + 6)
-        remaining = (size + BLOCK - 1) // BLOCK
-        for block in pointers:
-            if not remaining: break
-            if not block: continue
-            check_block(block, inode)
-            if flags & 0o10000:
-                for entry in struct.unpack_from('<256H', data, block * BLOCK):
-                    if not remaining: break
-                    if entry: check_block(entry, inode)
-                    remaining -= 1
-            else:
-                remaining -= 1
+        blocks = (size + BLOCK - 1) // BLOCK
+        if not flags & 0o10000:
+            if blocks > len(pointers):
+                raise ValueError(f'small V1 file in inode {inode} exceeds direct block capacity')
+            for block in pointers[:blocks]:
+                if block:
+                    check_block(block, inode)
+            continue
+        for start in range(0, blocks, 256):
+            indirect = pointers[start // 256]
+            if not indirect:
+                continue
+            check_block(indirect, inode)
+            entries = struct.unpack_from('<256H', data, indirect * BLOCK)
+            for block in entries[:blocks - start]:
+                if block:
+                    check_block(block, inode)
     free_reserved = [block for block in range(DATA_LIMIT, RF_BLOCKS)
                      if data[2 + block // 8] & (1 << (block % 8))]
     if require_reserved and free_reserved:

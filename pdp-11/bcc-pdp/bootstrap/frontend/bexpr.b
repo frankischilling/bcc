@@ -143,6 +143,13 @@ namelv() {
     return(1);
 }
 
+grpend(lv) {
+    extrn tok;
+    if (tok != ')') fatal("expected )");
+    gettok();
+    return(lv);
+}
+
 atomlv() {
     extrn tok, tval, tstr, tnam, tstrbuf, tstrlen;
     if (tok == 2) {
@@ -162,10 +169,7 @@ atomlv() {
     }
     if (tok == '(') {
         gettok();
-        exprv();
-        if (tok != ')') fatal("expected )");
-        gettok();
-        return(0);
+        return(grpend(exprlv()));
     }
     if (tok == '&') {
         gettok();
@@ -340,18 +344,17 @@ binary(minprc) {
     }
 }
 
-exprv() {
+exprlv() {
     extrn tok;
-    ;
     if (tok == '(') {
         gettok();
-        exprv();
-        if (tok != ')') fatal("expected )");
-        gettok();
-        exprtl(primtl(0));
-        return;
+        return(exprtl(primtl(grpend(exprlv()))));
     }
-    exprtl(unary());
+    return(exprtl(unary()));
+}
+
+exprv() {
+    if (exprlv()) cgdrfr();
 }
 
 exprtl(islv) {
@@ -376,9 +379,12 @@ exprtl(islv) {
                 cgcae(bop);
             }
         }
-        return;
+        return(0);
     }
-    if (islv) cgdrfr();
+    if (islv) {
+        if (!binfo()) if (tok != '?') return(1);
+        cgdrfr();
+    }
     binary(1);
     if (tok == '?') {
         gettok();
@@ -392,6 +398,7 @@ exprtl(islv) {
         exprv();
         cgtne(lend);
     }
+    return(0);
 }
 
 expr() {

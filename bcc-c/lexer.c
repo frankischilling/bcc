@@ -204,6 +204,9 @@ Token lx_next(Lexer *L) {
                 lx_get(L); /* x / X */
                 base = 16;
                 is_hex = 1;
+                if (!isxdigit(lx_peek(L)))
+                    error_at_location(L->filename, line, col, ERR_EXPR_SYNTAX,
+                                      "expected hexadecimal digit after prefix");
                 while (isxdigit(lx_peek(L))) lx_get(L);
             } else {
                 lx_get(L); /* leading '0' */
@@ -322,9 +325,8 @@ Token lx_next(Lexer *L) {
                 int look = lx_peek(L);
                 switch (look) {
                     case '\'':
-                        /* *' quotes a single quote; '*' remains a one-byte
-                         * constant when no second closing quote follows. */
-                        if (L->i + 1 < L->len && L->src[L->i + 1] == '\'')
+                        /* Compatibility mode also accepts a bare star. */
+                        if (g_strict || (L->i + 1 < L->len && L->src[L->i + 1] == '\''))
                             ch = parse_escape(L, line, col);
                         break;
                     case '0': case 'e': case '(': case ')':

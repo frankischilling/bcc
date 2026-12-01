@@ -10,6 +10,10 @@
 #define B_CALL_DEFINE
 #include "libb.h"
 #include "bunix.h"
+#if WORD_BITS == 0 && B_BYTEPTR
+#include "bpaths.h"
+#endif
+#include "bargs.h"
 
 /* Global I/O State */
 
@@ -22,8 +26,8 @@ static void __b_sync_rd(void) {
     if (b_rd_unit < 0) {
         if (b_rd_fd != 0 && b_rd_fd > 2) close(b_rd_fd);
         b_rd_fd = 0;
-    } else if (b_rd_fd != (int)b_rd_unit) {
-        b_rd_fd = (int)b_rd_unit;
+    } else {
+        b_rd_fd = __bcc_unix_fd_valid(b_rd_unit) ? (int)b_rd_unit : -1;
     }
 }
 
@@ -31,8 +35,8 @@ static void __b_sync_wr(void) {
     if (b_wr_unit < 0) {
         if (b_wr_fd != 1 && b_wr_fd > 2) close(b_wr_fd);
         b_wr_fd = 1;
-    } else if (b_wr_fd != (int)b_wr_unit) {
-        b_wr_fd = (int)b_wr_unit;
+    } else {
+        b_wr_fd = __bcc_unix_fd_valid(b_wr_unit) ? (int)b_wr_unit : -1;
     }
 }
 
@@ -136,6 +140,7 @@ word b_abort(void) {
 
 word b_free(word p) {
     void *host = B_CPTR(p);
+    __b_forget_argument(host);
     B_FORGET(host);
     free(host);
     return 0;
@@ -172,44 +177,9 @@ void b_store(word addr, word v) { B_DEREF(addr) = WVAL(v); }
  * B string access - byte packing within words.
  * In B_BYTEPTR=0 mode, bytes are packed into words with byte 0 at the LSB.
  */
-word b_char(word s, word i) {
-#if B_BYTEPTR && WORD_BITS != 16
-    const unsigned char *p = (const unsigned char*)B_CPTR(s);
-    return (word)p[(size_t)i];
-#else
-    const uword W = (uword)B_WORD_BYTES;
-    uword wi = (uword)i / W;
-    uword bi = (uword)i % W;
-    uword w  = (uword)B_INDEX(s, wi);
-    return (word)((w >> (bi * 8)) & 0xFF);
-#endif
-}
+word b_char(word s, word i) { return __b_get_byte(s, i); }
 
-word b_lchar(word s, word i, word c) {
-#if B_BYTEPTR && WORD_BITS != 16
-    unsigned char *p = (unsigned char*)B_CPTR(s);
-    p[(size_t)i] = (unsigned char)(c & 0xFF);
-    return c;
-#else
-    const uword W = (uword)B_WORD_BYTES;
-    uword wi = (uword)i / W;
-    uword bi = (uword)i % W;
-
-    word addr = B_ADDR(B_INDEX(s, wi));
-    uword w   = (uword)b_load(addr);
-
-    uword mask = (uword)0xFF << (bi * 8);
-    w = (w & ~mask) | (((uword)c & 0xFF) << (bi * 8));
-
-#if WORD_BITS == 32
-    /* Arithmetic wraps at 32 bits; byte writes must retain the whole host cell. */
-    B_DEREF(addr) = (word)w;
-#else
-    b_store(addr, (word)w);
-#endif
-    return c;
-#endif
-}
+word b_lchar(word s, word i, word c) { return __b_set_byte(s, i, c); }
 
 /* Convert a B string (004-terminated) into a temporary NUL-terminated C string */
 const char *__b_cstr(word s) {
@@ -286,21 +256,6 @@ void __b_bstr_to_cstr(word s, char *buf, size_t max) {
     buf[i] = 0;
 }
 
-word __b_pack_cstr(const char *s) {
-    size_t n = strlen(s);
-    size_t W = B_WORD_BYTES;
-    size_t total = n + 1;  /* +1 for 004 terminator */
-    size_t words = (total + W - 1) / W;
-
-    word bp = b_alloc((word)words);
-
-    for (size_t i = 0; i < n; i++) {
-        b_lchar(bp, (word)i, (word)(unsigned char)s[i]);
-    }
-    b_lchar(bp, (word)n, (word)004);
-    return bp;
-}
-
 /* Printf Family */
 
 #include "bformat.h"
@@ -311,47 +266,6 @@ word b_putnum(word n) {
 }
 
 /* Command Line Arguments */
-
-static int __b_argc;
-static char **__b_argv;
-static word *__b_argvb;
-word b_argv_vector;
-
-void __b_setargs(int argc, char **argv) {
-    __b_argc = argc;
-    __b_argv = argv;
-
-    __b_argvb = (word*)malloc(sizeof(word) * ((size_t)argc + 1));
-    if (!__b_argvb) {
-        fprintf(stderr, "argv: out of memory\n");
-        exit(1);
-    }
-
-    /* Keep argv(i) EOT strings separate from the native NUL-string vector. */
-    word *vector = (word*)malloc(sizeof(word) * ((size_t)argc + 1));
-    if (!vector) { fprintf(stderr, "argv: out of memory\n"); exit(1); }
-    vector[0] = WVAL(argc);
-    for (int i = 0; i < argc; i++) {
-        __b_argvb[i] = __b_pack_cstr(argv[i]);
-        vector[i + 1] = __b_pack_cstr(argv[i]);
-        b_lchar(vector[i + 1], (word)strlen(argv[i]), 0);
-    }
-    b_argv_vector = B_PTR_N(vector, sizeof(word) * ((size_t)argc + 1));
-}
-
-word __b_argvalues(void) {
-    return __b_argc ? B_PTR_N(__b_argvb, sizeof(word) * (size_t)__b_argc) : 0;
-}
-
-word b_argc(void) {
-    return (word)__b_argc;
-}
-
-word b_argv(word i) {
-    int idx = (int)i;
-    if (idx < 0 || idx >= __b_argc) return 0;
-    return __b_argvb[idx];
-}
 
 word b_reread(void) {
     if (__b_argc <= 1) return 0;
@@ -394,58 +308,30 @@ word b_open(word name, word mode) {
 }
 
 word b_openr(word fd, word name) {
-    char buf[512];
-    __b_bstr_to_cstr(name, buf, sizeof(buf));
-    int target = (int)fd;
-    if (target < 0 || buf[0] == '\0') {
-        b_rd_fd = 0; b_rd_unit = -1; return 0;
-    }
-    int newfd = open(buf, O_RDONLY);
-    if (b_rd_fd != 0 && b_rd_fd != target) close(b_rd_fd);
-    if (newfd < 0) { b_rd_fd = -1; b_rd_unit = (word)target; return -1; }
-    if (newfd != target) {
-        if (dup2(newfd, target) < 0) { close(newfd); return -1; }
-        close(newfd);
-        newfd = target;
-    }
-    b_rd_fd = newfd;
-    b_rd_unit = (word)target;
-    return (word)newfd;
+    return __bcc_unix_redirect(fd, fd < 0 ? "" : __b_cstr(name), O_RDONLY,
+                               0, &b_rd_fd, &b_rd_unit);
 }
 
 word b_openw(word fd, word name) {
-    char buf[512];
-    __b_bstr_to_cstr(name, buf, sizeof(buf));
-    int target = (int)fd;
-    if (target < 0 || buf[0] == '\0') {
-        b_wr_fd = 1; b_wr_unit = -1; return 1;
-    }
-    int newfd = open(buf, O_WRONLY | O_CREAT | O_TRUNC, 0666);
-    if (newfd < 0) return -1;
-    if (b_wr_fd != 1 && b_wr_fd != target && b_wr_fd != newfd) close(b_wr_fd);
-    if (newfd != target) {
-        if (dup2(newfd, target) < 0) { close(newfd); return -1; }
-        close(newfd);
-        newfd = target;
-    }
-    b_wr_fd = newfd;
-    b_wr_unit = (word)target;
-    return (word)newfd;
+    return __bcc_unix_redirect(fd, fd < 0 ? "" : __b_cstr(name),
+                               O_WRONLY | O_CREAT | O_TRUNC, 1, &b_wr_fd, &b_wr_unit);
 }
 
 word b_close(word fd) {
+    if (!__bcc_unix_fd_valid(fd)) return -1;
     int cfd = (int)fd;
     word r = (word)close(cfd);
     if (r == 0) {
-        if (cfd == b_rd_fd || cfd == (int)b_rd_unit) { b_rd_fd = 0; b_rd_unit = -1; }
-        if (cfd == b_wr_fd || cfd == (int)b_wr_unit) { b_wr_fd = 1; b_wr_unit = -1; }
+        if (cfd == b_rd_fd || cfd == b_rd_unit) { b_rd_fd = 0; b_rd_unit = -1; }
+        if (cfd == b_wr_fd || cfd == b_wr_unit) { b_wr_fd = 1; b_wr_unit = -1; }
     }
     return r;
 }
 
 word b_read(word fd, word buf, word n) {
+    if (!__bcc_unix_fd_valid(fd)) return -1;
+    if (!__bcc_unix_io_buffer_valid(buf, n)) return -1;
 #if WORD_BITS == 16
-    if (n < 0) return -1;
     unsigned char *bytes = malloc(n ? (size_t)n : 1);
     if (!bytes) return -1;
     ssize_t count = read((int)fd, bytes, (size_t)n);
@@ -459,8 +345,9 @@ word b_read(word fd, word buf, word n) {
 }
 
 word b_write(word fd, word buf, word n) {
+    if (!__bcc_unix_fd_valid(fd)) return -1;
+    if (!__bcc_unix_io_buffer_valid(buf, n)) return -1;
 #if WORD_BITS == 16
-    if (n < 0) return -1;
     unsigned char *bytes = malloc(n ? (size_t)n : 1);
     if (!bytes) return -1;
     for (word i = 0; i < n; i++) bytes[i] = (unsigned char)b_char(buf, i);
@@ -498,15 +385,15 @@ word b_wait(void) {
 
 /* B72 section 8 passes exactly count argument strings, including arg0. */
 word b_execv(word path, word argv, word count) {
-    if (count < 0 || count > 255 || (count && !argv)) return -1;
+    if (count < 0 || count > 255 || !__bcc_unix_words_valid(argv, (size_t)count)) return -1;
     char *name = __b_dup_bstr(path);
     if (!name) return -1;
     char *arguments[256];
-    word *values = count ? (word*)B_CPTR(argv) : NULL;
     size_t n = (size_t)count, i = 0;
     for (; i < n; i++) {
-        if (!values[i]) break;
-        arguments[i] = __b_dup_bstr(values[i]);
+        word value = B_INDEX(argv, i);
+        if (!value) break;
+        arguments[i] = __b_dup_bstr(value);
         if (!arguments[i]) break;
     }
     if (i == n) {
@@ -544,48 +431,39 @@ word b_execl(word path, ...) {
 }
 
 word b_system(word cmd) {
-    /* Split arguments without invoking a shell or expanding their contents. */
-    char *line = __b_dup_bstr(cmd);
-    if (!line) return -1;
-    char *argv[128];
-    size_t argc = 0;
-    char *p = line, *q = line;
-    while (*p) {
-        while (*p && isspace((unsigned char)*p)) p++;
-        if (!*p) break;
-        if (argc + 1 >= sizeof(argv)/sizeof(argv[0])) { free(line); return -1; }
-        argv[argc++] = q;
-        int quote = 0;
-        while (*p && (quote || !isspace((unsigned char)*p))) {
-            unsigned char c = (unsigned char)*p++;
-            if (c == '\\' && quote != '\'') {
-                if (!*p) { free(line); return -1; }
-                *q++ = *p++;
-            } else if (c == '\'' || c == '"') {
-                if (!quote) quote = c;
-                else if (quote == c) quote = 0;
-                else *q++ = (char)c;
-            } else *q++ = (char)c;
-        }
-        if (quote) { free(line); return -1; }
-        if (*p) p++;
-        *q++ = 0;
-    }
-    if (argc == 0) { free(line); return -1; }
-    argv[argc] = NULL;
-    pid_t pid = fork();
-    if (pid == 0) {
-        execvp(argv[0], argv);
-        _exit(127);
-    }
-    if (pid < 0) { free(line); return -1; }
-    int st = 0;
-    pid_t w;
-    do { w = waitpid(pid, &st, 0); } while (w < 0 && errno == EINTR);
-    free(line);
-    if (w < 0) return -1;
-    return (word)st;
+    return __bcc_unix_system(__b_dup_bstr(cmd));
 }
+
+#if WORD_BITS == 0 && B_BYTEPTR
+word bcc_bootstrap_same_path(word left, word right) {
+    return bcc_same_path(B_CPTR(left), B_CPTR(right));
+}
+
+word bcc_bootstrap_open(word path, word writable) {
+    if (!path) return -1;
+    return open(B_CPTR(path), writable ? O_WRONLY | O_CREAT | O_TRUNC : O_RDONLY, 0666);
+}
+
+word bcc_bootstrap_run(word arguments, word count) {
+    if (count <= 0 || (uword)count >= SIZE_MAX / sizeof(char *) ||
+        !__bcc_unix_words_valid(arguments, (size_t)count)) return -1;
+    size_t length = (size_t)count;
+    char **argv = malloc((length + 1) * sizeof(*argv));
+    if (!argv) return -1;
+    for (size_t i = 0; i < length; ++i) {
+        word argument = B_INDEX(arguments, i);
+        if (!argument) {
+            free(argv);
+            return -1;
+        }
+        argv[i] = B_CPTR(argument);
+    }
+    argv[length] = NULL;
+    word result = __bcc_unix_run(argv);
+    free(argv);
+    return result;
+}
+#endif
 
 /* Time/Delay */
 
@@ -596,23 +474,23 @@ word b_usleep(word usec) {
 
 /* Unix V1 counts 60 Hz ticks since 1971, high word first (time(II)). */
 word b_time(word tvp) {
+    if (tvp && !__bcc_unix_words_valid(tvp, 2)) return -1;
     struct timespec now;
     if (clock_gettime(CLOCK_REALTIME, &now) != 0) return -1;
     if (tvp) {
         uint64_t elapsed = (uint64_t)now.tv_sec - UINT64_C(31536000);
         uint32_t ticks = (uint32_t)(elapsed * 60 + (uint64_t)now.tv_nsec * 60 / 1000000000);
-        word *tv = (word*)B_CPTR(tvp);
-        tv[0] = WVAL(ticks >> 16);
-        tv[1] = WVAL(ticks & 65535);
+        B_INDEX(tvp, 0) = WVAL(ticks >> 16);
+        B_INDEX(tvp, 1) = WVAL(ticks & 65535);
     }
     return 0;
 }
 
 /* B72 section 8 specifies a caller-owned, 16-byte date buffer. */
 word b_ctime(word tvp, word date) {
-    if (!tvp || !date) return -1;
-    word *tv = (word*)B_CPTR(tvp);
-    uint32_t ticks = ((uint32_t)(uint16_t)tv[0] << 16) | (uint16_t)tv[1];
+    if (!__bcc_unix_words_valid(tvp, 2) ||
+        !__bcc_unix_words_valid(date, (16 + B_WORD_BYTES - 1) / B_WORD_BYTES)) return -1;
+    uint32_t ticks = ((uint32_t)(uint16_t)B_INDEX(tvp, 0) << 16) | (uint16_t)B_INDEX(tvp, 1);
     unsigned days = ticks / 5184000U;
     unsigned seconds = ticks / 60U % 86400U;
     unsigned year = 1971, month = 0;
@@ -672,19 +550,20 @@ word b_unlink(word path) {
 }
 
 word b_stat(word path, word bufp) {
-    if (!bufp) { errno = EFAULT; return -1; }
+    if (!__bcc_unix_words_valid(bufp, 17)) return -1;
     const char *p = __b_cstr(path);
     struct stat st;
     if (stat(p, &st) != 0) return -1;
-    __bcc_unix_stat((word*)B_CPTR(bufp), &st);
+    __bcc_unix_stat(bufp, &st);
     return 0;
 }
 
 word b_fstat(word fd, word bufp) {
-    if (!bufp) { errno = EFAULT; return -1; }
+    if (!__bcc_unix_fd_valid(fd)) return -1;
+    if (!__bcc_unix_words_valid(bufp, 17)) return -1;
     struct stat st;
     if (fstat((int)fd, &st) != 0) return -1;
-    __bcc_unix_stat((word*)B_CPTR(bufp), &st);
+    __bcc_unix_stat(bufp, &st);
     return 0;
 }
 
@@ -698,26 +577,26 @@ word b_mkdir(word path, word mode) { return b_makdir(path, mode); }
 /* Terminal I/O */
 
 word b_gtty(word fd, word ttstat) {
-    if (!ttstat) { errno = EFAULT; return -1; }
+    if (!__bcc_unix_fd_valid(fd)) return -1;
+    if (!__bcc_unix_words_valid(ttstat, 3)) return -1;
     struct termios t;
     if (tcgetattr((int)fd, &t) < 0) return -1;
 
-    word *vec = (word*)B_CPTR(ttstat);
-    vec[0] = (word)t.c_iflag;
-    vec[1] = (word)t.c_oflag;
-    vec[2] = (word)t.c_lflag;
+    B_INDEX(ttstat, 0) = (word)t.c_iflag;
+    B_INDEX(ttstat, 1) = (word)t.c_oflag;
+    B_INDEX(ttstat, 2) = (word)t.c_lflag;
     return 0;
 }
 
 word b_stty(word fd, word ttstat) {
-    if (!ttstat) { errno = EFAULT; return -1; }
+    if (!__bcc_unix_fd_valid(fd)) return -1;
+    if (!__bcc_unix_words_valid(ttstat, 3)) return -1;
     struct termios t;
     if (tcgetattr((int)fd, &t) < 0) return -1;
 
-    word *vec = (word*)B_CPTR(ttstat);
-    t.c_iflag = (tcflag_t)vec[0];
-    t.c_oflag = (tcflag_t)vec[1];
-    t.c_lflag = (tcflag_t)vec[2];
+    t.c_iflag = (tcflag_t)B_INDEX(ttstat, 0);
+    t.c_oflag = (tcflag_t)B_INDEX(ttstat, 1);
+    t.c_lflag = (tcflag_t)B_INDEX(ttstat, 2);
     return (word)tcsetattr((int)fd, TCSANOW, &t);
 }
 

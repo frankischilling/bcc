@@ -57,6 +57,8 @@ def cases():
     maximum = (1 << 63) - 1
     result = [
         ('auto x;x=7;return(x);', 7),
+        ('auto x,p;x=7;p= &(x);((*p))=+2;return((x)++ + 10);', 19),
+        ('auto a 2,i;i=0;(a[i++])=7;++(a[0]);return(i*10+a[0]);', 18),
         ('auto a 3;a[0]=1;a[1]=2;a[2]=3;return(a[0]+a[1]*10+a[2]*100);', 321),
         ('auto x,y;x=7;y=x++;return(x*10+y);', 87),
         ('auto x;x=7;return(++x);', 8), ('auto x;x=7;return(x--);', 7),
@@ -65,6 +67,8 @@ def cases():
         ('auto a 3,p;a[1]=5;p= &a[1];*p=7;return(a[1]);', 7),
         ('auto a 3,p;a[0]=23;p=a+2;return(p[-2]);', 23),
         ('auto a 3;return(&a[2]-&a[0]);', 2),
+        ('auto p,q;p= -1;q= &*p++;return(q==-1 & p==0);', 1),
+        ('auto p;p=9223372036854775807;return(&p[1]);', minimum),
         ('auto x;x=9223372036854775808;x=/-1;return(x);', minimum),
         ('auto x;x=9223372036854775808;x=%-1;return(x);', 0),
         (f'auto x,y;x={maximum};y=x++;return(y=={maximum} & x=={minimum});', 1),

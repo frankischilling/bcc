@@ -3,11 +3,11 @@
 from pathlib import Path
 import os
 import subprocess
-import sys
 import tempfile
 from types import SimpleNamespace
 
 from test_toolchain_v1 import FILES, REBUILD_HELPERS, rebuild_case, verify_outputs
+from run_apout import emit_seed_image
 
 ROOT = Path(__file__).resolve().parent
 PROJECT = ROOT.parents[2]
@@ -71,9 +71,7 @@ def main():
         for word in ('16', '32', 'host', 'native'):
             binary = work / ('compare-' + word)
             if word == 'native':
-                subprocess.run([sys.executable, str(ROOT.parent / 'tools/run_apout.py'),
-                                '--emit-image', str(binary), str(work / 'compare.b')],
-                               check=True, timeout=180)
+                emit_seed_image(ROOT.parent, work / 'compare.b', binary)
                 command = [str(ROOT.parent.parent / 'unix-v1/tools/apout/apout'), str(binary)]
             else:
                 subprocess.run([str(PROJECT / 'bcc'), '--strict', '--pedantic', '--word=' + word,

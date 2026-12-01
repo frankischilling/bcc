@@ -71,6 +71,7 @@ def main():
         check('global-minimum', 'data -9223372036854775808;main(){return(0);}', b'gvc -9223372036854775808')
         check('global-maximum', 'data 9223372036854775807;main(){return(0);}', b'gvc 9223372036854775807')
         check('octal-eight-nine', 'main(){return(099);}', b'n 81')
+        check('packed-apostrophe', "main(){return('*'x');}", b'n 10104')
         check('two-character', "main(){return('AB');}", b'n 16706')
         check('too-many-characters', "main(){return('ABC');}", error=b'character constant too long')
         check('eight-character-name', 'abcdefgh 1;main(){extrn abcdefgh;return(abcdefgh);}')
@@ -79,6 +80,9 @@ def main():
         check('string-limit', 'main(){return("' + 'a'*255 + '");}')
         check('string-overflow', 'main(){return("' + 'a'*256 + '");}', error=b'string literal too long')
         check('missing-input-terminator', 'main(){return(1)', error=b'expected')
+        check('grouped-arithmetic-address', 'main(){return(&(1+2));}', error=b'& requires lvalue')
+        check('grouped-assignment-increment', 'main(){auto x;(x=1)++;return(0);}', error=b'++ requires lvalue')
+        check('grouped-conditional-address', 'main(){auto x,y;return(&(1?x:y));}', error=b'& requires lvalue')
         check('self-parse', source.read_text())
         for name in ('x64.b', 'labels.b', 'ops.b', 'elfimage.b', 'arity.b', 'scalar.b', 'memory.b', 'control.b', 'switch.b', 'calls.b', 'data/layout.b', 'data/labels.b', 'data/output.b'):
             check('backend/' + name, (ROOT / name).read_text())

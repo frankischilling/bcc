@@ -17,6 +17,7 @@
 
 verbose 0;
 aslog 0;
+outold 0;
 b0arg[8];
 b1arg[8];
 asarg[8];
@@ -108,8 +109,8 @@ main(argc, argv) int argv[]; {
         sa(asarg, 3, "/usr/tmp/b.s");
         asarg[4] = 0;
     }
-	aslog = 1;
-    unlink("a.out");
+    saveout();
+    aslog = 1;
 	unlink("/usr/tmp/b.aslog");
 	run("/bin/as", asarg);
 	checkas();
@@ -120,8 +121,7 @@ main(argc, argv) int argv[]; {
 	fixout("a.out");
 	note("header converted");
 
-	/* V1 as leaves a.out without the exec bit set. */
-	if (chmod("a.out", 036) < 0) exit(1);   /* exec+ownr+ownw+wrldr */
+    release();
 
 	unlink("/usr/tmp/b.r1");
 	unlink("/usr/tmp/b.r2");
@@ -131,11 +131,35 @@ main(argc, argv) int argv[]; {
 	exit(0);
 }
 
+/* Keep the old inode while as writes its fixed output name. */
+saveout() {
+    extern outold;
+    int outold, info[17], isdir;
+    if (stat(".b.aout", info) == 0 | stat(".b.prev", info) == 0)
+        failmsg("b: output scratch path exists\n");
+    if (stat("a.out", info) != 0) return;
+    isdir = info[1] & 040000;
+    if (isdir) failmsg("b: a.out is a directory\n");
+    if (link("a.out", ".b.prev") != 0) failmsg("b: cannot save previous output\n");
+    if (unlink("a.out") != 0) {
+        unlink(".b.prev");
+        failmsg("b: cannot move previous output aside\n");
+    }
+    outold = 1;
+}
+
+release() {
+    extern outold;
+    int outold;
+    if (outold) if (unlink(".b.prev") != 0)
+        failmsg("b: previous output kept in .b.prev\n");
+}
+
 /* Emit a stripped V1 executable. V2 symbol/relocation records are not V1
  * records; they must not be copied or reported as zero-fill data. */
 fixout(name) char name[]; {
-	int fdin, fdout, hdr[8], nhdr[6], n, left;
-	char buf[512];
+	int fdin, fdout, hdr[8], nhdr[6], n, left, i, bits;
+	int buf[256];
 	fdin = open(name, 0);
 	if (fdin < 0) badout("b: no assembler output\n");
 	n = read(fdin, hdr, 16);
@@ -147,6 +171,7 @@ fixout(name) char name[]; {
     if (n != 0) badout("b: odd text size\n");
     if (hdr[2] != 0) badout("b: unsupported data segment\n");
     if (hdr[3] != 0) badout("b: unsupported bss segment\n");
+    if (hdr[7] != 0) badout("b: missing assembler relocation\n");
 	nhdr[0] = 0405;
 	nhdr[1] = 12 + hdr[1];
 	nhdr[2] = 0;
@@ -165,16 +190,40 @@ fixout(name) char name[]; {
         if (write(fdout, buf, n) != n) badout("b: output write failed\n");
         left = left - n;
     }
+	/* The V2 assembler can return I/II for unresolved global symbols.
+	 * Check every relocation word before discarding the metadata. */
+	left = hdr[1];
+	while (left > 0) {
+		n = left;
+		if (n > 512) n = 512;
+		if (read(fdin, buf, n) != n) badout("b: truncated assembler relocation\n");
+		i = 0;
+		while (i < n / 2) {
+			bits = buf[i] & 010;
+			if (bits) badout("b: unresolved assembler relocation\n");
+			i = i + 1;
+		}
+		left = left - n;
+	}
 	close(fdin);
 	if (close(fdout)) badout("b: output close failed\n");
-	if (unlink(name) < 0) badout("b: cannot replace output\n");
-	if (link(".b.aout", name) < 0) badout("b: cannot install output\n");
-	unlink(".b.aout");
+    /* The early C wrappers return 1 on syscall failure. */
+    if (chmod(".b.aout", 036) != 0) badout("b: cannot make output executable\n");
+    if (unlink(name) != 0) badout("b: cannot replace output\n");
+    if (link(".b.aout", name) != 0) badout("b: cannot install output\n");
+    if (unlink(".b.aout") != 0) badout("b: cannot remove conversion file\n");
 }
 
 badout(s) char s[]; {
+    extern outold;
+    int outold;
     unlink("a.out");
     unlink(".b.aout");
+    if (outold) {
+        if (link(".b.prev", "a.out") != 0)
+            puterr("b: previous output kept in .b.prev\n", 35);
+        else unlink(".b.prev");
+    }
     failmsg(s);
 }
 
@@ -184,6 +233,7 @@ run(prog, args) char prog[]; int args[]; {
     note(prog);
     p = fork();
     if (p < 0) {
+        if (aslog) badout("b: fork failed\n");
         puterr("b: fork failed\n", 15);
         exit(1);
     }
@@ -197,16 +247,18 @@ run(prog, args) char prog[]; int args[]; {
         exit(1);
     }
     /* The C wrapper accepts wait(&status); V1 kernels may return no status. */
+    status = 0;
     child = wait(&status);
     while (child != p) {
         if (child < 0) {
+            if (aslog) badout("b: wait failed\n");
             puterr("b: wait failed\n", 15);
             exit(1);
         }
         child = wait(&status);
     }
     if (status != 0) {
-        if (aslog) unlink("a.out");
+        if (aslog) badout("b: assembler failed\n");
         exit(1);
     }
 }

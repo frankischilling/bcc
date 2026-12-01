@@ -6,12 +6,14 @@
  */
 
 SRC; SRCLEN; POS; LINE; COL; STRICT; WANT_NCURSES;
-TOK; TNUM; TTEXT; TTEXTLEN;
+TOK; TNUM; TTEXT; TTEXTLEN; ISLV; LVADDR;
 SWCUR; SWNEXT;
+PARDEPTH;
 HOIST; OUT; FUNS; NFUNS; MAIN_NARGS; HAS_MAIN; GLOBS; NGLOBS;
 ALLFUNS; NALLFUNS; ALLGLOBS; NALLGLOBS;
 EXTERNS[2048]; NEXTERNS; CURFUNC;
 VERBOSE; LIBDIR; LOCALS; NLOCALS; LABELS; NLABELS; LABELPASS; PARAMCOUNT;
+TEMPC[256]; NTEMPC;
 
 CWORDS[] "auto","break","case","char","const","continue","default",
     "do","double","else","enum","extern","float","for","goto","if",
@@ -41,6 +43,11 @@ private_name(name) {
     return(1);
 }
 
+remove_tempc() {
+    extrn unlink;
+    while (NTEMPC) unlink(TEMPC[--NTEMPC]);
+}
+
 fatal(msg) {
     auto number;
     extrn exit;
@@ -51,6 +58,7 @@ fatal(msg) {
     number = itoa(LINE);
     write_all(2, number, slen(number));
     write_all(2, "*n", 1);
+    remove_tempc();
     exit(1);
 }
 
@@ -213,20 +221,21 @@ write_all(fd, data, n) {
 
 read_file(path) {
     auto fd, cap, data, n, total;
-    extrn malloc, openr, read, close;
+    extrn malloc, bcc_bootstrap_open, read, close;
     cap = 1048576;
     data = malloc(cap + 1);
-    fd = openr(10, path);
+    fd = bcc_bootstrap_open(path, 0);
     if (fd < 0) fatal("cannot open input");
     total = 0;
-    n = read(10, data + total, cap - total);
+    n = read(fd, data + total, cap - total);
     while (n > 0) {
         total = total + n;
         if (total >= cap) fatal("input too large");
-        n = read(10, data + total, cap - total);
+        n = read(fd, data + total, cap - total);
     }
-    close(10);
+    fd = close(fd);
     if (n < 0) fatal("cannot read input");
+    if (fd < 0) fatal("cannot close input");
     lchar(data, total, 0);
     SRC = data;
     SRCLEN = total;
@@ -235,13 +244,32 @@ read_file(path) {
     COL = 1;
 }
 
+save_c(fd, data, n) {
+    auto written, closed;
+    extrn close;
+    written = write_all(fd, data, n);
+    closed = close(fd);
+    if (written != 0) fatal("write failed");
+    if (closed < 0) fatal("cannot close output");
+}
+
 save_file(path, data, n) {
     auto fd;
-    extrn openw, close;
-    fd = openw(11, path);
+    extrn bcc_bootstrap_open;
+    fd = bcc_bootstrap_open(path, 1);
     if (fd < 0) fatal("cannot open output");
-    if (write_all(11, data, n) != 0) fatal("write failed");
-    if (close(11) < 0) fatal("cannot close output");
+    save_c(fd, data, n);
+}
+
+save_tempc(data, n) {
+    auto path, fd;
+    extrn mkstemps;
+    path = scat("/tmp/bbc_XXXXXX.c", "");
+    fd = mkstemps(path, 2);
+    if (fd < 0) fatal("cannot create temporary C file");
+    TEMPC[NTEMPC++] = path;
+    save_c(fd, data, n);
+    return(path);
 }
 
 peekc() {
@@ -358,6 +386,17 @@ read_escape() {
     return(c);
 }
 
+read_backslash() {
+    auto c;
+    c=getc1();
+    if(c=='0')return(0);
+    if(c=='n')return(10);
+    if(c=='t')return(9);
+    if(c=='r')return(13);
+    if(c==92 | c==39 | c=='"')return(c);
+    fatal("unknown backslash escape");
+}
+
 is_star_escape(c) {
     if ((c == '(') | (c == ')') | (c == 39)) return(1);
     if (c == 'n') return(1);
@@ -376,8 +415,8 @@ scan_string() {
         c = getc1();
         if (c == 0) fatal("unterminated string");
         if (c == '"') break;
-        if ((c == 92) & !STRICT) c = read_escape();
-        if ((c == 42) & is_star_escape(peekc())) c = read_escape();
+        if ((c == 92) & !STRICT) c = read_backslash();
+        else if ((c == 42) & is_star_escape(peekc())) c = read_escape();
         buf_ch(b, c);
     }
     TTEXTLEN = b[1];
@@ -393,9 +432,10 @@ scan_char() {
         c = getc1();
         if (c == 0) fatal("unterminated char constant");
         if (c == 39) break;
-        if ((c == 92) & !STRICT) c = read_escape();
-        if ((c == 42) & is_star_escape(peekc())) {
-            if ((peekc() != 39) | (char(SRC, POS + 1) == 39)) c = read_escape();
+        if ((c == 92) & !STRICT) c = read_backslash();
+        else if ((c == 42) & is_star_escape(peekc())) {
+            if (STRICT) c = read_escape();
+            else if ((peekc() != 39) | (char(SRC, POS + 1) == 39)) c = read_escape();
         }
         v = (v << 8) | c;
         n = n + 1;
@@ -473,6 +513,7 @@ next() {
                 getc1();
                 base = 16;
                 v = 0;
+                if (!is_xdigit(peekc())) fatal("expected hexadecimal digit");
             } else {
                 base = 8;
             }
@@ -629,8 +670,16 @@ expect(t) {
     next();
 }
 
+/* Bound recursive parsing and the depth of expressions emitted as C. */
+parse_guard(depth) {
+    if (depth > 512) fatal("syntax nesting limit exceeded");
+}
+
 prec(op) {
-    if (op == 36) return(1);
+    if (op == 36) {
+        if (STRICT) return(0);
+        return(1);
+    }
     if ((op >= 70) & (op <= 85)) return(2);
     if (op == 50) return(3);
     if (op == 46) return(4);
@@ -649,6 +698,7 @@ right_assoc(op) {
 }
 
 c_op(op) {
+    if (op == 36) return(",");
     if (op == 40) return("+");
     if (op == 41) return("-");
     if (op == 42) return("**");
@@ -922,6 +972,7 @@ wrap_arg_cptr(name, idx) {
     if (streq(name, "memset") & (idx == 0)) return(1);
     if (streq(name, "memcpy") & ((idx == 0) | (idx == 1))) return(1);
     if (streq(name, "memmove") & ((idx == 0) | (idx == 1))) return(1);
+    if (streq(name, "mkstemps") & (idx == 0)) return(1);
     if (streq(name, "realloc") & (idx == 0)) return(1);
     if (streq(name, "tcgetattr") & (idx == 1)) return(1);
     if (streq(name, "tcsetattr") & (idx == 2)) return(1);
@@ -987,6 +1038,8 @@ fmt_arg_is_s(fmt, want) {
 
 primary() {
     auto b, s, name, arg, narg, i;
+    ISLV = 0;
+    LVADDR = 0;
     b = buf_new(128);
     if (TOK == 2) {
         buf_str(b, "((word)");
@@ -1019,6 +1072,7 @@ primary() {
     if (TOK == 1) {
         name = TTEXT;
         next();
+        ISLV = 1;
         if (STRICT & !LABELPASS & (CURFUNC != 0)) {
             if ((TOK == 30) & !has_local(name) & !label_id(name)) add_extern(name);
             if (!has_local(name) & !label_id(name) & !has_extern(name))
@@ -1082,9 +1136,11 @@ library_call(name, arguments, count) {
 }
 
 postfix() {
-    auto lhs, b, first, name, cname, idx, arg, narg, fmt, wcstr, target, raw, library;
+    auto lhs, b, first, name, cname, idx, arg, narg, fmt, wcstr, target, raw, library, chain;
     lhs = primary();
+    chain = 0;
     while (1) {
+        if ((TOK == 30) | (TOK == 34) | (TOK == 51) | (TOK == 52)) parse_guard(++chain);
         if (TOK == 30) {
             name = lhs;
             cname = call_name(name);
@@ -1096,9 +1152,11 @@ postfix() {
                     buf_str(b,expr(2));narg++;
                     if(TOK!=36)break;
                     next();
+                    if(TOK==31)fatal("expected argument after comma");
                 }
                 expect(31);
                 lhs=source_call(target,buf_take(b),narg);
+                ISLV=0;
                 continue;
             }
             library=0;
@@ -1136,6 +1194,7 @@ postfix() {
                 narg = narg + 1;
                 if (TOK == 36) {
                     next();
+                    if (TOK == 31) fatal("expected argument after comma");
                 } else {
                     break;
                 }
@@ -1146,18 +1205,22 @@ postfix() {
             if (wrap_malloc(name)) buf_ch(b, ')');
             lhs = buf_take(b);
             if(library)lhs=library_call(name,buf_take(raw),narg);
+            ISLV=0;
         } else if (TOK == 34) {
             next();
             idx = expr(1);
             expect(35);
             b = buf_new(256);
-            buf_str(b, "B_INDEX(");
+            buf_str(b, "B_INDEX_ADDR(");
             buf_str(b, lhs);
             buf_str(b, ", ");
             buf_str(b, idx);
             buf_ch(b, ')');
-            lhs = buf_take(b);
+            LVADDR = buf_take(b);
+            lhs = scat(scat("B_DEREF(", LVADDR), ")");
+            ISLV=1;
         } else if ((TOK == 51) | (TOK == 52)) {
+            if(!ISLV)fatal("postfix increment or decrement requires an lvalue");
             b = buf_new(128);
             if (TOK == 51) buf_str(b, "b_postinc(&(");
             else buf_str(b, "b_postdec(&(");
@@ -1165,6 +1228,7 @@ postfix() {
             buf_str(b, "))");
             next();
             lhs = buf_take(b);
+            ISLV=0;
         } else {
             return(lhs);
         }
@@ -1172,13 +1236,26 @@ postfix() {
 }
 
 unary() {
+    auto value;
+    parse_guard(++PARDEPTH);
+    value = unary_body();
+    PARDEPTH--;
+    return(value);
+}
+
+unary_body() {
     auto op, e, b;
     if ((TOK == 41) | (TOK == 47) | (TOK == 42) | (TOK == 45) | (TOK == 51) | (TOK == 52)) {
         op = TOK;
         next();
         e = unary();
+        if ((op == 45 | op == 51 | op == 52) & !ISLV)
+            fatal("prefix operator requires an lvalue");
+        ISLV = op == 42;
+        if (op == 45 & LVADDR != 0) return(LVADDR);
         b = buf_new(128);
         if (op == 42) {
+            LVADDR = e;
             buf_str(b, "B_DEREF(");
             buf_str(b, e);
             buf_ch(b, ')');
@@ -1210,10 +1287,20 @@ unary() {
 }
 
 expr(minp) {
-    auto lhs, op, p, rhs, b, rel;
+    auto value;
+    parse_guard(++PARDEPTH);
+    value = expr_body(minp);
+    PARDEPTH--;
+    return(value);
+}
+
+expr_body(minp) {
+    auto lhs, op, p, rhs, b, rel, chain;
     lhs = unary();
+    chain = 0;
     while (1) {
         if ((TOK == 39) & (minp <= 3)) {
+            parse_guard(++chain);
             next();
             rhs = expr(1);
             expect(38);
@@ -1223,14 +1310,18 @@ expr(minp) {
             buf_str(b, " ? ");
             buf_str(b, rhs);
             buf_str(b, " : ");
-            buf_str(b, expr(1));
+            buf_str(b, expr(2));
             buf_ch(b, ')');
             lhs = buf_take(b);
+            ISLV=0;
             continue;
         }
         op = TOK;
         p = prec(op);
         if (p < minp) return(lhs);
+        if ((op >= 70 & op <= 85) & !ISLV)
+            fatal("assignment requires an lvalue");
+        parse_guard(++chain);
         next();
         if (right_assoc(op)) rhs = expr(p);
         else rhs = expr(p + 1);
@@ -1278,6 +1369,7 @@ expr(minp) {
             buf_ch(b, ')');
         }
         lhs = buf_take(b);
+        ISLV=0;
     }
 }
 
@@ -1303,6 +1395,7 @@ auto_decl() {
             if (STRICT) fatal("bracketed auto vector is not strict B");
             next(); size = expr(1); expect(35);
         } else if ((TOK == 2) | (TOK == 4)) {
+            if(STRICT & (TNUM<0))fatal("negative vector size");
             size = itoa(TNUM); next();
         }
         saved = OUT;
@@ -1365,6 +1458,59 @@ caseval() {
     return(buf_take(b));
 }
 
+/* Fold compatibility case expressions with B word operations, before C emission. */
+case_calc(op,a,b) {
+    if(op==40)return(a+b);
+    if(op==41)return(a-b);
+    if(op==42)return(a*b);
+    if(op==43){if(!b)fatal("division by zero in case constant");return(a/b);}
+    if(op==44){if(!b)fatal("mod by zero in case constant");return(a%b);}
+    if(op==45)return(a&b);
+    if(op==46)return(a|b);
+    if(op==48)return(a<<b);
+    if(op==49)return(a>>b);
+    if(op==50)return((a!=0)|(b!=0));
+    if(op==58)return(a<b);
+    if(op==59)return(a==b);
+    if(op==60)return(a<=b);
+    if(op==61)return(a!=b);
+    if(op==62)return(a>b);
+    if(op==63)return(a>=b);
+    fatal("non-constant case expression");
+}
+
+case_const(minp,active) {
+    auto a,b,op,p,chain,yes,no;
+    /* Parse unevaluated operands normally; GNU C previously accepted them
+       even when they contain calls, variables or a division by zero. */
+    if(!active){expr(minp);return(0);}
+    parse_guard(++PARDEPTH);
+    if(TOK==41 | TOK==47){
+        op=TOK;next();a=case_const(11,1);
+        if(op==41)a= -a;else a= !a;
+    }else if(TOK==30){
+        next();a=case_const(1,1);expect(31);
+    }else{
+        if(TOK!=2 & TOK!=4)fatal("expected integer case constant");
+        a=TNUM;next();
+    }
+    chain=0;
+    while(1){
+        if((TOK==39) & (minp<=3)){
+            parse_guard(++chain);next();
+            yes=case_const(1,a!=0);expect(38);
+            no=case_const(2,a==0);
+            if(a)a=yes;else a=no;
+            continue;
+        }
+        op=TOK;p=prec(op);
+        if(p<minp){PARDEPTH--;return(a);}
+        if(p<=2)fatal("non-constant case expression");
+        parse_guard(++chain);next();
+        b=case_const(p+1,op!=50 | !a);a=case_calc(op,a,b);
+    }
+}
+
 /* Strict B cases may repeat; their comparison order is unspecified by B72. */
 swlabel(prefix,id) {emit(prefix);emit(itoa(id));emitln(":;");}
 swjump(prefix,id) {emit("goto ");emit(prefix);emit(itoa(id));emitln(";");}
@@ -1406,6 +1552,13 @@ swstmt(value) {
 }
 
 stmt() {
+    parse_guard(++PARDEPTH);
+    stmt_body();
+    PARDEPTH--;
+    return(0);
+}
+
+stmt_body() {
     auto e, name, psave, lsave, csave, i, scope;
     if (TOK == 32) {
         block();
@@ -1494,13 +1647,7 @@ stmt() {
     }
     if (TOK == 17) {
         next();
-        if (TOK == 30) {
-            next();
-            e = expr(1);
-            expect(31);
-        } else {
-            e = expr(1);
-        }
+        e = expr(1);
         if (STRICT) {swstmt(e);return(0);}
         emit("switch ((word)(");
         emit(e);
@@ -1510,7 +1657,7 @@ stmt() {
     }
     if (TOK == 18) {
         next();
-        if (STRICT) e=caseval(); else e=expr(1);
+        if (STRICT) e=caseval(); else e=itoa(case_const(1,1));
         expect(38);
         if (STRICT) {swcase(e);return(0);}
         emit("case (word)(");
@@ -1602,7 +1749,10 @@ scan_functions() {
     OUT = buf_new(1024);
     next();
     while (TOK != 0) {
-        if (TOK == 11) { extrn_stmt(); }
+        if (TOK == 11) {
+            if (STRICT) fatal("top-level extrn is not strict B");
+            extrn_stmt();
+        }
         else if (TOK == 10) {
             fatal("top-level auto not supported");
         } else {
@@ -1660,8 +1810,18 @@ emit_prototypes() {
 
 /* A bare external initializer names a cell's address, not its value. */
 global_ival() {
-    auto name;
-    if (TOK != 1) return(expr(2));
+    auto name, b;
+    if (TOK != 1) {
+        if (!STRICT) return(expr(2));
+        if (TOK == 2 | TOK == 3 | TOK == 4) return(primary());
+        if (TOK == 41) {
+            next();
+            if (TOK != 2 & TOK != 4) fatal("expected constant initializer");
+            b=buf_new(128);buf_str(b,"WNEG(");buf_str(b,primary());buf_ch(b,')');
+            return(buf_take(b));
+        }
+        fatal("expected constant or name initializer");
+    }
     name = TTEXT;
     next();
     if (streq(name, "argv") & !has_global(name) & !has_function(name))
@@ -1710,9 +1870,9 @@ emit_global_storage(name, size, values, count, vector) {
 }
 
 /* Collect the project's definitions before lowering its individual files. */
-scan_project(inputs, count) {
+scan_project(inputs, count, sources) {
     auto i, j, k;
-    extrn malloc;
+    extrn malloc, free;
     ALLFUNS = malloc(2048 * &0[1]);
     ALLGLOBS = malloc(2048 * &0[1]);
     NALLFUNS = 0;
@@ -1720,6 +1880,7 @@ scan_project(inputs, count) {
     i = 0;
     while (i < count) {
         read_file(inputs[i]);
+        sources[2*i] = SRC; sources[2*i+1] = SRCLEN;
         FUNS = malloc(2048 * &0[1]); GLOBS = malloc(2048 * &0[1]);
         LOCALS = malloc(2048 * &0[1]); LABELS = malloc(2048 * &0[1]);
         scan_functions();
@@ -1746,6 +1907,7 @@ scan_project(inputs, count) {
             ALLGLOBS[NALLGLOBS] = GLOBS[j];
             NALLGLOBS = NALLGLOBS + 1; j = j + 1;
         }
+        free(FUNS); free(GLOBS); free(LOCALS); free(LABELS);
         i = i + 1;
     }
     i = 0;
@@ -1824,13 +1986,22 @@ global_or_func() {
         braced = 1; next();
         if (TOK != 35) {
             if (TOK == 1) fatal("vector size must be constant");
-            size = expr(1);
+            if (STRICT) {
+                if (TOK == 41) fatal("negative vector size");
+                if (TOK != 2 & TOK != 4) fatal("vector size must be constant");
+                if (TNUM < 0) fatal("negative vector size");
+                size = itoa(TNUM); next();
+                if (TOK != 35) fatal("vector size must be constant");
+            } else size = expr(1);
         }
         expect(35);
     }
     init = buf_new(128); n = 0;
     first = TOK == 32;
-    if (first) next();
+    if (first) {
+        if (STRICT) fatal("braced initializer is not strict B");
+        next();
+    }
     while (TOK != 37) {
         if (first & (TOK == 33)) break;
         p = global_ival();
@@ -1838,6 +2009,7 @@ global_or_func() {
         buf_str(init, p); n = n + 1;
         if (TOK != 36) break;
         next();
+        if (TOK == 37) fatal("expected initializer after comma");
     }
     if (first) expect(33);
     emit_global_storage(name, size, buf_take(init), n, braced);
@@ -1848,6 +2020,7 @@ parse_program() {
     next();
     while (TOK != 0) {
         if (TOK == 11) {
+            if (STRICT) fatal("top-level extrn is not strict B");
             extrn_stmt();
         } else if (TOK == 10) {
             fatal("top-level auto not supported");
@@ -1923,6 +2096,7 @@ emit_body() {
 }
 
 emit_header() {
+    emitln("#define _DEFAULT_SOURCE 1");
     emitln("#include <stdio.h>");
     emitln("#include <stdlib.h>");
     emitln("#include <stdint.h>");
@@ -1952,9 +2126,10 @@ emit_main_wrapper() {
     emitln("}");
 }
 
-compile_to_c(inpath) {
-    extrn malloc;
-    read_file(inpath);
+compile_to_c(data, length) {
+    extrn malloc, free;
+    SRC = data; SRCLEN = length;
+    POS = 0; LINE = 1; COL = 1;
     FUNS = malloc(2048 * &0[1]);
     GLOBS = malloc(2048 * &0[1]);
     LOCALS = malloc(2048 * &0[1]);
@@ -1969,55 +2144,57 @@ compile_to_c(inpath) {
     emit_prototypes();
     parse_program();
     emit_main_wrapper();
+    free(FUNS); free(GLOBS); free(LOCALS); free(LABELS);
     return(buf_take(OUT));
+}
+
+/* Driver paths and arguments use the operating system's NUL terminator. */
+oslen(s) {
+    auto n;
+    n = 0;
+    while (char(s,n)) n++;
+    return(n);
+}
+
+oseq(raw, option) {
+    auto i, c;
+    i = 0;
+    while ((c = char(option,i)) != 4) {
+        if (char(raw,i) != c) return(0);
+        i++;
+    }
+    return(char(raw,i) == 0);
+}
+
+oscat(left,right) {
+    auto a,b,i,result;
+    extrn malloc;
+    a = oslen(left);
+    b = oslen(right);
+    result = malloc(a+b+1);
+    if (!result) fatal("cannot allocate argument");
+    i = 0;
+    while (i < a) { lchar(result,i,char(left,i)); i++; }
+    i = 0;
+    while (i < b) { lchar(result,a+i,char(right,i)); i++; }
+    lchar(result,a+b,0);
+    return(result);
 }
 
 ends_b(s) {
     auto n;
-    n = slen(s);
+    n = oslen(s);
     if (n < 2) return(0);
-    if (char(s, n - 2) != '.') return(0);
-    if (char(s, n - 1) != 'b') return(0);
-    return(1);
-}
-
-make_c_name(s, idx) {
-    auto b;
-    b = buf_new(128);
-    if (ends_b(s)) {
-        buf_str(b, s);
-        buf_str(b, ".c");
-    } else {
-        buf_str(b, "/tmp/bbc_boot_");
-        buf_num(b, idx);
-        buf_str(b, ".c");
-    }
-    return(buf_take(b));
-}
-
-/* Quote one argument for the runtime's shell-free command parser. */
-cmdarg(b, s) {
-    auto i, c;
-    buf_ch(b, 047);
-    i = 0;
-    while (i < slen(s)) {
-        c = char(s, i);
-        if (c == 047) {
-            buf_ch(b, 047);
-            buf_ch(b, 0134);
-            buf_ch(b, 047);
-            buf_ch(b, 047);
-        } else buf_ch(b, c);
-        i = i + 1;
-    }
-    buf_ch(b, 047);
+    return((char(s,n-2) == '.') & (char(s,n-1) == 'b'));
 }
 
 runtime_dir(prog) {
-    auto i, last, b;
+    auto i, length, last, b, path;
+    extrn free;
     i = 0;
+    length = oslen(prog);
     last = -1;
-    while (i < slen(prog)) {
+    while (i < length) {
         if (char(prog, i) == '/') last = i;
         i = i + 1;
     }
@@ -2028,33 +2205,72 @@ runtime_dir(prog) {
         i = i + 1;
     }
     buf_str(b, "../../../lib");
-    return(buf_take(b));
+    path = buf_take(b);
+    free(b);
+    return(path);
 }
 
-build_cmd(cfiles, nc, out, extras, nextra) {
-    auto b, i;
-    b = buf_new(4096);
-    buf_str(b, "gcc -std=c99 -O2 -Wno-implicit-function-declaration -I ");
-    cmdarg(b, LIBDIR);
-    if (STRICT) buf_str(b, " -D__bcc_strict_runtime=1 -DB_BYTEPTR=0 -DWORD_BITS=0 -o ");
-    else buf_str(b, " -D__bcc_strict_runtime=0 -DB_BYTEPTR=1 -DWORD_BITS=0 -o ");
-    cmdarg(b, out);
+run_cc(cfiles, nc, out, extras, nextra) {
+    auto args, n, i, map, maps, runtime, status;
+    extrn malloc, free, bcc_bootstrap_run;
+    args = malloc((16 + 2*nc + nextra) * &0[1]);
+    if (!args) fatal("cannot allocate compiler arguments");
+    n = 0;
+    args[n++] = "gcc*0";
+    args[n++] = "-std=c99*0";
+    args[n++] = "-O2*0";
+    args[n++] = "-Wno-implicit-function-declaration*0";
+    args[n++] = "-I*0";
+    args[n++] = LIBDIR;
+    args[n++] = STRICT ? "-D__bcc_strict_runtime=1*0" : "-D__bcc_strict_runtime=0*0";
+    args[n++] = STRICT ? "-DB_BYTEPTR=0*0" : "-DB_BYTEPTR=1*0";
+    args[n++] = "-DWORD_BITS=0*0";
+    args[n++] = "-o*0";
+    args[n++] = out;
+    maps = n;
     i = 0;
     while (i < nc) {
-        buf_ch(b, ' ');
-        cmdarg(b, cfiles[i]);
-        i = i + 1;
+        args[n++] = cfiles[i];
+        /* GCC records the input's name in the executable. */
+        map = buf_new(128);
+        buf_str(map, "-ffile-prefix-map=");
+        buf_str(map, cfiles[i]);
+        buf_str(map, "=bbc-unit-");
+        buf_num(map, i);
+        buf_str(map, ".c");
+        args[n++] = map[0];
+        free(map);
+        i++;
     }
-    buf_ch(b, ' ');
-    cmdarg(b, scat(LIBDIR, "/libb.c"));
-    buf_str(b, " -ldl -lm");
+    runtime = oscat(LIBDIR, "/libb.c*0");
+    args[n++] = runtime;
+    args[n++] = "-ldl*0";
+    args[n++] = "-lm*0";
     i = 0;
-    while (i < nextra) {
-        buf_ch(b, ' ');
-        cmdarg(b, extras[i]);
-        i = i + 1;
+    while (i < nextra) args[n++] = extras[i++];
+    status = bcc_bootstrap_run(args,n);
+    i = 0;
+    while (i < nc) {
+        free(args[maps+2*i+1]);
+        i++;
     }
-    return(buf_take(b));
+    free(runtime);
+    free(args);
+    return(status);
+}
+
+check_output(path, paths, count, conflict) {
+    auto i, same;
+    extrn bcc_bootstrap_same_path;
+    i = 0;
+    while (i < count) {
+        if (paths[i]) {
+            same = bcc_bootstrap_same_path(path, paths[i]);
+            if (same < 0) fatal("cannot compare output paths");
+            if (same) fatal(conflict);
+        }
+        i++;
+    }
 }
 
 usage() {
@@ -2064,17 +2280,17 @@ usage() {
 
 main() {
     auto ac, i, emit_stdout, emit_c, keep_c, out, inputs, ninputs, cfiles, nc;
-    auto a, csrc, cname, cmd, rc, extras, nextra;
-    extrn argc, argv, malloc, system, unlink;
-    ac = argc();
-    LIBDIR = runtime_dir(argv(0));
+    auto a, csrc, cname, rc, extras, nextra, sources;
+    extrn argv, malloc, free;
+    ac = argv[0];
+    LIBDIR = runtime_dir(argv[1]);
     emit_stdout = 0;
     emit_c = 0;
     keep_c = 0;
     VERBOSE = 0;
     STRICT = 0;
     WANT_NCURSES = 0;
-    out = "a.out";
+    out = "a.out*0";
     inputs = malloc(256 * &0[1]);
     cfiles = malloc(256 * &0[1]);
     extras = malloc(256 * &0[1]);
@@ -2082,44 +2298,44 @@ main() {
     nextra = 0;
     i = 1;
     while (i < ac) {
-        a = argv(i);
-        if (streq(a, "-S")) {
+        a = argv[i+1];
+        if (oseq(a, "-S")) {
             emit_stdout = 1;
-        } else if (streq(a, "--emit-c")) {
+        } else if (oseq(a, "--emit-c")) {
             emit_c = 1;
             keep_c = 1;
-        } else if (streq(a, "--keep-c")) {
+        } else if (oseq(a, "--keep-c")) {
             keep_c = 1;
-        } else if (streq(a, "-v")) {
+        } else if (oseq(a, "-v")) {
             VERBOSE = 1;
-        } else if (streq(a, "--strict")) {
+        } else if (oseq(a, "--strict")) {
             STRICT = 1;
-        } else if (streq(a, "--pedantic")) {
+        } else if (oseq(a, "--pedantic")) {
             STRICT = 1;
-        } else if (streq(a, "-l")) {
+        } else if (oseq(a, "-l")) {
             i = i + 1;
             if (i >= ac) fatal("missing -l value");
-            if (streq(argv(i), "ncurses") | streq(argv(i), "panel")) WANT_NCURSES = 1;
+            if (oseq(argv[i+1], "ncurses") | oseq(argv[i+1], "panel")) WANT_NCURSES = 1;
             if(nextra>=256) fatal("too many compiler options");
-            extras[nextra] = scat("-l", argv(i));
+            extras[nextra] = oscat("-l*0", argv[i+1]);
             nextra = nextra + 1;
-        } else if (streq(a, "-X")) {
+        } else if (oseq(a, "-X")) {
             i = i + 1;
             if (i >= ac) fatal("missing -X value");
             if(nextra>=256) fatal("too many compiler options");
-            extras[nextra] = argv(i);
+            extras[nextra] = argv[i+1];
             nextra = nextra + 1;
-        } else if (streq(a, "--libdir")) {
+        } else if (oseq(a, "--libdir")) {
             i = i + 1;
             if (i >= ac) fatal("missing --libdir value");
-            LIBDIR = argv(i);
-        } else if (streq(a, "-o")) {
+            LIBDIR = argv[i+1];
+        } else if (oseq(a, "-o")) {
             i = i + 1;
             if (i >= ac) fatal("missing -o value");
-            out = argv(i);
-        } else if (streq(a, "--dump-tokens")) {
+            out = argv[i+1];
+        } else if (oseq(a, "--dump-tokens")) {
             fatal("--dump-tokens is not implemented");
-        } else if (streq(a, "--dump-ast")) {
+        } else if (oseq(a, "--dump-ast")) {
             fatal("--dump-ast is not implemented");
         } else {
             if(ninputs>=256) fatal("too many input files");
@@ -2132,33 +2348,54 @@ main() {
         usage();
         return(2);
     }
-    scan_project(inputs,ninputs);
+    if (!emit_stdout) {
+        if (emit_c) {
+            i = 0;
+            while (i < ninputs) {
+                cfiles[i] = 0;
+                if (ends_b(inputs[i])) {
+                    cname = oscat(inputs[i], ".c*0");
+                    check_output(cname, inputs, ninputs, "output would overwrite an input");
+                    check_output(cname, cfiles, i, "generated C paths share an output");
+                    cfiles[i] = cname;
+                }
+                i++;
+            }
+        } else check_output(out, inputs, ninputs, "output would overwrite an input");
+    }
+    sources = malloc(2 * ninputs * &0[1]);
+    scan_project(inputs,ninputs,sources);
     nc = 0;
     i = 0;
     while (i < ninputs) {
-        csrc = compile_to_c(inputs[i]);
+        csrc = compile_to_c(sources[2*i], sources[2*i+1]);
+        free(sources[2*i]);
         if (emit_stdout) {
             if (write_all(1, csrc, slen(csrc)) != 0)
                 fatal("cannot write standard output");
         } else {
-            cname = make_c_name(inputs[i], i);
-            save_file(cname, csrc, slen(csrc));
-            cfiles[nc] = cname;
-            nc = nc + 1;
+            cname = emit_c ? cfiles[i] : 0;
+            if (cname) save_file(cname, csrc, slen(csrc));
+            else cname = save_tempc(csrc, slen(csrc));
+            cfiles[nc++] = cname;
         }
+        free(csrc); free(OUT);
         i = i + 1;
     }
+    free(sources);
     if (emit_stdout) return(0);
-    if (emit_c) return(0);
-    cmd = build_cmd(cfiles, nc, out, extras, nextra);
-    rc = system(cmd);
-    if (!keep_c) {
+    if (keep_c) {
         i = 0;
-        while (i < nc) {
-            unlink(cfiles[i]);
-            i = i + 1;
+        while (i < NTEMPC) {
+            cname = TEMPC[i++];
+            write_all(2, "Generated C: ", 13);
+            write_all(2, cname, slen(cname));
+            write_all(2, "*n", 1);
         }
     }
+    if (emit_c) return(0);
+    rc = run_cc(cfiles, nc, out, extras, nextra);
+    if (!keep_c) remove_tempc();
     if (rc != 0) return(1);
     return(0);
 }

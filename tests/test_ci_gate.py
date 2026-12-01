@@ -13,21 +13,21 @@ class Gate(unittest.TestCase):
         return subprocess.run(['sh', str(GATE), str(count), *values], capture_output=True, text=True, timeout=5)
 
     def test_all_lane_states(self):
-        for count in (2, 3):
+        for count in (1, 2, 3):
             for values in itertools.product(('success', 'failure', 'cancelled', 'skipped'), repeat=count):
                 with self.subTest(count=count, values=values):
                     result = self.run_gate(values, count)
                     self.assertEqual(result.returncode, 0 if values == ('success',) * count else 1)
 
     def test_missing_or_extra_lanes(self):
-        for expected in (2, 3):
+        for expected in (1, 2, 3):
             for count in (0, 1, 2, 3, 4):
                 if count != expected:
                     with self.subTest(expected=expected, count=count):
                         self.assertEqual(self.run_gate(['success'] * count, expected).returncode, 2)
 
     def test_unknown_states(self):
-        for count in (2, 3):
+        for count in (1, 2, 3):
             for value in ('', 'pending', 'SUCCESS', '--pair', '3'):
                 with self.subTest(count=count, value=value):
                     self.assertEqual(self.run_gate([value] + ['success'] * (count - 1), count).returncode, 1)
@@ -86,7 +86,8 @@ class Gate(unittest.TestCase):
                 self.assertIn('timeout-minutes: 5', body)
                 self.assertIn('require-success.sh', body)
                 self.assertNotIn('run: make', body)
-        self.assertEqual(set(slim), {'b_bootstrap', 'host', 'sanitizers', 'unix-v1'})
+        self.assertEqual(set(slim), {'b_bootstrap', 'host', 'sanitizers', 'sanitizer_generated', 'unix-v1',
+                                     'b-vm', 'b-passes-v1', 'b-toolchain-v1'})
 
     def test_host_suite_concurrency_is_explicit(self):
         workflow = (GATE.parents[1] / 'workflows/conformance.yml').read_text()

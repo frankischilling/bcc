@@ -1,27 +1,28 @@
-/* fact.b - factorial.  argv[1] is number; default to 5. */
+/* 7! is the largest factorial representable by a signed PDP-11 word. */
 fact(n) {
-	if (n <= 1) return(1);
-	return(n * fact(n - 1));
-}
-
-atoi(s) {
-	extrn char;
-	auto i, n, c;
-	i = 0; n = 0;
-	while (1) {
-		c = char(s, i);
-		if (c < '0') return(n);
-		if (c > '9') return(n);
-		n = n * 10 + c - '0';
-		i = i + 1;
-	}
+    if (n<=1) return(1);
+    return(n*fact(n-1));
 }
 
 main() {
-	extrn argv, fact, atoi, printn, putchar;
-	auto n;
-	if (argv[0] >= 1) n = atoi(argv[1]);
-	else              n = 5;
-	printn(fact(n), 10);
-	putchar('*n');
+    extrn argv, fact, char, printn, putchar, putstr;
+    auto n, i, c;
+    n=5;
+    if (argv[0]>2) goto usage;
+    if (argv[0]==2) {
+        i=n=0;
+        while ((c=char(argv[2],i))!=0) {
+            if (c<'0' | c>'9') goto usage;
+            n=n*10+c-'0';
+            if (n>7) goto usage;
+            i++;
+        }
+        if (!i) goto usage;
+    }
+    printn(fact(n),10);
+    putchar('*n');
+    return(0);
+usage:
+    putstr("usage: fact [0-7]*n");
+    return(1);
 }

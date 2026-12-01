@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check the shell-free system extension in both runtime layouts."""
 import argparse
+import shlex
 from pathlib import Path
 import subprocess
 import tempfile
@@ -22,6 +23,13 @@ def main():
         ('printf trailing\\', b'', True),
         ('', b'', True),
     ]
+    # Exercise argument growth with empty strings and embedded spaces.
+    for count in (125, 126, 260):
+        values = ['', 'two words', 'x'] * (count // 3) + ['last'] * (count % 3)
+        command = "printf '[%s]' " + shlex.join(values)
+        expected = ''.join(f'[{value}]' for value in values).encode()
+        cases.append((command, expected, False))
+    cases.append(("printf %s " + "x " * 260 + "'unfinished", b'', True))
     passed = failed = 0
     with tempfile.TemporaryDirectory(prefix='bcc-command-') as directory:
         root = Path(directory)

@@ -21,6 +21,8 @@ test: $(TARGET)
 $(TARGET): $(OBJECTS)
 	$(CC) $(CFLAGS) -o $(TARGET) $(OBJECTS) -lm
 
+bcc-c/main.o: lib/bpaths.h
+
 %.o: %.c bcc-c/bcc.h
 	$(CC) $(CFLAGS) -c $< -o $@
 
@@ -32,18 +34,14 @@ test-libb: $(LIBB_SRC) $(LIBB_HDR)
 	@echo "libb compiles successfully"
 
 clean:
-	rm -f $(TARGET) $(OBJECTS) bcc-c/*.o parser_part.c emitter_part.c main_part.c
+	rm -f $(TARGET) $(OBJECTS)
 
 install: $(TARGET)
 	install -d "$(DESTDIR)$(BINDIR)" "$(DESTDIR)$(BINDIR)/lib"
 	install -m 755 $(TARGET) "$(DESTDIR)$(BINDIR)/$(TARGET)"
-	install -m 644 lib/libb.c lib/libb.h lib/btarget.h lib/binit.h lib/bcall.h lib/bunix.h lib/bformat.h lib/bprimitives.h "$(DESTDIR)$(BINDIR)/lib/"
+	install -m 644 lib/libb.c lib/libb.h lib/btarget.h lib/binit.h lib/bcall.h lib/bargs.h lib/bunix.h lib/bformat.h lib/bprimitives.h lib/bpaths.h "$(DESTDIR)$(BINDIR)/lib/"
 
 test-install: $(TARGET)
 	$(PYTHON) tests/test_install.py
 
-.PHONY: all clean test-libb install test
-
-.PHONY: all clean test-libb
-
-.PHONY: test-install
+.PHONY: all clean test-libb install test test-install

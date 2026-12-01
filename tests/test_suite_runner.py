@@ -35,6 +35,9 @@ class SuiteResults(unittest.TestCase):
     def test_reported_failure(self):
         self.assertFalse(self.check('Results: 3 passed, 1 failed\n'))
 
+    def test_failure_before_final_summary(self):
+        self.assertFalse(self.check('Results: 1 passed, 1 failed\nResults: 3 passed, 0 failed\n'))
+
     def test_last_summary(self):
         self.assertFalse(self.check('Results: 3 passed, 0 failed\nResults: 0 passed, 2 failed\n'))
 

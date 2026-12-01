@@ -2,9 +2,12 @@
 """Retrieve the cataloged historical originals and verify their SHA-256 hashes."""
 
 import argparse
+import errno
 import hashlib
 import json
+import os
 from pathlib import Path, PurePosixPath
+import shutil
 import tempfile
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
@@ -47,11 +50,38 @@ def entries(group):
             yield entry, destination
 
 
+def verified_local(path, expected):
+    if sha256(path) != expected:
+        raise ValueError('local file differs from catalog; preserve it and review')
+    return 'verified'
+
+
+def install_download(temporary, destination):
+    if os.name == 'nt':
+        # Windows rename refuses to replace an existing destination.
+        os.rename(temporary, destination)
+        return
+    try:
+        os.link(temporary, destination)
+    except OSError as error:
+        if error.errno not in (errno.EPERM, errno.ENOTSUP, errno.ENOSYS):
+            raise
+        # Some removable filesystems support exclusive creation but lack hard links.
+        with temporary.open('rb') as source:
+            output = destination.open('xb')
+            identity = os.fstat(output.fileno())
+            try:
+                with output:
+                    shutil.copyfileobj(source, output)
+            except BaseException:
+                if destination.exists() and os.path.samestat(identity, destination.stat()):
+                    destination.unlink()
+                raise
+
+
 def retrieve(entry, destination, check):
     if destination.is_file():
-        if sha256(destination) == entry['sha256']:
-            return 'verified'
-        raise ValueError('local file differs from catalog; preserve it and review')
+        return verified_local(destination, entry['sha256'])
     if check:
         raise FileNotFoundError('local copy missing')
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -65,7 +95,10 @@ def retrieve(entry, destination, check):
                     output.write(block)
         if sha256(temporary) != entry['sha256']:
             raise ValueError('download differs from catalog')
-        temporary.replace(destination)
+        try:
+            install_download(temporary, destination)
+        except FileExistsError:
+            return verified_local(destination, entry['sha256'])
         return 'downloaded'
     finally:
         if temporary is not None:

@@ -5,8 +5,8 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-FILES = ('libb.c', 'libb.h', 'btarget.h', 'binit.h', 'bcall.h', 'bunix.h',
-         'bformat.h', 'bprimitives.h')
+FILES = ('libb.c', 'libb.h', 'btarget.h', 'binit.h', 'bcall.h', 'bargs.h', 'bunix.h',
+         'bformat.h', 'bprimitives.h', 'bpaths.h')
 
 
 def main():

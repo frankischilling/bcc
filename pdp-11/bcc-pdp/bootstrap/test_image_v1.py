@@ -31,6 +31,8 @@ def child_inode(entries, name):
 def main():
     source = source_text('image')
     assembly = (ROOT / 'image/fixtures/hello.s').read_bytes()
+    # Each term adds zero bytes if the image writer uses the guest's shift counts.
+    assembly += b'.=.+[[3\\<177777]-1]+[[3\\>177777]-6]+[1\\<40]+[1\\>40]\n'
     expected = struct.pack('<14H', 0o405, 28, 0, 0, 0, 0,
                            0o12700, 1, 0o104404, 0o40030, 3, 0o104401, 0x4b4f, 10)
     with tempfile.TemporaryDirectory(prefix='bcc-B-image-v1-') as directory:

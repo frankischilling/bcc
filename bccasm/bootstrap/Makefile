@@ -44,7 +44,7 @@ $(STAGE)/obj/%.o: ../generated/%.s | $(STAGE)/obj
 
 # Refresh the whole runtime, including missing or locally stale headers.
 runtime: | $(STAGE)/lib
-	cp --remove-destination ../../lib/libb.c ../../lib/libb.h ../../lib/btarget.h ../../lib/binit.h ../../lib/bcall.h ../../lib/bunix.h ../../lib/bformat.h ../../lib/bprimitives.h $(STAGE)/lib/
+	cp --remove-destination ../../lib/libb.c ../../lib/libb.h ../../lib/btarget.h ../../lib/binit.h ../../lib/bcall.h ../../lib/bargs.h ../../lib/bunix.h ../../lib/bformat.h ../../lib/bprimitives.h ../../lib/bpaths.h $(STAGE)/lib/
 
 $(STAGE):
 	mkdir -p $@

@@ -34,11 +34,12 @@ def checked_run(command, label):
         if not summaries:
             print(f'FAIL: {label}: no test summary', flush=True)
             return False
-        passed, failed, _ = summaries[-1]
-        if int(passed) + int(failed) == 0:
+        if any(int(failed) for _, failed, _ in summaries):
+            return False
+        if int(summaries[-1][0]) == 0:
             print(f'FAIL: {label}: no tests executed', flush=True)
             return False
-        return result.returncode == 0 and int(failed) == 0
+        return result.returncode == 0
 
 
 def run_suites(suites, jobs):
@@ -87,6 +88,12 @@ def main():
         def enqueue(command, label):
             commands.append((command, label))
 
+        enqueue([sys.executable, str(root / 'tests/test_compiler_storage.py')], 'compiler allocation sizes')
+        enqueue([sys.executable, str(root/'pdp-11/bcc-pdp/tests/examples.py'),
+                 '--compiler', str(compiler)], 'PDP-11 examples on the host')
+        for word in ('16', '32', 'host'):
+            enqueue([sys.executable, str(root/'tests/test_expression_differential.py'),
+                     '--compiler', str(compiler), '--word', word], f'generated expressions ({word})')
         suites = ['run_tests.sh', 'run_conformance.sh', 'test_strict_historical.sh']
         if not args.quick:
             suites.append('test_word_semantics.sh')
@@ -102,6 +109,10 @@ def main():
             enqueue(command, name)
         enqueue([sys.executable, str(root / 'tests/test_b72_conformance.py'),
                           '--bcc', str(compiler)], 'B72 conformance')
+        enqueue([sys.executable, str(root / 'tests/test_parser_robustness.py'),
+                          '--compiler', str(compiler)], 'parser robustness')
+        enqueue([sys.executable, str(root / 'tests/test_assembly_snapshots.py')],
+                         'assembly snapshots')
         enqueue([sys.executable, str(root / 'tests/test_label_token_limits.py')],
                          'label token limits')
         enqueue([sys.executable, str(root / 'tests/test_intr_runtime.py'),

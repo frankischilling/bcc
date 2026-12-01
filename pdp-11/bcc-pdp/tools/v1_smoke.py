@@ -21,10 +21,11 @@ import sys
 import time
 
 import pexpect
+from run_apout import build_snapshot_lock
 from v1_image import inspect
 from v1_files import verify_files
 from compile_native import validate_progress, validate_image
-from console_protocol import command_line, completion_pattern, program_output, compile_failure, positive_seconds, StageProgress
+from console_protocol import command_line, completion_pattern, program_output, compile_failure, positive_seconds, StageProgress, TelnetConsole
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 V1 = os.path.normpath(os.path.join(HERE, "..", "..", "unix-v1"))
@@ -37,25 +38,12 @@ STOPPED = False
 PROG = "hi.b"
 
 
-def strip_iac(buf: bytes) -> bytes:
-    out = bytearray()
-    i = 0
-    while i < len(buf):
-        b = buf[i]
-        if b == 0xFF and i + 2 < len(buf):
-            i += 3
-            continue
-        out.append(b)
-        i += 1
-    return bytes(out)
-
-
-def recv_until(sock: socket.socket, pat: bytes, timeout: float) -> bytes:
+def recv_until(console: TelnetConsole, pat: bytes, timeout: float) -> bytes:
     rx = re.compile(pat)
     buf = bytearray()
-    deadline = time.time() + timeout
-    sock.settimeout(1.0)
-    while time.time() < deadline:
+    deadline = time.monotonic() + timeout
+    console.socket.settimeout(1.0)
+    while time.monotonic() < deadline:
         if SIMH is not None:
             state = SIMH.expect([r"Breakpoint", r"HALT instruction", pexpect.TIMEOUT, pexpect.EOF], timeout=0)
             if state in (0, 1):
@@ -65,54 +53,35 @@ def recv_until(sock: socket.socket, pat: bytes, timeout: float) -> bytes:
             if state == 3:
                 raise RuntimeError("simulator exited before reaching its expected console prompt")
         try:
-            chunk = sock.recv(4096)
+            chunk = console.read()
         except socket.timeout:
             continue
-        if not chunk:
-            raise RuntimeError(f"socket EOF waiting for {pat!r}; got {bytes(buf)!r}")
-        buf.extend(strip_iac(chunk))
+        buf.extend(chunk)
         if TRACE:
-            sys.stderr.write(strip_iac(chunk).decode("latin-1"))
+            sys.stderr.write(chunk.decode("latin-1"))
         if rx.search(buf):
             return bytes(buf)
     raise TimeoutError(f"timeout waiting for {pat!r}; got {bytes(buf)!r}")
 
 
-def drain(sock: socket.socket, idle: float = 0.5) -> bytes:
-    """Read until no data for `idle` seconds."""
-    buf = bytearray()
-    sock.settimeout(idle)
-    while True:
-        try:
-            chunk = sock.recv(4096)
-        except socket.timeout:
-            return bytes(buf)
-        if not chunk:
-            return bytes(buf)
-        buf.extend(strip_iac(chunk))
-
-
-def run_until_done(sock: socket.socket, simh: pexpect.spawn, timeout: float, marker: str, report_stages: bool = False) -> bytes:
+def run_until_done(console: TelnetConsole, simh: pexpect.spawn, timeout: float, marker: str, report_stages: bool = False) -> bytes:
     """Collect output until the shell prints a fresh completion marker."""
     global STOPPED
     buf = bytearray()
-    deadline = time.time() + timeout
-    sock.setblocking(False)
+    deadline = time.monotonic() + timeout
+    console.socket.setblocking(False)
     complete = completion_pattern(marker)
     progress = StageProgress() if report_stages else None
 
-    while time.time() < deadline:
+    while time.monotonic() < deadline:
         try:
-            chunk = sock.recv(4096)
-        except BlockingIOError:
-            chunk = b""
-        except socket.timeout:
+            chunk = console.read()
+        except (BlockingIOError, socket.timeout):
             chunk = b""
         if chunk:
-            clean = strip_iac(chunk)
-            buf.extend(clean)
+            buf.extend(chunk)
             if progress is not None:
-                for stage in progress.feed(clean):
+                for stage in progress.feed(chunk):
                     print('Guest verified: ' + stage, file=sys.stderr, flush=True)
             if complete.search(buf):
                 return bytes(buf)
@@ -125,15 +94,14 @@ def run_until_done(sock: socket.socket, simh: pexpect.spawn, timeout: float, mar
             STOPPED = True
             raise RuntimeError(f"CPU stopped instead of returning to the shell: {bytes(buf)!r}")
         if idx == 3:
-            raise RuntimeError("simh exited while running ./a.out")
+            raise RuntimeError("simulator exited before the shell completed the command")
 
         time.sleep(0.05)
 
-    raise TimeoutError(f"timeout waiting for ./a.out; got {bytes(buf)!r}")
+    raise TimeoutError(f"timeout waiting for the shell completion marker; got {bytes(buf)!r}")
 
 
-def main() -> int:
-    global PORT, PROG, TRACE, SIMH, STOPPED
+def main(argv=None, guest_commands=()) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("program", nargs="?", default="hi.b")
     parser.add_argument("--expected", type=Path)
@@ -147,11 +115,17 @@ def main() -> int:
     parser.add_argument("--report-stages", action="store_true", help="show complete BCC_STAGE test lines as the program runs")
     parser.add_argument("--trace-stages", action="store_true", help="run each compiler pass directly before checking the driver")
     outcome.add_argument("--selfhost", action="store_true", help="rebuild and compare the four compiler binaries inside V1")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.expect_diagnostic is not None and not args.expect_compile_error:
         parser.error("--expect-diagnostic requires --expect-compile-error")
     if any(not re.fullmatch(r"[A-Za-z0-9_.-]+", value) for value in args.argument):
         parser.error("guest arguments must be simple shell words")
+    with build_snapshot_lock(Path(HERE).parent, exclusive=True):
+        return run_guest(parser, args, guest_commands)
+
+
+def run_guest(parser, args, guest_commands):
+    global PORT, PROG, TRACE, SIMH, STOPPED
     expected_rebuilds = {}
     if args.selfhost:
         # Snapshot independent host references before the guest can overwrite files.
@@ -174,8 +148,11 @@ def main() -> int:
         PORT = reservation.getsockname()[1]
     inspect(Path(V1, "images/rf0.dsk").read_bytes())
     config = Path(V1, "simh.cfg").read_text()
+    if os.environ.get("BCC_V1_NO_HISTORY") == "1":
+        config = re.sub(r"(?mi)^set cpu history=.*$", "set cpu history=0", config)
     config = re.sub(r"(?m)^att dci .*", f"att dci 127.0.0.1:{PORT}", config)
-    symbols = Path(V1, "build/usyms").read_text(errors="replace")
+    symbol_path = Path(V1, "build/usyms")
+    symbols = symbol_path.read_text(errors="replace") if symbol_path.exists() else ""
     panic = re.search(r"(?m)^([0-7]+)T panic", symbols)
     if panic:
         config = re.sub(r"(?m)^go ", f"break {panic[1]}\ngo ", config)
@@ -206,16 +183,25 @@ def main() -> int:
         return 2
 
     try:
-        recv_until(sock, rb"login:", timeout=60)
+        console = TelnetConsole(sock)
+        login = recv_until(console, rb"login:", timeout=60)
         sock.sendall(b"root\n")
-        recv_until(sock, rb"# ", timeout=30)
+        prompt = recv_until(console, rb"# ", timeout=30)
 
-        def command(line, timeout=600):
-            sock.sendall(line.encode() + b"\n")
-            result = recv_until(sock, rb"# ", timeout=timeout).decode("latin-1").replace("\r\n", "\n")
-            if result.startswith(line + "\n"):
-                result = result[len(line) + 1:]
-            return re.sub(r"# $", "", result)
+        def command(guest_command, timeout=600, report_stages=False, transcript=False):
+            marker = "bccdone_" + secrets.token_hex(8)
+            line = command_line(guest_command, marker)
+            sock.sendall((line + "\n").encode())
+            raw = run_until_done(console, simh, timeout, marker, report_stages)
+            return program_output(raw, line, marker, show_command=guest_command if transcript else None)
+
+        if guest_commands:
+            sys.stdout.buffer.write(login + prompt)
+            for guest_command in guest_commands:
+                output = command(guest_command, args.run_timeout, transcript=True)
+                sys.stdout.buffer.write(output.encode("latin-1") + b"# ")
+                sys.stdout.buffer.flush()
+            return 0
 
         if args.selfhost:
             command("chdir /usr/src/bcc")
@@ -257,8 +243,7 @@ def main() -> int:
             if changed.strip():
                 raise RuntimeError(f"guest could not change directory: {changed!r}")
         compile_source = "./" + PROG if args.workdir == "/" else "/" + PROG
-        sock.sendall(b"rm a.out\n")
-        recv_until(sock, rb"# ", timeout=30)
+        command("rm a.out", timeout=30)
 
         if args.trace_stages:
             for line in [f"/usr/lib/bcc/b00 -o /usr/tmp/b.r1 {compile_source}",
@@ -266,21 +251,17 @@ def main() -> int:
                          "/usr/lib/bcc/b1 -i /usr/tmp/b.r2 -o /usr/tmp/b.s",
                          "ls /usr/tmp/b.s", "df"]:
                 sys.stderr.write("Guest pass: " + line + "\n")
-                sock.sendall(line.encode() + b"\n")
-                response = recv_until(sock, rb"# ", timeout=90)
-                sys.stderr.write(response.decode("latin-1"))
+                sys.stderr.write(command(line, timeout=90))
 
         sys.stderr.write(f"Guest: compiling {PROG}\n")
         verbose = "-v " if args.trace_stages else ""
         compile_start = time.monotonic()
-        sock.sendall(f"b {verbose}{compile_source}\n".encode())
-        compile_out = recv_until(sock, rb"# ", timeout=90 if args.trace_stages else 600)
+        compile_out = command(f"b {verbose}{compile_source}", timeout=90 if args.trace_stages else 600).encode("latin-1")
 
         if args.timings:
             sys.stderr.write(f"Guest compile wall seconds: {time.monotonic() - compile_start:.3f}\n")
 
-        sock.sendall(b"ls a.out\n")
-        ls_out = recv_until(sock, rb"# ", timeout=30)
+        ls_out = command("ls a.out", timeout=30).encode("latin-1")
         produced = bool(re.search(rb"(^|[\r\n])a\.out[\r\n]", ls_out))
         if args.expect_compile_error:
             if compile_failure(compile_out, produced, args.expect_diagnostic):
@@ -296,11 +277,8 @@ def main() -> int:
             return 1
 
         sys.stderr.write("Guest: running a.out\n")
-        marker = "bccdone_" + secrets.token_hex(8)
-        line = command_line(run_command, marker)
         run_start = time.monotonic()
-        sock.sendall((line + "\n").encode("ascii"))
-        out = run_until_done(sock, simh, timeout=args.run_timeout, marker=marker, report_stages=args.report_stages)
+        text = command(run_command, args.run_timeout, args.report_stages)
         if args.timings:
             sys.stderr.write(f"Guest run wall seconds: {time.monotonic() - run_start:.3f}\n")
     except Exception:
@@ -342,8 +320,7 @@ def main() -> int:
     if expected_rebuilds:
         sys.stderr.write("PASS: exact disk bytes match all four compiler binaries and B library assembly\n")
 
-    text = program_output(out, line, marker)
-    sys.stdout.write(text)
+    sys.stdout.buffer.write(text.encode("latin-1"))
     if args.expected is not None and text.encode("latin-1") != args.expected.read_bytes():
         sys.stderr.write(f"console output differs from {args.expected}: {text!r}\n")
         return 1

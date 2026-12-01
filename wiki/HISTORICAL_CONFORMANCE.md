@@ -8,6 +8,13 @@ The target dialect is Ken Thompson's *Users' Reference to B*, dated January 7,
 scan][kbscan] when OCR or punctuation is ambiguous. The other sources below
 describe different environments or implementation history.
 
+The s2 tape's `bin/echo` provides a surviving example of how a B call
+reads a function cell. Its evaluation order differs from the January manual's
+description. Other comparisons cover the original `as` instruction words,
+KE11-A shift counts and file offsets in a booted kernel. The repository
+audit records the source evidence, byte offsets and limits of each result.
+[Historical audit](../docs/historical-audit.md).
+
 ## Language rules to test
 
 | Area | Reference | Required behavior |
@@ -24,6 +31,11 @@ leave some negative division, remainder, and out-of-range shift behavior
 undefined. Keep implementation choices for those cases separate from
 conformance requirements. Section 4.1 leaves function argument evaluation
 order unspecified.
+
+Section 4.1.8 also describes evaluating arguments before the function
+designator. The recovered and reconstructed evidence does not yet settle
+that order; the current implementations capture the function value before
+arguments. See the [audit's source comparison](../docs/historical-audit.md#outstanding-questions).
 
 BCC captures an assignment destination once, before evaluating its right-hand
 side. Its C-output builds make that sequence explicit rather than relying on

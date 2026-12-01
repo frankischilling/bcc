@@ -2,7 +2,9 @@
 """Check completion framing independently of the simulator and console transport."""
 from pathlib import Path
 import importlib.util
+import socket
 import unittest
+from unittest.mock import Mock
 
 path = Path(__file__).resolve().parents[1] / 'tools/console_protocol.py'
 spec = importlib.util.spec_from_file_location('guest_console_protocol', path)
@@ -19,6 +21,41 @@ class ConsoleProtocol(unittest.TestCase):
         if crlf:
             text = text.replace('\n', '\r\n')
         return line, text.encode('latin-1')
+
+    def test_telnet_fragmentation(self):
+        # Include every option verb, an escaped data byte, and escaped IAC
+        # inside a subnegotiation that contains prompt-shaped text.
+        wire = (b'A\xff\xfb\x01\xff\xfc\x02B\xff\xfd\x03\xff\xfe\x04'
+                b'\xff\xffC\xff\xf1\xff\xfa\x18# \xff\xffX\xff\xf0D')
+        partitions = [[wire], [bytes([byte]) for byte in wire]]
+        partitions.extend([wire[:i], wire[i:]] for i in range(1, len(wire)))
+        for chunks in partitions:
+            with self.subTest(chunks=chunks):
+                conn = Mock()
+                conn.recv.side_effect = chunks + [b'']
+                console = protocol.TelnetConsole(conn)
+                self.assertEqual(b''.join(console.read() for _ in chunks), b'AB\xffCD')
+                with self.assertRaises(EOFError):
+                    console.read()
+
+    def test_interrupted_console(self):
+        reader, writer = socket.socketpair()
+        with reader, writer:
+            console = protocol.TelnetConsole(reader)
+            reader.setblocking(False)
+            with self.assertRaises(BlockingIOError):
+                console.read()
+            writer.sendall(b'prefix\xff')
+            self.assertEqual(console.read(), b'prefix')
+            writer.shutdown(socket.SHUT_WR)
+            with self.assertRaises(EOFError):
+                console.read()
+
+    def test_command_transcript_respects_guest_echo(self):
+        for echo in (True, False):
+            line, raw = self.frame('result\n', echo=echo)
+            expected = ('./a.out one\n' if echo else '') + 'result\n'
+            self.assertEqual(protocol.program_output(raw, line, self.marker, show_command='./a.out one'), expected)
 
     def test_round_trip(self):
         for output in ('', 'OK\n', 'no newline', '# ', '# OK\n', '\n\n', 'A\0B'):
@@ -75,6 +112,14 @@ class ConsoleProtocol(unittest.TestCase):
         self.assertFalse(protocol.compile_failure(output, False, 'compiler stack exhausted'))
         self.assertFalse(protocol.compile_failure(b'echo b: program exceeds 16 KB\n', False))
         self.assertFalse(protocol.compile_failure(b'b: program exceeds 16 KB extra\n', False))
+
+    def test_unresolved_relocation_failure(self):
+        for diagnostic in ('unresolved assembler relocation', 'missing assembler relocation',
+                           'truncated assembler relocation'):
+            output = b'I\nII\n' + f'b: {diagnostic}\n'.encode()
+            self.assertTrue(protocol.compile_failure(output, False, diagnostic))
+            self.assertFalse(protocol.compile_failure(output, True, diagnostic))
+            self.assertFalse(protocol.compile_failure(output, False, 'different error'))
 
     def test_stage_chunks(self):
         raw = b'command echo\r\nBCC_STAGE templates\r\nBCC_STAGE library\n'

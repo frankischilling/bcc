@@ -1,33 +1,29 @@
-/* cat.b - concatenate stdin (or argv files) to stdout.  V1 utility port. */
-buf[64];          /* 128-byte read buffer (vector size = 64 words) */
-
+/* Concatenate the named files, or copy standard input when there are none. */
 cpfd(fd) {
-	extrn read, write, buf;
-	auto n;
-	while (1) {
-		n = read(fd, buf, 128);
-		if (n <= 0) return;
-		write(1, buf, n);
-	}
+    extrn read, write, char, lchar;
+    auto buf 64, n, k, i;
+    while ((n=read(fd,buf,128))>0) {
+        while (n) {
+            k=write(1,buf,n);
+            if (k<=0) return(1);
+            n=-k;
+            i=0;
+            while (i<n) { lchar(buf,i,char(buf,k+i)); i++; }
+        }
+    }
+    return(n<0);
 }
 
 main() {
-	extrn argv, open, close, cpfd, write;
-	auto i, n, fd;
-	n = argv[0];
-	if (n == 0) {
-		cpfd(0);
-		return;
-	}
-	i = 1;
-	while (i <= n) {
-		fd = open(argv[i], 0);
-		if (fd < 0) {
-			write(1, "cat: open*n", 10);
-			return;
-		}
-		cpfd(fd);
-		close(fd);
-		i = i + 1;
-	}
+    extrn argv, open, close, cpfd, write;
+    auto i, fd, status;
+    if (argv[0]==1) return(cpfd(0));
+    i=2;
+    while (i<=argv[0]) {
+        fd=open(argv[i++],0);
+        if (fd<0) { write(2,"cat: open*n",10); return(1); }
+        status=cpfd(fd);
+        if (close(fd)<0 | status) return(1);
+    }
+    return(0);
 }

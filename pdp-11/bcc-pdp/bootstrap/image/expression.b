@@ -25,6 +25,15 @@ atom1(){
     }
     fatal("expected expression");
 }
+/* KE11-A logical shifts take a signed six-bit count. */
+asmshift(v,n,op){
+    if(op==262)n= -n;
+    n=n&63;
+    if(n>=32)n=n-64;
+    if(n< -15|n>15)return(0);
+    if(n<0)return((v&65535)>>(-n));
+    return(norm16(v<<n));
+}
 isop(op){return(op=='+'|op=='-'|op=='**'|op=='/'|op=='%'|op=='&'|op=='|'|op=='!'|op=='^'|op==261|op==262);}
 expr(){
     extrn tok,etype;
@@ -40,8 +49,7 @@ expr(){
         if(op=='&')left=left&right;
         if(op=='|')left=left|right;
         if(op=='!')left=left+(-1-right);
-        if(op==261){if(right<0|right>15)left=0;else left=left<<right;}
-        if(op==262){if(right<0|right>15)left=0;else left=(left&65535)>>right;}
+        if(op==261|op==262)left=asmshift(left,right,op);
         if(op=='^')kind=rkind;
         else if(kind==1|rkind==1)kind=1;
         else if(op=='-'&kind==3&rkind==3)kind=2;

@@ -158,11 +158,15 @@ seconds-since-1970 interface.
 
 ## Terminal and signal limits
 
-The host `gtty` and `stty` wrappers currently expose three host `termios`
-flag fields: input, output, and local flags. These are not the V1 terminal
-control-word layout. Native wrappers call the restored kernel, while the
-fast emulator stubs tty operations. Test tty behavior in the full system;
-do not infer it from a fast test passing.
+The host `gtty` and `stty` wrappers expose POSIX input, output and local
+flags. Unix V1 uses DC-11 receiver and transmitter register words followed
+by a line-mode word. A zero register argument leaves that register alone.
+On the restored kernel, setting octal 010 enabled echo and clearing it
+suppressed echo. Both settings delivered the input character to a program
+reading in raw mode. The November 1971 manual gives the opposite meaning
+for 010. The fast emulator stubs these calls.
+[Terminal evidence](../docs/historical-audit.md#terminal-mode-and-echo)
+and [host mapping question](https://github.com/frankischilling/bcc/issues/30).
 
 Host `intr(0)` ignores SIGINT and `intr(1)` restores its default termination
 behavior, matching the two special values in the historical syscall.

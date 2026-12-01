@@ -4,4 +4,5 @@
 main() {
 	extrn printf;
 	printf("d=%d o=%o c=%c s=%s*n", 42, 42, 'A', "hello");
+	return(0);
 }
