@@ -1,0 +1,63 @@
+name: Prepare the Unix V1 simulator
+description: Reuse the pinned SIMH binary on matching runners
+inputs:
+  tuned:
+    description: Enable host CPU tuning and link-time optimization
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Identify the simulator build inputs
+      id: inputs
+      shell: bash
+      env:
+        TUNED: ${{ inputs.tuned }}
+      run: |
+        fingerprint=$({
+          git -C pdp-11/unix-v1/tools/simh rev-parse HEAD
+          sha256sum "$GITHUB_ACTION_PATH/action.yml" | cut -d ' ' -f 1
+          printf '%s\n' "${ImageOS:-}" "${ImageVersion:-}" "$TUNED"
+          uname -m
+          gcc --version
+          ldd --version
+          if [ "$TUNED" = true ]; then
+            gcc -Q -march=native --help=target
+          fi
+        } | sha256sum)
+        printf 'key=simh-pdp11-v1-%s\n' "${fingerprint%% *}" >> "$GITHUB_OUTPUT"
+    - name: Restore the simulator binary
+      id: cache
+      uses: actions/cache/restore@v5
+      continue-on-error: true
+      with:
+        path: pdp-11/unix-v1/tools/simh/BIN/pdp11
+        key: ${{ steps.inputs.outputs.key }}
+    - name: Verify or build the simulator
+      shell: bash
+      env:
+        TUNED: ${{ inputs.tuned }}
+        CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+      run: |
+        tools=pdp-11/unix-v1/tools
+        binary=$tools/simh/BIN/pdp11
+        if [ "$CACHE_HIT" = true ] && [ -x "$binary" ] && "$binary" RegisterSanityCheck </dev/null; then
+          echo 'Using cached SIMH'
+          # Git checkout timestamps are newer than the cached build.
+          touch "$binary"
+        else
+          rm -f -- "$binary"
+          options=()
+          if [ "$TUNED" = true ]; then
+            options+=('OPTIMIZE=-O3 -DNDEBUG=1 -march=native' 'LTO=1')
+          fi
+          make -C "$tools/simh" NOVIDEO=1 "${options[@]}" pdp11
+        fi
+        test -x "$binary"
+        ln -sf simh/BIN/pdp11 "$tools/pdp11"
+    - name: Save the simulator binary
+      if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      continue-on-error: true
+      with:
+        path: pdp-11/unix-v1/tools/simh/BIN/pdp11
+        key: ${{ steps.inputs.outputs.key }}

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Compare B-written native images with the pinned assembler and image converter."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -46,13 +48,31 @@ def shift_vectors():
     return ('\n'.join(lines) + '\n').encode(), header + struct.pack(f'<{len(words)}H', *words)
 
 
+def compare_vm(case, tools, image):
+    model, command, name, files, expected = case
+    with tempfile.TemporaryDirectory(prefix='vm-case-', dir=tools) as directory:
+        work = Path(directory)
+        for filename, data in files.items():
+            (work / filename).write_bytes(data)
+        (work / 'code.vm').write_bytes(image)
+        (work / 'heap.vm').write_bytes(bytes(16384))
+        process = run([*command, 'code.vm', 'output', *files], work, timeout=1800 if name == 'engine' else 600)
+        require(process)
+        if process.stdout or process.stderr or (work / 'output').read_bytes() != expected:
+            raise AssertionError((model, name, 'VM native image differs'))
+    return f'{model}/{name}'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--bcc', type=Path, default=PROJECT / 'bcc')
     parser.add_argument('--vm', action='store_true', help='also check selected inputs in both execution models')
     parser.add_argument('--engine-vm', action='store_true',
                         help='also reconstruct the full native engine in both VMs (slow)')
+    parser.add_argument('--jobs', type=int, default=1, help='parallel VM comparisons')
     args = parser.parse_args()
+    if args.jobs < 1:
+        parser.error('--jobs must be positive')
     source = source_text('image')
     rejects = json.loads((ROOT / 'image/fixtures/reject.json').read_text())
     passed = rejected = 0
@@ -133,24 +153,20 @@ def main():
                 passed += 1
                 print(f'PASS: image/{word}/reject/{name}', flush=True)
         if args.vm or args.engine_vm:
-            (work / 'code.vm').write_bytes(seed_image('image', work, source=source)[0])
+            image, _, _ = seed_image('image', work, source=source)
             build(work / 'native-vm')
             build(work / 'host-vm', host=args.bcc)
+            vm_cases = []
             for (name, files), expected in zip(cases, references):
                 if name not in ('hello', 't02_arith', 't32_time_registers', 't115_literal_backslash') and not (args.engine_vm and name == 'engine'):
                     continue
-                for filename, data in files.items():
-                    (work / filename).write_bytes(data)
                 for model, command in [('native', [work / 'apout', work / 'native-vm']),
                                        ('host16', [work / 'host-vm'])]:
-                    (work / 'heap.vm').write_bytes(bytes(16384))
-                    (work / 'output').unlink(missing_ok=True)
-                    process = run([*command, 'code.vm', 'output', *files], work, timeout=1800 if name == 'engine' else 600)
-                    require(process)
-                    if process.stdout or process.stderr or (work / 'output').read_bytes() != expected:
-                        raise AssertionError((model, name, 'VM native image differs'))
+                    vm_cases.append((model, command, name, files, expected))
+            with ThreadPoolExecutor(max_workers=args.jobs) as workers:
+                for name in workers.map(partial(compare_vm, tools=work, image=image), vm_cases):
                     passed += 1
-                    print(f'PASS: image-vm/{model}/{name}', flush=True)
+                    print(f'PASS: image-vm/{name}', flush=True)
     print(f'Rejection fixtures excluded from image comparisons: {rejected}')
     print(f'Results: {passed} passed, 0 failed')
     return 0
