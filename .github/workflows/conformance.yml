@@ -22,8 +22,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check CI result gates
         run: python3 tests/test_ci_gate.py
-      - name: Verify the wiki publication source
-        run: python3 tests/test_wiki_sync.py
+      - name: Check the historical archive and wiki tools
+        run: |
+          python3 tests/test_wiki_sync.py
+          python3 tests/test_archive_fetch.py
       - name: Build the host compiler
         run: make CC=${{ matrix.cc }}
       - name: Run host and emitted-assembly tests
