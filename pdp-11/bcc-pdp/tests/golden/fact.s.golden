@@ -47,8 +47,8 @@ L30000:
 L30000f = 0.
 
 .text
-	.globl	_atoi
-_atoi:
+	.globl	_main
+_main:
 	.+2
 	mov	r5, -(sp)
 	mov	sp, r5
@@ -57,33 +57,88 @@ _atoi:
 	sub	$2., r0
 	asr	r0
 	10046
-	mov	$0., r0
+	mov	$5., r0
 	mov	(sp)+, r1
 	asl	r1
 	mov	r0, (r1)
+	mov	_argv, r0
+	10046
+	mov	$0., r0
+	mov	(sp)+, r1
+	add	r1, r0
+	asl	r0
+	mov	(r0), r0
+	10046
+	mov	$2., r0
+	cmp	(sp)+, r0
+	ble	L3
+	mov	$1, r0
+	jmp	L4
+L3:
+	clr	r0
+L4:
+	tst	r0
+	bne	1f
+	jmp	L5
+1:
+	mov	$L30002v, r0
+	clc
+	ror	r0
+	asl	r0
+	mov	(r0), r0
+	jmp	(r0)
+L5:
+	mov	_argv, r0
+	10046
+	mov	$0., r0
+	mov	(sp)+, r1
+	add	r1, r0
+	asl	r0
+	mov	(r0), r0
+	10046
+	mov	$2., r0
+	cmp	(sp)+, r0
+	bne	L6
+	mov	$1, r0
+	jmp	L7
+L6:
+	clr	r0
+L7:
+	tst	r0
+	bne	1f
+	jmp	L8
+1:
 	mov	r5, r0
 	sub	$4., r0
+	asr	r0
+	10046
+	mov	r5, r0
+	sub	$2., r0
 	asr	r0
 	10046
 	mov	$0., r0
 	mov	(sp)+, r1
 	asl	r1
 	mov	r0, (r1)
-L3:
-	mov	$1., r0
-	tst	r0
-	bne	1f
-	jmp	L4
-1:
+	mov	(sp)+, r1
+	asl	r1
+	mov	r0, (r1)
+L9:
 	mov	r5, r0
 	sub	$6., r0
 	asr	r0
 	10046
 	mov	_char, r0
 	10046
-	mov	4.(r5), r0
+	mov	_argv, r0
 	10046
-	mov	-2.(r5), r0
+	mov	$2., r0
+	mov	(sp)+, r1
+	add	r1, r0
+	asl	r0
+	mov	(r0), r0
+	10046
+	mov	-4.(r5), r0
 	10046
 	mov	0.(sp), r0
 	mov	2.(sp), r1
@@ -95,45 +150,58 @@ L3:
 	mov	(sp)+, r1
 	asl	r1
 	mov	r0, (r1)
-	mov	-6.(r5), r0
 	10046
-	mov	$48., r0
+	mov	$0., r0
 	cmp	(sp)+, r0
-	bge	L5
+	beq	L11
 	mov	$1, r0
-	jmp	L6
-L5:
+	jmp	L12
+L11:
 	clr	r0
-L6:
-	tst	r0
-	bne	1f
-	jmp	L7
-1:
-	mov	-4.(r5), r0
-	jmp	L30001
-L7:
-	mov	-6.(r5), r0
-	10046
-	mov	$57., r0
-	cmp	(sp)+, r0
-	ble	L8
-	mov	$1, r0
-	jmp	L9
-L8:
-	clr	r0
-L9:
+L12:
 	tst	r0
 	bne	1f
 	jmp	L10
 1:
-	mov	-4.(r5), r0
-	jmp	L30001
-L10:
+	mov	-6.(r5), r0
+	10046
+	mov	$48., r0
+	cmp	(sp)+, r0
+	bge	L13
+	mov	$1, r0
+	jmp	L14
+L13:
+	clr	r0
+L14:
+	10046
+	mov	-6.(r5), r0
+	10046
+	mov	$57., r0
+	cmp	(sp)+, r0
+	ble	L15
+	mov	$1, r0
+	jmp	L16
+L15:
+	clr	r0
+L16:
+	mov	(sp)+, r1
+	bis	r1, r0
+	tst	r0
+	bne	1f
+	jmp	L17
+1:
+	mov	$L30002v, r0
+	clc
+	ror	r0
+	asl	r0
+	mov	(r0), r0
+	jmp	(r0)
+L17:
 	mov	r5, r0
-	sub	$4., r0
+	sub	$2., r0
 	asr	r0
 	10046
-	mov	-4.(r5), r0
+	mov	-2.(r5), r0
 	10046
 	mov	$10., r0
 	mov	r0, -(sp)
@@ -150,84 +218,56 @@ L10:
 	mov	(sp)+, r1
 	asl	r1
 	mov	r0, (r1)
-	mov	r5, r0
-	sub	$2., r0
-	asr	r0
-	10046
 	mov	-2.(r5), r0
 	10046
-	mov	$1., r0
-	mov	(sp)+, r1
-	add	r1, r0
-	mov	(sp)+, r1
-	asl	r1
-	mov	r0, (r1)
-	jmp	L3
-L4:
-L30001:
-	mov	r5, sp
-	mov	(sp)+, r5
-	rts	pc
-L30001f = 6.
-
-.text
-	.globl	_main
-_main:
-	.+2
-	mov	r5, -(sp)
-	mov	sp, r5
-	sub	$L30002f, sp
-	mov	_argv, r0
-	10046
-	mov	$0., r0
-	mov	(sp)+, r1
-	add	r1, r0
-	asl	r0
-	mov	(r0), r0
-	10046
-	mov	$1., r0
+	mov	$7., r0
 	cmp	(sp)+, r0
-	blt	L11
+	ble	L18
 	mov	$1, r0
-	jmp	L12
-L11:
+	jmp	L19
+L18:
 	clr	r0
-L12:
+L19:
 	tst	r0
 	bne	1f
-	jmp	L13
+	jmp	L20
 1:
-	mov	r5, r0
-	sub	$2., r0
-	asr	r0
-	10046
-	mov	_atoi, r0
-	10046
-	mov	_argv, r0
-	10046
-	mov	$1., r0
-	mov	(sp)+, r1
-	add	r1, r0
+	mov	$L30002v, r0
+	clc
+	ror	r0
 	asl	r0
 	mov	(r0), r0
-	10046
-	mov	2.(sp), r0
-	jsr	pc, (r0)
-	add	$4., sp
-	mov	(sp)+, r1
-	asl	r1
-	mov	r0, (r1)
-	jmp	L14
-L13:
+	jmp	(r0)
+L20:
 	mov	r5, r0
-	sub	$2., r0
+	sub	$4., r0
 	asr	r0
-	10046
-	mov	$5., r0
-	mov	(sp)+, r1
-	asl	r1
-	mov	r0, (r1)
-L14:
+	asl	r0
+	mov	r0, r1
+	mov	(r1), r0
+	inc	(r1)
+	jmp	L9
+L10:
+	mov	-4.(r5), r0
+	tst	r0
+	bne	L21
+	mov	$1, r0
+	jmp	L22
+L21:
+	clr	r0
+L22:
+	tst	r0
+	bne	1f
+	jmp	L23
+1:
+	mov	$L30002v, r0
+	clc
+	ror	r0
+	asl	r0
+	mov	(r0), r0
+	jmp	(r0)
+L23:
+L8:
 	mov	_printn, r0
 	10046
 	mov	_fact, r0
@@ -254,11 +294,32 @@ L14:
 	mov	2.(sp), r0
 	jsr	pc, (r0)
 	add	$4., sp
+	mov	$0., r0
+	jmp	L30001
 L30002:
+	mov	_putstr, r0
+	10046
+
+.text
+	jmp	LS0
+S0:
+	.byte	117.,115.,97.,103.,101.,58.,32.,102.,97.,99.,116.,32.,91.,48.,45.,55.,93.,10.,4.
+	.even
+LS0:
+	mov	$S0, r0
+	asr	r0
+	10046
+	mov	2.(sp), r0
+	jsr	pc, (r0)
+	add	$4., sp
+	mov	$1., r0
+	jmp	L30001
+L30001:
 	mov	r5, sp
 	mov	(sp)+, r5
 	rts	pc
-L30002f = 2.
+L30001f = 6.
+L30002v:	L30002
 
 .globl .bend
 .bend:

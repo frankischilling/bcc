@@ -87,6 +87,19 @@ L6:
 	bne	1f
 	jmp	L4
 1:
+	mov	-2.(r5), r0
+	tst	r0
+	bne	1f
+	jmp	L7
+1:
+	mov	_putchar, r0
+	10046
+	mov	$32., r0
+	10046
+	mov	2.(sp), r0
+	jsr	pc, (r0)
+	add	$4., sp
+L7:
 	mov	_printn, r0
 	10046
 	mov	_fib, r0
@@ -106,13 +119,6 @@ L6:
 	mov	4.(sp), r0
 	jsr	pc, (r0)
 	add	$6., sp
-	mov	_putchar, r0
-	10046
-	mov	$32., r0
-	10046
-	mov	2.(sp), r0
-	jsr	pc, (r0)
-	add	$4., sp
 	mov	r5, r0
 	sub	$2., r0
 	asr	r0
@@ -134,6 +140,8 @@ L4:
 	mov	2.(sp), r0
 	jsr	pc, (r0)
 	add	$4., sp
+	mov	$0., r0
+	jmp	L30001
 L30001:
 	mov	r5, sp
 	mov	(sp)+, r5
