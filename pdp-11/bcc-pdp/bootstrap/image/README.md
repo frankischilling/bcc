@@ -28,7 +28,9 @@ absolute and text-relative expressions, `.text`, `.globl`, `.byte`, `.even`,
 angle-quoted byte strings, and forward location-counter padding. Names use
 seven significant characters and ignore case. Expressions follow the early
 assembler's left-to-right evaluation, with square brackets for grouping.
-The native runtime's `ac` and `mq` names refer to the KE11 hardware registers.
+The assembler masks logical shift counts to six bits. Bit 5 reverses the
+direction. Shifting a zero-extended word by 16 or more places yields zero
+in the low word. The native runtime's `ac` and `mq` names refer to the KE11 hardware registers.
 
 This is not a general replacement for the historical assembler. It does not
 produce relocatable objects or support separate data/BSS sections, conditional

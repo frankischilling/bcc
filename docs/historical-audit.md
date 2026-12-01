@@ -75,6 +75,18 @@ release the remaining storage. The historical vector contains NUL-terminated
 Unix argument strings. The compatibility accessor returns a separate copy
 with the B end marker.
 
+### Assembler shift counts
+
+The November 1971 `as(I)` entry defines logical right shift. Section 2.2.4 of
+the KE11-A manual specifies a signed six-bit shift count. The pinned assembler
+running inside Unix V1 honors both rules. For example, `3\<177777` gives one,
+and `1\<40` gives zero (octal constants). The B image writer used to return
+zero for every count outside 0–15. It now masks the count and handles both
+directions. The application emulator retains the original word at a count of
+octal 40. A separate test checks the B writer against the hardware rule.
+The 280-expression comparison used the same assembler inputs under apout and
+inside Unix V1. The two runs differed in 12 output words at that boundary.
+
 ### Generated expressions
 
 The differential corpus uses the same B source for each compiler. An

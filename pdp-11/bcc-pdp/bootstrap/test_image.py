@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -29,6 +30,20 @@ def run(command, work, timeout=180):
 def require(process):
     if process.returncode:
         raise RuntimeError((process.returncode, process.stdout, process.stderr))
+
+
+def shift_vectors():
+    lines = ['..=40014']
+    words = []
+    for value in (0, 1, 0x4001, 0x8000, 0xffff):
+        for count in (*range(64), 64, 65, 0xfffe, 0xffff):
+            for spelling, direction in (('\\<', 1), ('\\>', -1)):
+                lines.append(f'{value:o}{spelling}{count:o}')
+                distance = ((direction * count + 32) % 64) - 32
+                result = value << distance if distance >= 0 else value >> -distance
+                words.append(result & 0xffff)
+    header = struct.pack('<6H', 0o405, 12 + len(words) * 2, 0, 0, 0, 0)
+    return ('\n'.join(lines) + '\n').encode(), header + struct.pack(f'<{len(words)}H', *words)
 
 
 def main():
@@ -91,6 +106,11 @@ def main():
             validate_assembler_output(process.stdout, process.stderr)
             references.append(native_image((work / 'a.out').read_bytes()))
         (work / 'writer.b').write_text(source)
+        # apout retains the input for a 32-place KE11-A shift. Use the
+        # hardware count rule for this additional image comparison.
+        shifts, shifted_image = shift_vectors()
+        cases.append(('shifts', {'input.s': shifts}))
+        references.append(shifted_image)
         for word in ('16', '32', 'host'):
             executable = work / ('writer-' + word)
             subprocess.run([str(args.bcc.resolve()), '--strict', '--pedantic', '--word=' + word,
