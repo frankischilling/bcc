@@ -14,6 +14,29 @@ def main():
     passed = failed = 0
     with tempfile.TemporaryDirectory(prefix='bcc-object-output-') as directory:
         root = Path(directory)
+        first = root/'a.out'
+        first.write_text('first(){return("a*0b**c");}\n')
+        second = root/'second.b'
+        second.write_text('second(){return(7); }\n')
+        for flag, expected in [('--dump-ast', b'FUNC second'), ('--dump-tokens', b"'second'")]:
+            command = [compiler, flag, first.name, second.name]
+            result = subprocess.run(command, cwd=root, capture_output=True, timeout=10)
+            bad = root/'bad.b'
+            bad.write_text('bad(){return("unclosed);}')
+            failure = subprocess.run([*command[:3], bad.name], cwd=root, capture_output=True, timeout=10)
+            ok = (result.returncode == 0 and expected in result.stdout and b'a*0b**c' in result.stdout
+                  and failure.returncode > 0 and b'bad.b' in failure.stderr)
+            print(f'{"PASS" if ok else "FAIL"}: {flag}/multiple-inputs')
+            if not ok: print(result, failure)
+            passed += ok
+            failed += not ok
+        for flag in ('-S', '--asm'):
+            result = subprocess.run([compiler, flag, first.name], cwd=root, capture_output=True, timeout=30)
+            ok = result.returncode == 0 and bool(result.stdout) and first.read_text().startswith('first()')
+            print(f'{"PASS" if ok else "FAIL"}: {flag}/stdout-source')
+            if not ok: print(result.stderr)
+            passed += ok
+            failed += not ok
         for bits in ('host', '16'):
             for inline in (False, True):
                 work = root/f'{bits}-{inline}'; work.mkdir()

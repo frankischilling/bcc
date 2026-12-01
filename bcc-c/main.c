@@ -1,5 +1,6 @@
 /* main.c - main driver and file I/O */
 
+#define _DEFAULT_SOURCE 1
 #include "bcc.h"
 #include <libgen.h>  /* For dirname() */
 #include <sys/stat.h>  /* For stat() */
@@ -194,7 +195,9 @@ int run_gcc_multi(Vec *cfiles, const char *out_exe, int compile_only, int debug,
     if (pid == 0) { execvp("gcc", (char *const*)argv); _exit(127); }
 
     int st = 0;
-    if (waitpid(pid, &st, 0) < 0) { free(argv); return 1; }
+    pid_t waited;
+    do { waited = waitpid(pid, &st, 0); } while (waited < 0 && errno == EINTR);
+    if (waited < 0) { free(argv); return 1; }
     free(argv);
     if (WIFEXITED(st)) return WEXITSTATUS(st);
     return 1;
@@ -257,21 +260,17 @@ char *compile_b_to_c(const char *in_path, int byteptr, int no_line, int verbose,
         out = fopen(cfile, "w");
         if (!out) dief("cannot open '%s': %s", cfile, strerror(errno));
     } else {
-        /* Generate temp file */
-        char tmpc_tmpl[] = "/tmp/bcc_XXXXXX";
-        int fd = mkstemp(tmpc_tmpl);
-        if (fd < 0) dief("mkstemp failed: %s", strerror(errno));
-        out = fdopen(fd, "wb");
-        if (!out) dief("fdopen failed");
-
-        /* Rename to .c extension */
-        cfile = (char*)malloc(strlen(tmpc_tmpl) + 3);
+        cfile = strdup("/tmp/bcc_XXXXXX.c");
         if (!cfile) dief("out of memory");
-        sprintf(cfile, "%s.c", tmpc_tmpl);
-        close_output(out, tmpc_tmpl);
-        if (rename(tmpc_tmpl, cfile) != 0) dief("rename temp failed: %s", strerror(errno));
-        out = fopen(cfile, "w");
-        if (!out) dief("cannot reopen '%s': %s", cfile, strerror(errno));
+        int fd = mkstemps(cfile, 2);
+        if (fd < 0) dief("cannot create temporary C file: %s", strerror(errno));
+        out = fdopen(fd, "w");
+        if (!out) {
+            int error = errno;
+            close(fd);
+            unlink(cfile);
+            dief("cannot open temporary C stream: %s", strerror(error));
+        }
     }
 
     emit_program_c_ext(out, prog, in_path, byteptr, no_line, word_bits, use_libb);
@@ -477,9 +476,22 @@ static int run_main(int argc, char **argv) {
         return 2;
     }
 
+    int stdout_only = emit_asm_only || emit_c_only;
+    if (!stdout_only && !emit_c_to_file && (dump_tokens || (dump_ast && !dump_c))) {
+        ArenaMark inputs = arena_mark(g_compilation_arena);
+        for (size_t i = 0; i < in_paths.len; i++) {
+            compile_b_to_c(in_paths.data[i], byteptr, no_line, verbose,
+                           dump_tokens, dump_ast, 0, 0, NULL, word_bits, use_libb);
+            arena_rewind(g_compilation_arena, inputs);
+        }
+        arena_free(g_compilation_arena);
+        g_compilation_arena = NULL;
+        return 0;
+    }
+
     int named_output = out_path != NULL;
     Vec object_paths = {0};
-    if (compile_only) {
+    if (compile_only && !stdout_only && !emit_c_to_file) {
         if (named_output && in_paths.len != 1)
             dief("-c with -o requires exactly one input");
         for (size_t i = 0; i < in_paths.len; ++i) {
@@ -495,9 +507,9 @@ static int run_main(int argc, char **argv) {
     if (!out_path) {
         out_path = "a.out";
     }
-    if (!compile_only) protect_input(out_path, &in_paths);
+    if (!stdout_only && (emit_c_to_file || !compile_only)) protect_input(out_path, &in_paths);
 
-    if (in_paths.len > 1 && !dump_tokens && !(dump_ast && !dump_c)) {
+    if (in_paths.len > 1) {
         for (size_t i = 0; i < in_paths.len; i++) {
             collect_known_symbols_from_file((const char*)in_paths.data[i], word_bits);
         }
@@ -618,13 +630,6 @@ static int run_main(int argc, char **argv) {
                                      emit_c, emit_c_path, word_bits, use_libb);
 
         if (emit_c_path) free(emit_c_path);
-
-        if (!cfile) {
-            /* compile_b_to_c returns NULL for token or AST dumps without C dump */
-            arena_free(g_compilation_arena);
-            g_compilation_arena = NULL;
-            return 0;
-        }
 
         vec_push(&cfiles, cfile);
         if (verbose) fprintf(stderr, "Compiled %s -> %s\n", in_path, cfile);

@@ -2,141 +2,90 @@
 	.text
 	.section	.rodata.str1.1,"aMS",@progbits,1
 .LC0:
-	.string	"Tokens:\n"
-	.section	.rodata.str1.8,"aMS",@progbits,1
-	.align 8
+	.string	"*0"
 .LC1:
-	.string	"  (cannot re-read file for token dump)\n"
-	.section	.rodata.str1.1
+	.string	"*e"
+.LC2:
+	.string	"*t"
 .LC3:
-	.string	"  %s"
-.LC4:
-	.string	" '%s'"
-.LC5:
-	.string	" %ld"
-.LC6:
-	.string	" at %s:%d:%d\n"
-.LC7:
-	.string	"\n"
+	.string	"*n"
 	.text
 	.p2align 4
-	.globl	dump_token_stream
-	.type	dump_token_stream, @function
-dump_token_stream:
+	.type	dump_string, @function
+dump_string:
 .LFB50:
 	.cfi_startproc
-	endbr64
 	pushq	%r15
 	.cfi_def_cfa_offset 16
 	.cfi_offset 15, -16
-	leaq	.LC0(%rip), %rsi
+	leaq	.LC2(%rip), %r15
 	pushq	%r14
 	.cfi_def_cfa_offset 24
 	.cfi_offset 14, -24
+	leaq	.LC3(%rip), %r14
 	pushq	%r13
 	.cfi_def_cfa_offset 32
 	.cfi_offset 13, -32
+	leaq	.LC0(%rip), %r13
 	pushq	%r12
 	.cfi_def_cfa_offset 40
 	.cfi_offset 12, -40
+	movq	%rdi, %r12
+	movl	%edx, %edi
 	pushq	%rbp
 	.cfi_def_cfa_offset 48
 	.cfi_offset 6, -48
+	movl	%edx, %ebp
 	pushq	%rbx
 	.cfi_def_cfa_offset 56
 	.cfi_offset 3, -56
-	movq	%rdi, %rbx
-	movl	$2, %edi
-	subq	$152, %rsp
-	.cfi_def_cfa_offset 208
-	movq	%fs:40, %rax
-	movq	%rax, 136(%rsp)
-	xorl	%eax, %eax
-	call	__printf_chk@PLT
-	movq	32(%rbx), %rdi
-	leaq	24(%rsp), %rsi
-	call	read_file_all@PLT
-	movq	%rax, 8(%rsp)
-	testq	%rax, %rax
-	je	.L18
-	movq	8(%rsp), %rax
-	leaq	32(%rsp), %rbp
-	movq	$0, 48(%rsp)
-	movq	%rbp, %rsi
-	movq	%rax, 32(%rsp)
-	movq	24(%rsp), %rax
-	movq	%rax, 40(%rsp)
-	movq	.LC2(%rip), %rax
-	movq	%rax, 56(%rsp)
-	movq	32(%rbx), %rax
-	leaq	80(%rsp), %rbx
-	movq	%rbx, %rdi
-	movq	%rax, 64(%rsp)
-	call	lx_next@PLT
-	movl	80(%rsp), %r14d
-	movq	88(%rsp), %r15
-	testl	%r14d, %r14d
-	je	.L4
-	leaq	.LC3(%rip), %r13
-	leaq	.LC6(%rip), %r12
-	jmp	.L7
+	subq	$24, %rsp
+	.cfi_def_cfa_offset 80
+	movq	%rsi, 8(%rsp)
+	movq	stdout(%rip), %rsi
+	call	putc@PLT
+	movq	8(%rsp), %rcx
+	leaq	(%r12,%rcx), %rbx
+	testq	%rcx, %rcx
+	jne	.L13
+	jmp	.L14
 	.p2align 4,,10
 	.p2align 3
-.L6:
-	movl	124(%rsp), %r8d
-	movl	120(%rsp), %ecx
-	movq	%r12, %rsi
-	xorl	%eax, %eax
-	movq	128(%rsp), %rdx
-	movl	$2, %edi
-	call	__printf_chk@PLT
-	movq	%rbp, %rsi
-	movq	%rbx, %rdi
-	call	lx_next@PLT
-	movl	80(%rsp), %r14d
-	movq	88(%rsp), %r15
-	testl	%r14d, %r14d
-	je	.L4
-.L7:
-	movl	%r14d, %edi
-	call	tk_name@PLT
-	movq	%r13, %rsi
-	movl	$2, %edi
-	movq	%rax, %rdx
-	xorl	%eax, %eax
-	call	__printf_chk@PLT
-	testq	%r15, %r15
+.L21:
+	testb	%al, %al
 	je	.L5
-	movq	%r15, %rdx
-	leaq	.LC4(%rip), %rsi
-	movl	$2, %edi
-	xorl	%eax, %eax
-	call	__printf_chk@PLT
-.L5:
-	cmpl	$2, %r14d
-	jne	.L6
-	movq	112(%rsp), %rdx
-	leaq	.LC5(%rip), %rsi
-	movl	$2, %edi
-	xorl	%eax, %eax
-	call	__printf_chk@PLT
-	jmp	.L6
-	.p2align 4,,10
-	.p2align 3
-.L4:
-	movl	$2, %edi
-	leaq	.LC7(%rip), %rsi
-	xorl	%eax, %eax
-	call	__printf_chk@PLT
-	movq	8(%rsp), %rdi
-	call	free@PLT
-.L1:
-	movq	136(%rsp), %rax
-	subq	%fs:40, %rax
-	jne	.L19
-	addq	$152, %rsp
+	movzbl	%al, %edx
+	cmpb	$4, %al
+	jne	.L7
+	movl	$2, %edx
+	movl	$1, %esi
+	leaq	.LC1(%rip), %rdi
+	call	fwrite@PLT
+.L10:
+	addq	$1, %r12
+	cmpq	%r12, %rbx
+	je	.L14
+.L13:
+	movzbl	(%r12), %eax
+	movq	stdout(%rip), %rcx
+	cmpb	$9, %al
+	je	.L3
+	jle	.L21
+	cmpb	$10, %al
+	jne	.L22
+	movl	$2, %edx
+	movl	$1, %esi
+	movq	%r14, %rdi
+	addq	$1, %r12
+	call	fwrite@PLT
+	cmpq	%r12, %rbx
+	jne	.L13
+.L14:
+	movq	stdout(%rip), %rsi
+	addq	$24, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 56
+	movl	%ebp, %edi
 	popq	%rbx
 	.cfi_def_cfa_offset 48
 	popq	%rbp
@@ -149,49 +98,192 @@ dump_token_stream:
 	.cfi_def_cfa_offset 16
 	popq	%r15
 	.cfi_def_cfa_offset 8
-	ret
+	jmp	putc@PLT
 	.p2align 4,,10
 	.p2align 3
-.L18:
+.L3:
 	.cfi_restore_state
-	leaq	.LC1(%rip), %rsi
-	movl	$2, %edi
-	call	__printf_chk@PLT
-	jmp	.L1
-.L19:
-	call	__stack_chk_fail@PLT
+	movl	$2, %edx
+	movl	$1, %esi
+	movq	%r15, %rdi
+	call	fwrite@PLT
+	jmp	.L10
+	.p2align 4,,10
+	.p2align 3
+.L22:
+	movsbl	%al, %edx
+	cmpb	$42, %al
+	je	.L11
+	cmpl	%edx, %ebp
+	jne	.L7
+.L11:
+	movq	%rcx, %rsi
+	movl	$42, %edi
+	movl	%edx, 8(%rsp)
+	call	putc@PLT
+	movq	stdout(%rip), %rcx
+	movl	8(%rsp), %edx
+.L7:
+	movq	%rcx, %rsi
+	movl	%edx, %edi
+	call	putc@PLT
+	jmp	.L10
+	.p2align 4,,10
+	.p2align 3
+.L5:
+	movl	$2, %edx
+	movl	$1, %esi
+	movq	%r13, %rdi
+	call	fwrite@PLT
+	jmp	.L10
 	.cfi_endproc
 .LFE50:
+	.size	dump_string, .-dump_string
+	.section	.rodata.str1.1
+.LC4:
+	.string	"Tokens:\n"
+.LC5:
+	.string	"  %s"
+.LC6:
+	.string	" '%s'"
+.LC7:
+	.string	" %ld"
+.LC8:
+	.string	" at %s:%d:%d\n"
+	.text
+	.p2align 4
+	.globl	dump_token_stream
+	.type	dump_token_stream, @function
+dump_token_stream:
+.LFB51:
+	.cfi_startproc
+	endbr64
+	pushq	%r13
+	.cfi_def_cfa_offset 16
+	.cfi_offset 13, -16
+	leaq	.LC4(%rip), %rsi
+	xorl	%eax, %eax
+	pushq	%r12
+	.cfi_def_cfa_offset 24
+	.cfi_offset 12, -24
+	pushq	%rbp
+	.cfi_def_cfa_offset 32
+	.cfi_offset 6, -32
+	pushq	%rbx
+	.cfi_def_cfa_offset 40
+	.cfi_offset 3, -40
+	movq	%rdi, %rbx
+	movl	$2, %edi
+	subq	$8, %rsp
+	.cfi_def_cfa_offset 48
+	call	__printf_chk@PLT
+	movl	40(%rbx), %edi
+	testl	%edi, %edi
+	je	.L24
+	leaq	.LC5(%rip), %r12
+	leaq	.LC8(%rip), %rbp
+	leaq	.LC6(%rip), %r13
+	jmp	.L28
+	.p2align 4,,10
+	.p2align 3
+.L35:
+	movq	%r13, %rsi
+	movl	$2, %edi
+	xorl	%eax, %eax
+	call	__printf_chk@PLT
+.L26:
+	movl	80(%rbx), %ecx
+	movq	88(%rbx), %rdx
+	movq	%rbp, %rsi
+	movl	$2, %edi
+	movl	84(%rbx), %r8d
+	xorl	%eax, %eax
+	call	__printf_chk@PLT
+	movq	%rbx, %rdi
+	call	next@PLT
+	movl	40(%rbx), %edi
+	testl	%edi, %edi
+	je	.L24
+.L28:
+	call	tk_name@PLT
+	movq	%r12, %rsi
+	movl	$2, %edi
+	movq	%rax, %rdx
+	xorl	%eax, %eax
+	call	__printf_chk@PLT
+	movl	40(%rbx), %eax
+	cmpl	$3, %eax
+	je	.L34
+	movq	48(%rbx), %rdx
+	testq	%rdx, %rdx
+	jne	.L35
+	cmpl	$2, %eax
+	jne	.L26
+	movq	72(%rbx), %rdx
+	leaq	.LC7(%rip), %rsi
+	movl	$2, %edi
+	xorl	%eax, %eax
+	call	__printf_chk@PLT
+	jmp	.L26
+	.p2align 4,,10
+	.p2align 3
+.L34:
+	movq	stdout(%rip), %rsi
+	movl	$32, %edi
+	call	putc@PLT
+	movq	56(%rbx), %rsi
+	movq	48(%rbx), %rdi
+	movl	$39, %edx
+	call	dump_string
+	jmp	.L26
+	.p2align 4,,10
+	.p2align 3
+.L24:
+	movq	stdout(%rip), %rsi
+	addq	$8, %rsp
+	.cfi_def_cfa_offset 40
+	movl	$10, %edi
+	popq	%rbx
+	.cfi_def_cfa_offset 32
+	popq	%rbp
+	.cfi_def_cfa_offset 24
+	popq	%r12
+	.cfi_def_cfa_offset 16
+	popq	%r13
+	.cfi_def_cfa_offset 8
+	jmp	putc@PLT
+	.cfi_endproc
+.LFE51:
 	.size	dump_token_stream, .-dump_token_stream
 	.section	.rodata.str1.1
-.LC8:
-	.string	" "
 .LC9:
-	.string	"(null)\n"
+	.string	" "
 .LC10:
-	.string	"NUM %ld\n"
+	.string	"(null)\n"
 .LC11:
-	.string	"STR \"%s\"\n"
+	.string	"NUM %ld\n"
 .LC12:
-	.string	"VAR %s\n"
+	.string	"STR "
 .LC13:
-	.string	"UNARY %s\n"
+	.string	"VAR %s\n"
 .LC14:
-	.string	"BINARY %s\n"
+	.string	"UNARY %s\n"
 .LC15:
-	.string	"ASSIGN %s\n"
+	.string	"BINARY %s\n"
 .LC16:
-	.string	"INDEX\n"
+	.string	"ASSIGN %s\n"
 .LC17:
-	.string	"POST %s\n"
+	.string	"INDEX\n"
 .LC18:
+	.string	"POST %s\n"
+.LC19:
 	.string	"EXPR kind %d\n"
 	.text
 	.p2align 4
 	.globl	dump_expr
 	.type	dump_expr, @function
 dump_expr:
-.LFB52:
+.LFB53:
 	.cfi_startproc
 	endbr64
 	pushq	%r15
@@ -201,7 +293,7 @@ dump_expr:
 	pushq	%r14
 	.cfi_def_cfa_offset 24
 	.cfi_offset 14, -24
-	leaq	.L27(%rip), %r14
+	leaq	.L43(%rip), %r14
 	pushq	%r13
 	.cfi_def_cfa_offset 32
 	.cfi_offset 13, -32
@@ -209,7 +301,7 @@ dump_expr:
 	pushq	%r12
 	.cfi_def_cfa_offset 40
 	.cfi_offset 12, -40
-	leaq	.LC8(%rip), %r12
+	leaq	.LC9(%rip), %r12
 	pushq	%rbp
 	.cfi_def_cfa_offset 48
 	.cfi_offset 6, -48
@@ -219,26 +311,26 @@ dump_expr:
 	.cfi_offset 3, -56
 	subq	$8, %rsp
 	.cfi_def_cfa_offset 64
-.L21:
+.L37:
 	testl	%ebp, %ebp
-	jle	.L22
+	jle	.L38
 	xorl	%ebx, %ebx
 	.p2align 4,,10
 	.p2align 3
-.L23:
+.L39:
 	movq	%r12, %rsi
 	movl	$2, %edi
 	xorl	%eax, %eax
 	addl	$1, %ebx
 	call	__printf_chk@PLT
 	cmpl	%ebp, %ebx
-	jne	.L23
-.L22:
+	jne	.L39
+.L38:
 	testq	%r13, %r13
-	je	.L40
+	je	.L56
 	movl	0(%r13), %edx
 	cmpl	$8, %edx
-	ja	.L25
+	ja	.L41
 	movl	%edx, %eax
 	movslq	(%r14,%rax,4), %rax
 	addq	%r14, %rax
@@ -246,25 +338,25 @@ dump_expr:
 	.section	.rodata
 	.align 4
 	.align 4
-.L27:
-	.long	.L34-.L27
-	.long	.L33-.L27
-	.long	.L32-.L27
-	.long	.L25-.L27
-	.long	.L31-.L27
-	.long	.L30-.L27
-	.long	.L29-.L27
-	.long	.L28-.L27
-	.long	.L26-.L27
+.L43:
+	.long	.L50-.L43
+	.long	.L49-.L43
+	.long	.L48-.L43
+	.long	.L41-.L43
+	.long	.L47-.L43
+	.long	.L46-.L43
+	.long	.L45-.L43
+	.long	.L44-.L43
+	.long	.L42-.L43
 	.text
 	.p2align 4,,10
 	.p2align 3
-.L26:
+.L42:
 	movl	48(%r13), %edi
 	call	tk_name@PLT
-	leaq	.LC15(%rip), %rsi
+	leaq	.LC16(%rip), %rsi
 	movq	%rax, %rdx
-.L38:
+.L54:
 	movl	$2, %edi
 	xorl	%eax, %eax
 	call	__printf_chk@PLT
@@ -272,46 +364,46 @@ dump_expr:
 	movl	%r15d, %esi
 	call	dump_expr
 	movq	64(%r13), %r13
-.L35:
+.L51:
 	addl	$2, %ebp
 	addl	$2, %r15d
-	jmp	.L21
+	jmp	.L37
 	.p2align 4,,10
 	.p2align 3
-.L28:
+.L44:
+	movl	48(%r13), %edi
+	call	tk_name@PLT
+	leaq	.LC15(%rip), %rsi
+	movq	%rax, %rdx
+	jmp	.L54
+	.p2align 4,,10
+	.p2align 3
+.L45:
+	movl	48(%r13), %edi
+	call	tk_name@PLT
+	leaq	.LC18(%rip), %rsi
+	movl	$2, %edi
+	movq	%rax, %rdx
+	xorl	%eax, %eax
+	call	__printf_chk@PLT
+	movq	56(%r13), %r13
+	jmp	.L51
+	.p2align 4,,10
+	.p2align 3
+.L46:
 	movl	48(%r13), %edi
 	call	tk_name@PLT
 	leaq	.LC14(%rip), %rsi
+	movl	$2, %edi
 	movq	%rax, %rdx
-	jmp	.L38
+	xorl	%eax, %eax
+	call	__printf_chk@PLT
+	movq	56(%r13), %r13
+	jmp	.L51
 	.p2align 4,,10
 	.p2align 3
-.L29:
-	movl	48(%r13), %edi
-	call	tk_name@PLT
+.L47:
 	leaq	.LC17(%rip), %rsi
-	movl	$2, %edi
-	movq	%rax, %rdx
-	xorl	%eax, %eax
-	call	__printf_chk@PLT
-	movq	56(%r13), %r13
-	jmp	.L35
-	.p2align 4,,10
-	.p2align 3
-.L30:
-	movl	48(%r13), %edi
-	call	tk_name@PLT
-	leaq	.LC13(%rip), %rsi
-	movl	$2, %edi
-	movq	%rax, %rdx
-	xorl	%eax, %eax
-	call	__printf_chk@PLT
-	movq	56(%r13), %r13
-	jmp	.L35
-	.p2align 4,,10
-	.p2align 3
-.L31:
-	leaq	.LC16(%rip), %rsi
 	movl	$2, %edi
 	xorl	%eax, %eax
 	call	__printf_chk@PLT
@@ -319,13 +411,13 @@ dump_expr:
 	movl	%r15d, %esi
 	call	dump_expr
 	movq	56(%r13), %r13
-	jmp	.L35
+	jmp	.L51
 	.p2align 4,,10
 	.p2align 3
-.L32:
+.L48:
 	movq	48(%r13), %rdx
-	leaq	.LC12(%rip), %rsi
-.L39:
+	leaq	.LC13(%rip), %rsi
+.L55:
 	addq	$8, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 56
@@ -346,24 +438,49 @@ dump_expr:
 	jmp	__printf_chk@PLT
 	.p2align 4,,10
 	.p2align 3
-.L33:
+.L49:
+	.cfi_restore_state
+	movq	stdout(%rip), %rcx
+	movl	$4, %edx
+	movl	$1, %esi
+	leaq	.LC12(%rip), %rdi
+	call	fwrite@PLT
+	movq	40(%r13), %rsi
+	movq	48(%r13), %rdi
+	movl	$34, %edx
+	call	dump_string
+	movq	stdout(%rip), %rsi
+	addq	$8, %rsp
+	.cfi_remember_state
+	.cfi_def_cfa_offset 56
+	movl	$10, %edi
+	popq	%rbx
+	.cfi_def_cfa_offset 48
+	popq	%rbp
+	.cfi_def_cfa_offset 40
+	popq	%r12
+	.cfi_def_cfa_offset 32
+	popq	%r13
+	.cfi_def_cfa_offset 24
+	popq	%r14
+	.cfi_def_cfa_offset 16
+	popq	%r15
+	.cfi_def_cfa_offset 8
+	jmp	putc@PLT
+	.p2align 4,,10
+	.p2align 3
+.L50:
 	.cfi_restore_state
 	movq	48(%r13), %rdx
 	leaq	.LC11(%rip), %rsi
-	jmp	.L39
+	jmp	.L55
 	.p2align 4,,10
 	.p2align 3
-.L34:
-	movq	48(%r13), %rdx
-	leaq	.LC10(%rip), %rsi
-	jmp	.L39
-	.p2align 4,,10
-	.p2align 3
-.L25:
+.L41:
 	addq	$8, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 56
-	leaq	.LC18(%rip), %rsi
+	leaq	.LC19(%rip), %rsi
 	movl	$2, %edi
 	xorl	%eax, %eax
 	popq	%rbx
@@ -379,11 +496,11 @@ dump_expr:
 	popq	%r15
 	.cfi_def_cfa_offset 8
 	jmp	__printf_chk@PLT
-.L40:
+.L56:
 	.cfi_restore_state
 	addq	$8, %rsp
 	.cfi_def_cfa_offset 56
-	leaq	.LC9(%rip), %rsi
+	leaq	.LC10(%rip), %rsi
 	movl	$2, %edi
 	xorl	%eax, %eax
 	popq	%rbx
@@ -400,33 +517,33 @@ dump_expr:
 	.cfi_def_cfa_offset 8
 	jmp	__printf_chk@PLT
 	.cfi_endproc
-.LFE52:
+.LFE53:
 	.size	dump_expr, .-dump_expr
 	.section	.rodata.str1.1
-.LC19:
-	.string	"EMPTY\n"
 .LC20:
-	.string	"BLOCK\n"
+	.string	"EMPTY\n"
 .LC21:
-	.string	"AUTO\n"
+	.string	"BLOCK\n"
 .LC22:
-	.string	"IF\n"
+	.string	"AUTO\n"
 .LC23:
-	.string	"ELSE\n"
+	.string	"IF\n"
 .LC24:
-	.string	"WHILE\n"
+	.string	"ELSE\n"
 .LC25:
-	.string	"RETURN\n"
+	.string	"WHILE\n"
 .LC26:
-	.string	"EXPR\n"
+	.string	"RETURN\n"
 .LC27:
+	.string	"EXPR\n"
+.LC28:
 	.string	"STMT kind %d\n"
 	.text
 	.p2align 4
 	.globl	dump_stmt
 	.type	dump_stmt, @function
 dump_stmt:
-.LFB53:
+.LFB54:
 	.cfi_startproc
 	endbr64
 	pushq	%r15
@@ -435,7 +552,7 @@ dump_stmt:
 	pushq	%r14
 	.cfi_def_cfa_offset 24
 	.cfi_offset 14, -24
-	leaq	.L49(%rip), %r14
+	leaq	.L65(%rip), %r14
 	pushq	%r13
 	.cfi_def_cfa_offset 32
 	.cfi_offset 13, -32
@@ -443,7 +560,7 @@ dump_stmt:
 	pushq	%r12
 	.cfi_def_cfa_offset 40
 	.cfi_offset 12, -40
-	leaq	.LC8(%rip), %r12
+	leaq	.LC9(%rip), %r12
 	pushq	%rbp
 	.cfi_def_cfa_offset 48
 	.cfi_offset 6, -48
@@ -453,53 +570,53 @@ dump_stmt:
 	.cfi_offset 3, -56
 	subq	$24, %rsp
 	.cfi_def_cfa_offset 80
-.L42:
+.L58:
 	xorl	%ebx, %ebx
 	testl	%ebp, %ebp
-	jle	.L46
+	jle	.L62
 	.p2align 4,,10
 	.p2align 3
-.L43:
+.L59:
 	movq	%r12, %rsi
 	movl	$2, %edi
 	xorl	%eax, %eax
 	addl	$1, %ebx
 	call	__printf_chk@PLT
 	cmpl	%ebx, %ebp
-	jne	.L43
-.L46:
+	jne	.L59
+.L62:
 	testq	%r13, %r13
-	je	.L78
+	je	.L94
 	movl	0(%r13), %edx
 	cmpl	$6, %edx
-	ja	.L47
+	ja	.L63
 	movslq	(%r14,%rdx,4), %rax
 	addq	%r14, %rax
 	notrack jmp	*%rax
 	.section	.rodata
 	.align 4
 	.align 4
-.L49:
-	.long	.L55-.L49
-	.long	.L54-.L49
-	.long	.L53-.L49
-	.long	.L52-.L49
-	.long	.L51-.L49
-	.long	.L50-.L49
-	.long	.L48-.L49
+.L65:
+	.long	.L71-.L65
+	.long	.L70-.L65
+	.long	.L69-.L65
+	.long	.L68-.L65
+	.long	.L67-.L65
+	.long	.L66-.L65
+	.long	.L64-.L65
 	.text
 	.p2align 4,,10
 	.p2align 3
-.L50:
-	leaq	.LC25(%rip), %rsi
+.L66:
+	leaq	.LC26(%rip), %rsi
 	movl	$2, %edi
 	xorl	%eax, %eax
 	call	__printf_chk@PLT
 	movq	16(%r13), %rdi
 	leal	2(%rbp), %esi
 	testq	%rdi, %rdi
-	je	.L41
-.L77:
+	je	.L57
+.L93:
 	addq	$24, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 56
@@ -518,35 +635,35 @@ dump_stmt:
 	jmp	dump_expr
 	.p2align 4,,10
 	.p2align 3
-.L48:
+.L64:
 	.cfi_restore_state
-	leaq	.LC26(%rip), %rsi
+	leaq	.LC27(%rip), %rsi
 	movl	$2, %edi
 	xorl	%eax, %eax
 	call	__printf_chk@PLT
 	movq	16(%r13), %rdi
 	leal	2(%rbp), %esi
-	jmp	.L77
+	jmp	.L93
 	.p2align 4,,10
 	.p2align 3
-.L54:
+.L70:
 	xorl	%eax, %eax
-	leaq	.LC20(%rip), %rsi
+	leaq	.LC21(%rip), %rsi
 	movl	$2, %edi
 	xorl	%ebx, %ebx
 	call	__printf_chk@PLT
 	addl	$2, %ebp
 	cmpq	$0, 24(%r13)
-	je	.L41
-.L58:
+	je	.L57
+.L74:
 	movq	16(%r13), %rax
 	movl	%ebp, %esi
 	movq	(%rax,%rbx,8), %rdi
 	addq	$1, %rbx
 	call	dump_stmt
 	cmpq	24(%r13), %rbx
-	jb	.L58
-.L41:
+	jb	.L74
+.L57:
 	addq	$24, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 56
@@ -565,10 +682,10 @@ dump_stmt:
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L53:
+.L69:
 	.cfi_restore_state
-	leaq	.LC21(%rip), %rsi
-.L76:
+	leaq	.LC22(%rip), %rsi
+.L92:
 	addq	$24, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 56
@@ -589,9 +706,9 @@ dump_stmt:
 	jmp	__printf_chk@PLT
 	.p2align 4,,10
 	.p2align 3
-.L52:
+.L68:
 	.cfi_restore_state
-	leaq	.LC22(%rip), %rsi
+	leaq	.LC23(%rip), %rsi
 	movl	$2, %edi
 	leal	2(%rbp), %ebx
 	xorl	%eax, %eax
@@ -604,14 +721,14 @@ dump_stmt:
 	movl	%ebx, %esi
 	call	dump_stmt
 	cmpq	$0, 32(%r13)
-	je	.L41
+	je	.L57
 	xorl	%r15d, %r15d
-	leaq	.LC8(%rip), %rbx
+	leaq	.LC9(%rip), %rbx
 	cmpl	$-1, %ebp
-	jl	.L62
+	jl	.L78
 	.p2align 4,,10
 	.p2align 3
-.L60:
+.L76:
 	movq	%rbx, %rsi
 	movl	$2, %edi
 	xorl	%eax, %eax
@@ -619,18 +736,18 @@ dump_stmt:
 	movl	%r15d, %eax
 	addl	$1, %r15d
 	cmpl	%eax, %ebp
-	jge	.L60
-.L62:
-	leaq	.LC23(%rip), %rsi
+	jge	.L76
+.L78:
+	leaq	.LC24(%rip), %rsi
 	movl	$2, %edi
 	xorl	%eax, %eax
 	call	__printf_chk@PLT
 	movq	32(%r13), %r13
-	jmp	.L61
+	jmp	.L77
 	.p2align 4,,10
 	.p2align 3
-.L51:
-	leaq	.LC24(%rip), %rsi
+.L67:
+	leaq	.LC25(%rip), %rsi
 	movl	$2, %edi
 	xorl	%eax, %eax
 	call	__printf_chk@PLT
@@ -640,19 +757,19 @@ dump_stmt:
 	movl	%eax, 12(%rsp)
 	call	dump_expr
 	movq	24(%r13), %r13
-.L61:
+.L77:
 	movl	12(%rsp), %ebp
-	jmp	.L42
+	jmp	.L58
 	.p2align 4,,10
 	.p2align 3
-.L55:
-	leaq	.LC19(%rip), %rsi
-	jmp	.L76
-.L47:
+.L71:
+	leaq	.LC20(%rip), %rsi
+	jmp	.L92
+.L63:
 	addq	$24, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 56
-	leaq	.LC27(%rip), %rsi
+	leaq	.LC28(%rip), %rsi
 	movl	$2, %edi
 	xorl	%eax, %eax
 	popq	%rbx
@@ -668,39 +785,41 @@ dump_stmt:
 	popq	%r15
 	.cfi_def_cfa_offset 8
 	jmp	__printf_chk@PLT
-.L78:
+.L94:
 	.cfi_restore_state
-	leaq	.LC9(%rip), %rsi
-	jmp	.L76
+	leaq	.LC10(%rip), %rsi
+	jmp	.L92
 	.cfi_endproc
-.LFE53:
+.LFE54:
 	.size	dump_stmt, .-dump_stmt
 	.section	.rodata.str1.1
-.LC28:
-	.string	"AST:\n"
 .LC29:
-	.string	"Top level %zu:\n"
+	.string	"AST:\n"
 .LC30:
-	.string	"  GAUTO\n"
+	.string	"Top level %zu:\n"
 .LC31:
-	.string	"  FUNC %s\n"
+	.string	"  GAUTO\n"
 .LC32:
-	.string	"  EXTERN_DEF\n"
+	.string	"  FUNC %s\n"
 .LC33:
+	.string	"  EXTERN_DEF\n"
+.LC34:
 	.string	"  EXTERN_DECL\n"
+.LC35:
+	.string	"\n"
 	.text
 	.p2align 4
 	.globl	dump_ast_program
 	.type	dump_ast_program, @function
 dump_ast_program:
-.LFB51:
+.LFB52:
 	.cfi_startproc
 	endbr64
 	pushq	%r15
 	.cfi_def_cfa_offset 16
 	.cfi_offset 15, -16
 	xorl	%eax, %eax
-	leaq	.LC28(%rip), %rsi
+	leaq	.LC29(%rip), %rsi
 	pushq	%r14
 	.cfi_def_cfa_offset 24
 	.cfi_offset 14, -24
@@ -722,19 +841,19 @@ dump_ast_program:
 	.cfi_def_cfa_offset 64
 	call	__printf_chk@PLT
 	cmpq	$0, 8(%rbx)
-	je	.L80
+	je	.L96
 	xorl	%r12d, %r12d
-	leaq	.LC29(%rip), %rbp
-	leaq	.LC32(%rip), %r15
-	leaq	.LC33(%rip), %r14
-	jmp	.L87
+	leaq	.LC30(%rip), %rbp
+	leaq	.LC33(%rip), %r15
+	leaq	.LC34(%rip), %r14
+	jmp	.L103
 	.p2align 4,,10
 	.p2align 3
-.L92:
+.L108:
 	testl	%eax, %eax
-	je	.L91
+	je	.L107
 	movq	8(%r13), %rax
-	leaq	.LC31(%rip), %rsi
+	leaq	.LC32(%rip), %rsi
 	movl	$2, %edi
 	movq	(%rax), %rdx
 	xorl	%eax, %eax
@@ -743,11 +862,11 @@ dump_ast_program:
 	movl	$2, %esi
 	movq	32(%rax), %rdi
 	call	dump_stmt
-.L86:
+.L102:
 	addq	$1, %r12
 	cmpq	8(%rbx), %r12
-	jnb	.L80
-.L87:
+	jnb	.L96
+.L103:
 	movq	(%rbx), %rax
 	movq	%r12, %rdx
 	movq	%rbp, %rsi
@@ -757,22 +876,22 @@ dump_ast_program:
 	call	__printf_chk@PLT
 	movl	0(%r13), %eax
 	cmpl	$2, %eax
-	je	.L81
-	jbe	.L92
+	je	.L97
+	jbe	.L108
 	cmpl	$3, %eax
-	jne	.L86
+	jne	.L102
 	movq	%r14, %rsi
 	movl	$2, %edi
 	xorl	%eax, %eax
 	addq	$1, %r12
 	call	__printf_chk@PLT
 	cmpq	8(%rbx), %r12
-	jb	.L87
-.L80:
+	jb	.L103
+.L96:
 	addq	$8, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 56
-	leaq	.LC7(%rip), %rsi
+	leaq	.LC35(%rip), %rsi
 	movl	$2, %edi
 	xorl	%eax, %eax
 	popq	%rbx
@@ -790,33 +909,33 @@ dump_ast_program:
 	jmp	__printf_chk@PLT
 	.p2align 4,,10
 	.p2align 3
-.L81:
+.L97:
 	.cfi_restore_state
 	movq	%r15, %rsi
 	movl	$2, %edi
 	xorl	%eax, %eax
 	call	__printf_chk@PLT
-	jmp	.L86
+	jmp	.L102
 	.p2align 4,,10
 	.p2align 3
-.L91:
-	leaq	.LC30(%rip), %rsi
+.L107:
+	leaq	.LC31(%rip), %rsi
 	movl	$2, %edi
 	xorl	%eax, %eax
 	call	__printf_chk@PLT
-	jmp	.L86
+	jmp	.L102
 	.cfi_endproc
-.LFE51:
+.LFE52:
 	.size	dump_ast_program, .-dump_ast_program
 	.section	.rodata.str1.1
-.LC34:
+.LC36:
 	.string	"bcc: "
 	.text
 	.p2align 4
 	.globl	dief
 	.type	dief, @function
 dief:
-.LFB54:
+.LFB55:
 	.cfi_startproc
 	endbr64
 	pushq	%rbx
@@ -831,7 +950,7 @@ dief:
 	movq	%r8, 64(%rsp)
 	movq	%r9, 72(%rsp)
 	testb	%al, %al
-	je	.L94
+	je	.L110
 	movaps	%xmm0, 80(%rsp)
 	movaps	%xmm1, 96(%rsp)
 	movaps	%xmm2, 112(%rsp)
@@ -840,7 +959,7 @@ dief:
 	movaps	%xmm5, 160(%rsp)
 	movaps	%xmm6, 176(%rsp)
 	movaps	%xmm7, 192(%rsp)
-.L94:
+.L110:
 	movq	%fs:40, %rax
 	movq	%rax, 24(%rsp)
 	xorl	%eax, %eax
@@ -849,7 +968,7 @@ dief:
 	movq	stderr(%rip), %rdi
 	movq	%rax, 8(%rsp)
 	leaq	32(%rsp), %rax
-	leaq	.LC34(%rip), %rdx
+	leaq	.LC36(%rip), %rdx
 	movq	%rax, 16(%rsp)
 	xorl	%eax, %eax
 	movl	$8, (%rsp)
@@ -861,30 +980,30 @@ dief:
 	movq	stderr(%rip), %rdi
 	call	__vfprintf_chk@PLT
 	movq	stderr(%rip), %rdi
-	leaq	.LC7(%rip), %rdx
+	leaq	.LC35(%rip), %rdx
 	xorl	%eax, %eax
 	movl	$2, %esi
 	call	__fprintf_chk@PLT
 	movl	$1, %edi
 	call	exit@PLT
 	.cfi_endproc
-.LFE54:
+.LFE55:
 	.size	dief, .-dief
 	.section	.rodata.str1.1
-.LC35:
-	.string	"%s:%d:%d: "
-.LC36:
-	.string	"sx %s:%d\n"
 .LC37:
-	.string	"    "
+	.string	"%s:%d:%d: "
 .LC38:
+	.string	"sx %s:%d\n"
+.LC39:
+	.string	"    "
+.LC40:
 	.string	"^\n"
 	.text
 	.p2align 4
 	.globl	error_at
 	.type	error_at, @function
 error_at:
-.LFB55:
+.LFB56:
 	.cfi_startproc
 	endbr64
 	pushq	%r14
@@ -911,7 +1030,7 @@ error_at:
 	movq	%r8, 64(%rsp)
 	movq	%r9, 72(%rsp)
 	testb	%al, %al
-	je	.L98
+	je	.L114
 	movaps	%xmm0, 80(%rsp)
 	movaps	%xmm1, 96(%rsp)
 	movaps	%xmm2, 112(%rsp)
@@ -920,7 +1039,7 @@ error_at:
 	movaps	%xmm5, 160(%rsp)
 	movaps	%xmm6, 176(%rsp)
 	movaps	%xmm7, 192(%rsp)
-.L98:
+.L114:
 	movq	%fs:40, %rax
 	movq	%rax, 24(%rsp)
 	xorl	%eax, %eax
@@ -933,14 +1052,14 @@ error_at:
 	movl	g_verbose_errors(%rip), %eax
 	movl	$48, 4(%rsp)
 	testl	%eax, %eax
-	je	.L99
+	je	.L115
 	movl	44(%r12), %r9d
 	movl	40(%r12), %r8d
 	xorl	%eax, %eax
-	leaq	.LC35(%rip), %rdx
+	leaq	.LC37(%rip), %rdx
 	movq	stderr(%rip), %rdi
 	movl	$2, %esi
-	leaq	.LC7(%rip), %r13
+	leaq	.LC35(%rip), %r13
 	call	__fprintf_chk@PLT
 	movq	%rbp, %rdx
 	movl	$2, %esi
@@ -952,62 +1071,62 @@ error_at:
 	xorl	%eax, %eax
 	movq	stderr(%rip), %rdi
 	call	__fprintf_chk@PLT
-.L100:
+.L116:
 	movq	%rbx, %rdi
 	call	strlen@PLT
 	leaq	1(%rbx), %rdx
 	movl	$1, %ecx
 	addq	%rdx, %rax
-	jmp	.L101
+	jmp	.L117
 	.p2align 4,,10
 	.p2align 3
-.L103:
+.L119:
 	cmpl	%ecx, 40(%r12)
-	jle	.L108
+	jle	.L124
 	cmpb	$10, -1(%rdx)
-	jne	.L102
+	jne	.L118
 	addl	$1, %ecx
 	movq	%rdx, %rbx
-.L102:
+.L118:
 	addq	$1, %rdx
-.L101:
+.L117:
 	cmpq	%rdx, %rax
-	jne	.L103
-.L108:
+	jne	.L119
+.L124:
 	movzbl	(%rbx), %eax
 	movq	stderr(%rip), %rdi
 	testb	%al, %al
-	je	.L106
+	je	.L122
 	movq	%rbx, %rbp
 	cmpb	$10, %al
-	je	.L106
+	je	.L122
 	.p2align 4,,10
 	.p2align 3
-.L104:
+.L120:
 	movzbl	1(%rbp), %eax
 	addq	$1, %rbp
 	testb	%al, %al
-	je	.L118
+	je	.L134
 	cmpb	$10, %al
-	jne	.L104
-.L118:
-	leaq	.LC37(%rip), %r14
+	jne	.L120
+.L134:
+	leaq	.LC39(%rip), %r14
 	xorl	%eax, %eax
 	movl	$2, %esi
 	movq	%r14, %rdx
 	call	__fprintf_chk@PLT
 	cmpq	%rbp, %rbx
-	jnb	.L111
+	jnb	.L127
 	.p2align 4,,10
 	.p2align 3
-.L110:
+.L126:
 	movsbl	(%rbx), %edi
 	movq	stderr(%rip), %rsi
 	addq	$1, %rbx
 	call	fputc@PLT
 	cmpq	%rbp, %rbx
-	jne	.L110
-.L111:
+	jne	.L126
+.L127:
 	movq	%r13, %rdx
 	movl	$2, %esi
 	xorl	%eax, %eax
@@ -1020,52 +1139,52 @@ error_at:
 	movq	stderr(%rip), %rdi
 	call	__fprintf_chk@PLT
 	cmpl	$1, 44(%r12)
-	jle	.L114
+	jle	.L130
 	.p2align 4,,10
 	.p2align 3
-.L113:
+.L129:
 	movq	stderr(%rip), %rsi
 	movl	$32, %edi
 	addl	$1, %ebx
 	call	fputc@PLT
 	cmpl	%ebx, 44(%r12)
-	jg	.L113
-.L114:
+	jg	.L129
+.L130:
 	movq	stderr(%rip), %rdi
-	leaq	.LC38(%rip), %rdx
+	leaq	.LC40(%rip), %rdx
 	movl	$2, %esi
 	xorl	%eax, %eax
 	call	__fprintf_chk@PLT
 	movl	$1, %edi
 	call	exit@PLT
-.L99:
+.L115:
 	movl	40(%r12), %r8d
 	movq	stderr(%rip), %rdi
-	leaq	.LC36(%rip), %rdx
+	leaq	.LC38(%rip), %rdx
 	xorl	%eax, %eax
 	movl	$2, %esi
-	leaq	.LC7(%rip), %r13
+	leaq	.LC35(%rip), %r13
 	call	__fprintf_chk@PLT
-	jmp	.L100
-.L106:
-	leaq	.LC37(%rip), %r14
+	jmp	.L116
+.L122:
+	leaq	.LC39(%rip), %r14
 	movl	$2, %esi
 	xorl	%eax, %eax
 	movq	%r14, %rdx
 	call	__fprintf_chk@PLT
-	jmp	.L111
+	jmp	.L127
 	.cfi_endproc
-.LFE55:
+.LFE56:
 	.size	error_at, .-error_at
 	.section	.rodata.str1.1
-.LC39:
+.LC41:
 	.string	"out of memory"
 	.text
 	.p2align 4
 	.globl	xstrdup_range
 	.type	xstrdup_range, @function
 xstrdup_range:
-.LFB58:
+.LFB59:
 	.cfi_startproc
 	endbr64
 	pushq	%r13
@@ -1091,7 +1210,7 @@ xstrdup_range:
 	cmpq	%rdx, %rsi
 	cmovnb	%rax, %r12
 	testq	%rdi, %rdi
-	je	.L134
+	je	.L150
 	addq	$8, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 40
@@ -1109,14 +1228,14 @@ xstrdup_range:
 	jmp	arena_xstrdup_range@PLT
 	.p2align 4,,10
 	.p2align 3
-.L134:
+.L150:
 	.cfi_restore_state
 	leaq	1(%r12), %r13
 	movq	%r13, %rdi
 	call	malloc@PLT
 	movq	%rax, %rdi
 	testq	%rax, %rax
-	je	.L138
+	je	.L154
 	leaq	0(%rbp,%rbx), %rsi
 	movq	%r13, %rcx
 	movq	%r12, %rdx
@@ -1134,23 +1253,23 @@ xstrdup_range:
 	popq	%r13
 	.cfi_def_cfa_offset 8
 	ret
-.L138:
+.L154:
 	.cfi_restore_state
-	leaq	.LC39(%rip), %rdi
+	leaq	.LC41(%rip), %rdi
 	xorl	%eax, %eax
 	call	dief
 	.cfi_endproc
-.LFE58:
+.LFE59:
 	.size	xstrdup_range, .-xstrdup_range
 	.p2align 4
 	.globl	sdup
 	.type	sdup, @function
 sdup:
-.LFB59:
+.LFB60:
 	.cfi_startproc
 	endbr64
 	testq	%rdi, %rdi
-	je	.L143
+	je	.L159
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
 	.cfi_offset 6, -16
@@ -1162,7 +1281,7 @@ sdup:
 	.cfi_def_cfa_offset 32
 	movq	g_compilation_arena(%rip), %rdi
 	testq	%rdi, %rdi
-	je	.L141
+	je	.L157
 	addq	$8, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 24
@@ -1176,7 +1295,7 @@ sdup:
 	jmp	arena_sdup@PLT
 	.p2align 4,,10
 	.p2align 3
-.L141:
+.L157:
 	.cfi_restore_state
 	movq	%rbx, %rdi
 	call	strlen@PLT
@@ -1185,7 +1304,7 @@ sdup:
 	call	malloc@PLT
 	movq	%rax, %rdi
 	testq	%rax, %rax
-	je	.L148
+	je	.L164
 	movq	%rbp, %rcx
 	movq	%rbp, %rdx
 	movq	%rbx, %rsi
@@ -1199,23 +1318,23 @@ sdup:
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L143:
+.L159:
 	.cfi_restore 3
 	.cfi_restore 6
 	xorl	%eax, %eax
 	ret
-.L148:
+.L164:
 	.cfi_def_cfa_offset 32
 	.cfi_offset 3, -24
 	.cfi_offset 6, -16
-	leaq	.LC39(%rip), %rdi
+	leaq	.LC41(%rip), %rdi
 	xorl	%eax, %eax
 	call	dief
 	.cfi_endproc
-.LFE59:
+.LFE60:
 	.size	sdup, .-sdup
 	.section	.rodata.str1.1
-.LC40:
+.LC42:
 	.string	"%s/%s"
 	.text
 	.p2align 4
@@ -1250,14 +1369,14 @@ resolve_include_path:
 	.cfi_def_cfa_offset 64
 	call	access@PLT
 	testl	%eax, %eax
-	je	.L170
+	je	.L186
 	testq	%rbx, %rbx
-	je	.L151
+	je	.L167
 	movl	$47, %esi
 	movq	%rbx, %rdi
 	call	strrchr@PLT
 	testq	%rax, %rax
-	je	.L151
+	je	.L167
 	subq	%rbx, %rax
 	movq	%r12, %rdi
 	movq	%rax, %rbp
@@ -1269,7 +1388,7 @@ resolve_include_path:
 	call	malloc@PLT
 	movq	%rax, %r14
 	testq	%rax, %rax
-	je	.L156
+	je	.L172
 	movq	%rbp, %rcx
 	movq	%r15, %rdx
 	movq	%rbx, %rsi
@@ -1288,22 +1407,22 @@ resolve_include_path:
 	call	access@PLT
 	movq	%r14, %rdi
 	testl	%eax, %eax
-	je	.L171
+	je	.L187
 	call	free@PLT
-.L151:
+.L167:
 	cmpq	$0, 8+g_include_paths(%rip)
-	je	.L155
+	je	.L171
 	xorl	%ebp, %ebp
 	leaq	g_include_paths(%rip), %r14
-	jmp	.L158
+	jmp	.L174
 	.p2align 4,,10
 	.p2align 3
-.L157:
+.L173:
 	call	free@PLT
 	addq	$1, %rbp
 	cmpq	8+g_include_paths(%rip), %rbp
-	jnb	.L155
-.L158:
+	jnb	.L171
+.L174:
 	movq	(%r14), %rax
 	movq	(%rax,%rbp,8), %r13
 	movq	%r13, %rdi
@@ -1316,12 +1435,12 @@ resolve_include_path:
 	call	malloc@PLT
 	movq	%rax, %rbx
 	testq	%rax, %rax
-	je	.L156
+	je	.L172
 	movq	%rax, %rdi
 	movq	%r12, %r9
 	movq	%r13, %r8
 	movq	%r15, %rdx
-	leaq	.LC40(%rip), %rcx
+	leaq	.LC42(%rip), %rcx
 	movl	$2, %esi
 	xorl	%eax, %eax
 	call	__sprintf_chk@PLT
@@ -1330,12 +1449,12 @@ resolve_include_path:
 	call	access@PLT
 	movq	%rbx, %rdi
 	testl	%eax, %eax
-	jne	.L157
+	jne	.L173
 	call	sdup
 	movq	%rbx, %rdi
 	movq	%rax, %rbp
 	call	free@PLT
-.L149:
+.L165:
 	addq	$8, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 56
@@ -1355,13 +1474,13 @@ resolve_include_path:
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L155:
+.L171:
 	.cfi_restore_state
 	xorl	%ebp, %ebp
-	jmp	.L149
+	jmp	.L165
 	.p2align 4,,10
 	.p2align 3
-.L170:
+.L186:
 	addq	$8, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 56
@@ -1381,29 +1500,29 @@ resolve_include_path:
 	jmp	sdup
 	.p2align 4,,10
 	.p2align 3
-.L171:
+.L187:
 	.cfi_restore_state
 	call	sdup
 	movq	%r14, %rdi
 	movq	%rax, %rbp
 	call	free@PLT
-	jmp	.L149
-.L156:
-	leaq	.LC39(%rip), %rdi
+	jmp	.L165
+.L172:
+	leaq	.LC41(%rip), %rdi
 	xorl	%eax, %eax
 	call	dief
 	.cfi_endproc
 .LFE49:
 	.size	resolve_include_path, .-resolve_include_path
 	.section	.rodata.str1.1
-.LC41:
+.LC43:
 	.string	"fmt: vsnprintf failed"
 	.text
 	.p2align 4
 	.globl	fmt
 	.type	fmt, @function
 fmt:
-.LFB60:
+.LFB61:
 	.cfi_startproc
 	endbr64
 	pushq	%r12
@@ -1424,7 +1543,7 @@ fmt:
 	movq	%r8, 96(%rsp)
 	movq	%r9, 104(%rsp)
 	testb	%al, %al
-	je	.L173
+	je	.L189
 	movaps	%xmm0, 112(%rsp)
 	movaps	%xmm1, 128(%rsp)
 	movaps	%xmm2, 144(%rsp)
@@ -1433,7 +1552,7 @@ fmt:
 	movaps	%xmm5, 192(%rsp)
 	movaps	%xmm6, 208(%rsp)
 	movaps	%xmm7, 224(%rsp)
-.L173:
+.L189:
 	movq	%fs:40, %rax
 	movq	%rax, 56(%rsp)
 	xorl	%eax, %eax
@@ -1454,18 +1573,18 @@ fmt:
 	movups	%xmm0, 32(%rsp)
 	call	__vsnprintf_chk@PLT
 	testl	%eax, %eax
-	js	.L180
+	js	.L196
 	movq	g_compilation_arena(%rip), %rdi
 	cltq
 	leaq	1(%rax), %rbx
 	testq	%rdi, %rdi
-	je	.L175
+	je	.L191
 	movq	%rbx, %rsi
 	call	arena_alloc@PLT
 	movq	%rax, %rbp
-.L176:
+.L192:
 	testq	%rbp, %rbp
-	je	.L181
+	je	.L197
 	leaq	32(%rsp), %r9
 	movq	%r12, %r8
 	movl	$2, %edx
@@ -1475,7 +1594,7 @@ fmt:
 	call	__vsnprintf_chk@PLT
 	movq	56(%rsp), %rax
 	subq	%fs:40, %rax
-	jne	.L182
+	jne	.L198
 	addq	$240, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 32
@@ -1489,30 +1608,30 @@ fmt:
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L175:
+.L191:
 	.cfi_restore_state
 	movq	%rbx, %rdi
 	call	malloc@PLT
 	movq	%rax, %rbp
-	jmp	.L176
-.L180:
+	jmp	.L192
+.L196:
+	leaq	.LC43(%rip), %rdi
+	xorl	%eax, %eax
+	call	dief
+.L198:
+	call	__stack_chk_fail@PLT
+.L197:
 	leaq	.LC41(%rip), %rdi
 	xorl	%eax, %eax
 	call	dief
-.L182:
-	call	__stack_chk_fail@PLT
-.L181:
-	leaq	.LC39(%rip), %rdi
-	xorl	%eax, %eax
-	call	dief
 	.cfi_endproc
-.LFE60:
+.LFE61:
 	.size	fmt, .-fmt
 	.p2align 4
 	.globl	vec_new
 	.type	vec_new, @function
 vec_new:
-.LFB61:
+.LFB62:
 	.cfi_startproc
 	endbr64
 	subq	$8, %rsp
@@ -1520,34 +1639,34 @@ vec_new:
 	movq	g_compilation_arena(%rip), %rdi
 	movl	$24, %esi
 	testq	%rdi, %rdi
-	je	.L184
+	je	.L200
 	call	arena_alloc@PLT
 	pxor	%xmm0, %xmm0
 	movq	$0, 16(%rax)
 	movups	%xmm0, (%rax)
-.L183:
+.L199:
 	addq	$8, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 8
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L184:
+.L200:
 	.cfi_restore_state
 	movl	$1, %edi
 	call	calloc@PLT
 	testq	%rax, %rax
-	jne	.L183
-	leaq	.LC39(%rip), %rdi
+	jne	.L199
+	leaq	.LC41(%rip), %rdi
 	call	dief
 	.cfi_endproc
-.LFE61:
+.LFE62:
 	.size	vec_new, .-vec_new
 	.p2align 4
 	.globl	vec_push
 	.type	vec_push, @function
 vec_push:
-.LFB62:
+.LFB63:
 	.cfi_startproc
 	endbr64
 	pushq	%r12
@@ -1563,9 +1682,9 @@ vec_push:
 	movq	%rdi, %rbx
 	movq	8(%rdi), %rsi
 	cmpq	16(%rdi), %rsi
-	je	.L188
+	je	.L204
 	movq	(%rdi), %rcx
-.L189:
+.L205:
 	leaq	1(%rsi), %rax
 	movq	%rax, 8(%rbx)
 	movq	%rbp, (%rcx,%rsi,8)
@@ -1579,125 +1698,125 @@ vec_push:
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L188:
+.L204:
 	.cfi_restore_state
 	testq	%rsi, %rsi
-	jne	.L199
+	jne	.L215
 	movq	g_compilation_arena(%rip), %rdi
 	movl	$64, %esi
 	movl	$8, %r12d
 	testq	%rdi, %rdi
-	je	.L191
-.L200:
+	je	.L207
+.L216:
 	call	arena_alloc@PLT
 	movq	(%rbx), %rsi
 	movq	%rax, %rcx
 	testq	%rsi, %rsi
-	je	.L193
+	je	.L209
 	movq	8(%rbx), %rax
 	movq	%rcx, %rdi
 	leaq	0(,%rax,8), %rdx
 	call	memcpy@PLT
 	movq	%rax, %rcx
-.L193:
+.L209:
 	movq	%rcx, (%rbx)
 	movq	8(%rbx), %rsi
 	movq	%r12, 16(%rbx)
-	jmp	.L189
+	jmp	.L205
 	.p2align 4,,10
 	.p2align 3
-.L199:
+.L215:
 	movq	g_compilation_arena(%rip), %rdi
 	leaq	(%rsi,%rsi), %r12
 	salq	$4, %rsi
 	testq	%rdi, %rdi
-	jne	.L200
-.L191:
+	jne	.L216
+.L207:
 	movq	(%rbx), %rdi
 	call	realloc@PLT
 	movq	%rax, %rcx
 	testq	%rax, %rax
-	jne	.L193
-	leaq	.LC39(%rip), %rdi
+	jne	.L209
+	leaq	.LC41(%rip), %rdi
 	xorl	%eax, %eax
 	call	dief
 	.cfi_endproc
-.LFE62:
+.LFE63:
 	.size	vec_push, .-vec_push
 	.p2align 4
 	.globl	xmalloc
 	.type	xmalloc, @function
 xmalloc:
-.LFB63:
+.LFB64:
 	.cfi_startproc
 	endbr64
 	movq	g_compilation_arena(%rip), %rax
 	testq	%rax, %rax
-	je	.L202
+	je	.L218
 	movq	%rdi, %rsi
 	movq	%rax, %rdi
 	jmp	arena_alloc@PLT
 	.p2align 4,,10
 	.p2align 3
-.L202:
+.L218:
 	subq	$8, %rsp
 	.cfi_def_cfa_offset 16
 	call	malloc@PLT
 	testq	%rax, %rax
-	je	.L206
+	je	.L222
 	addq	$8, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 8
 	ret
-.L206:
+.L222:
 	.cfi_restore_state
-	leaq	.LC39(%rip), %rdi
+	leaq	.LC41(%rip), %rdi
 	call	dief
 	.cfi_endproc
-.LFE63:
+.LFE64:
 	.size	xmalloc, .-xmalloc
 	.section	.rodata.str1.1
-.LC42:
-	.string	"$)"
-.LC43:
-	.string	"()"
 .LC44:
-	.string	"*/"
+	.string	"$)"
 .LC45:
-	.string	"[]"
+	.string	"()"
 .LC46:
-	.string	">c"
+	.string	"*/"
 .LC47:
-	.string	">e"
+	.string	"[]"
 .LC48:
-	.string	">i"
+	.string	">c"
 .LC49:
-	.string	">s"
+	.string	">e"
 .LC50:
-	.string	"ex"
+	.string	">i"
 .LC51:
-	.string	"lv"
+	.string	">s"
 .LC52:
-	.string	"rd"
+	.string	"ex"
 .LC53:
-	.string	"sx"
+	.string	"lv"
 .LC54:
-	.string	"un"
+	.string	"rd"
 .LC55:
-	.string	"xx"
+	.string	"sx"
 .LC56:
+	.string	"un"
+.LC57:
+	.string	"xx"
+.LC58:
 	.string	"??"
 	.text
 	.p2align 4
 	.globl	get_error_code
 	.type	get_error_code, @function
 get_error_code:
-.LFB64:
+.LFB65:
 	.cfi_startproc
 	endbr64
 	cmpl	$13, %edi
-	ja	.L208
-	leaq	.L210(%rip), %rdx
+	ja	.L224
+	leaq	.L226(%rip), %rdx
 	movl	%edi, %edi
 	movslq	(%rdx,%rdi,4), %rax
 	addq	%rdx, %rax
@@ -1705,143 +1824,143 @@ get_error_code:
 	.section	.rodata
 	.align 4
 	.align 4
-.L210:
-	.long	.L223-.L210
-	.long	.L224-.L210
-	.long	.L221-.L210
-	.long	.L220-.L210
-	.long	.L219-.L210
-	.long	.L218-.L210
-	.long	.L217-.L210
-	.long	.L216-.L210
-	.long	.L215-.L210
-	.long	.L214-.L210
-	.long	.L213-.L210
-	.long	.L212-.L210
-	.long	.L211-.L210
-	.long	.L209-.L210
+.L226:
+	.long	.L239-.L226
+	.long	.L240-.L226
+	.long	.L237-.L226
+	.long	.L236-.L226
+	.long	.L235-.L226
+	.long	.L234-.L226
+	.long	.L233-.L226
+	.long	.L232-.L226
+	.long	.L231-.L226
+	.long	.L230-.L226
+	.long	.L229-.L226
+	.long	.L228-.L226
+	.long	.L227-.L226
+	.long	.L225-.L226
 	.text
 	.p2align 4,,10
 	.p2align 3
-.L224:
-	leaq	.LC43(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L223:
-	leaq	.LC42(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L209:
-	leaq	.LC55(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L220:
+.L240:
 	leaq	.LC45(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L219:
-	leaq	.LC46(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L218:
-	leaq	.LC47(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L217:
-	leaq	.LC48(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L221:
+.L239:
 	leaq	.LC44(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L212:
-	leaq	.LC53(%rip), %rax
+.L225:
+	leaq	.LC57(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L211:
-	leaq	.LC54(%rip), %rax
+.L236:
+	leaq	.LC47(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L216:
+.L235:
+	leaq	.LC48(%rip), %rax
+	ret
+	.p2align 4,,10
+	.p2align 3
+.L234:
 	leaq	.LC49(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L215:
+.L233:
 	leaq	.LC50(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L214:
+.L237:
+	leaq	.LC46(%rip), %rax
+	ret
+	.p2align 4,,10
+	.p2align 3
+.L228:
+	leaq	.LC55(%rip), %rax
+	ret
+	.p2align 4,,10
+	.p2align 3
+.L227:
+	leaq	.LC56(%rip), %rax
+	ret
+	.p2align 4,,10
+	.p2align 3
+.L232:
 	leaq	.LC51(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L213:
+.L231:
 	leaq	.LC52(%rip), %rax
 	ret
-.L208:
-	leaq	.LC56(%rip), %rax
+	.p2align 4,,10
+	.p2align 3
+.L230:
+	leaq	.LC53(%rip), %rax
+	ret
+	.p2align 4,,10
+	.p2align 3
+.L229:
+	leaq	.LC54(%rip), %rax
+	ret
+.L224:
+	leaq	.LC58(%rip), %rax
 	ret
 	.cfi_endproc
-.LFE64:
+.LFE65:
 	.size	get_error_code, .-get_error_code
 	.section	.rodata.str1.1
-.LC57:
-	.string	"{} imbalance"
-.LC58:
-	.string	"() imbalance"
 .LC59:
-	.string	"/* */ imbalance"
+	.string	"{} imbalance"
 .LC60:
-	.string	"[] imbalance"
+	.string	"() imbalance"
 .LC61:
-	.string	"case table overflow (fatal)"
-	.section	.rodata.str1.8
-	.align 8
+	.string	"/* */ imbalance"
 .LC62:
+	.string	"[] imbalance"
+.LC63:
+	.string	"case table overflow (fatal)"
+	.section	.rodata.str1.8,"aMS",@progbits,1
+	.align 8
+.LC64:
 	.string	"expression stack overflow (fatal)"
 	.section	.rodata.str1.1
-.LC63:
-	.string	"label table overflow (fatal)"
-.LC64:
-	.string	"symbol table overflow (fatal)"
 .LC65:
-	.string	"expression syntax"
+	.string	"label table overflow (fatal)"
 .LC66:
-	.string	"rvalue where lvalue expected"
+	.string	"symbol table overflow (fatal)"
 .LC67:
-	.string	"name redeclaration"
+	.string	"expression syntax"
 .LC68:
-	.string	"statement syntax"
+	.string	"rvalue where lvalue expected"
 .LC69:
-	.string	"undefined name"
+	.string	"name redeclaration"
 .LC70:
-	.string	"external syntax"
+	.string	"statement syntax"
 .LC71:
+	.string	"undefined name"
+.LC72:
+	.string	"external syntax"
+.LC73:
 	.string	"unknown error"
 	.text
 	.p2align 4
 	.globl	get_error_message
 	.type	get_error_message, @function
 get_error_message:
-.LFB65:
+.LFB66:
 	.cfi_startproc
 	endbr64
 	cmpl	$13, %edi
-	ja	.L226
-	leaq	.L228(%rip), %rdx
+	ja	.L242
+	leaq	.L244(%rip), %rdx
 	movl	%edi, %edi
 	movslq	(%rdx,%rdi,4), %rax
 	addq	%rdx, %rax
@@ -1849,109 +1968,109 @@ get_error_message:
 	.section	.rodata
 	.align 4
 	.align 4
-.L228:
-	.long	.L241-.L228
-	.long	.L242-.L228
-	.long	.L239-.L228
-	.long	.L238-.L228
-	.long	.L237-.L228
-	.long	.L236-.L228
-	.long	.L235-.L228
-	.long	.L234-.L228
-	.long	.L233-.L228
-	.long	.L232-.L228
-	.long	.L231-.L228
-	.long	.L230-.L228
-	.long	.L229-.L228
-	.long	.L227-.L228
+.L244:
+	.long	.L257-.L244
+	.long	.L258-.L244
+	.long	.L255-.L244
+	.long	.L254-.L244
+	.long	.L253-.L244
+	.long	.L252-.L244
+	.long	.L251-.L244
+	.long	.L250-.L244
+	.long	.L249-.L244
+	.long	.L248-.L244
+	.long	.L247-.L244
+	.long	.L246-.L244
+	.long	.L245-.L244
+	.long	.L243-.L244
 	.text
 	.p2align 4,,10
 	.p2align 3
-.L242:
-	leaq	.LC58(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L241:
-	leaq	.LC57(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L227:
-	leaq	.LC70(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L238:
+.L258:
 	leaq	.LC60(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L237:
-	leaq	.LC61(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L236:
-	leaq	.LC62(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L235:
-	leaq	.LC63(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L239:
+.L257:
 	leaq	.LC59(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L230:
-	leaq	.LC68(%rip), %rax
+.L243:
+	leaq	.LC72(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L229:
-	leaq	.LC69(%rip), %rax
+.L254:
+	leaq	.LC62(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L234:
+.L253:
+	leaq	.LC63(%rip), %rax
+	ret
+	.p2align 4,,10
+	.p2align 3
+.L252:
 	leaq	.LC64(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L233:
+.L251:
 	leaq	.LC65(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L232:
+.L255:
+	leaq	.LC61(%rip), %rax
+	ret
+	.p2align 4,,10
+	.p2align 3
+.L246:
+	leaq	.LC70(%rip), %rax
+	ret
+	.p2align 4,,10
+	.p2align 3
+.L245:
+	leaq	.LC71(%rip), %rax
+	ret
+	.p2align 4,,10
+	.p2align 3
+.L250:
 	leaq	.LC66(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L231:
+.L249:
 	leaq	.LC67(%rip), %rax
 	ret
-.L226:
-	leaq	.LC71(%rip), %rax
+	.p2align 4,,10
+	.p2align 3
+.L248:
+	leaq	.LC68(%rip), %rax
+	ret
+	.p2align 4,,10
+	.p2align 3
+.L247:
+	leaq	.LC69(%rip), %rax
+	ret
+.L242:
+	leaq	.LC73(%rip), %rax
 	ret
 	.cfi_endproc
-.LFE65:
+.LFE66:
 	.size	get_error_message, .-get_error_message
 	.section	.rodata.str1.1
-.LC72:
+.LC74:
 	.string	"%s:%d:%d: error: %s"
-.LC73:
+.LC75:
 	.string	"%s %s:%d\n"
 	.text
 	.p2align 4
 	.globl	error_at_code
 	.type	error_at_code, @function
 error_at_code:
-.LFB56:
+.LFB57:
 	.cfi_startproc
 	endbr64
 	movl	g_verbose_errors(%rip), %r9d
@@ -1978,14 +2097,14 @@ error_at_code:
 	movq	48(%r12), %rcx
 	movq	%rsi, %rbx
 	testl	%r9d, %r9d
-	je	.L244
+	je	.L260
 	call	get_error_message
 	movl	44(%r12), %r9d
 	movl	$2, %esi
 	movq	%r10, %rdi
 	pushq	%rdx
 	.cfi_def_cfa_offset 56
-	leaq	.LC72(%rip), %rdx
+	leaq	.LC74(%rip), %rdx
 	pushq	%rax
 	.cfi_def_cfa_offset 64
 	xorl	%eax, %eax
@@ -1995,72 +2114,72 @@ error_at_code:
 	popq	%rsi
 	.cfi_def_cfa_offset 48
 	testq	%rbp, %rbp
-	je	.L245
+	je	.L261
 	cmpb	$0, 0(%rbp)
-	jne	.L280
-.L245:
-	leaq	.LC7(%rip), %r13
+	jne	.L296
+.L261:
+	leaq	.LC35(%rip), %r13
 	movq	stderr(%rip), %rdi
 	movl	$2, %esi
 	xorl	%eax, %eax
 	movq	%r13, %rdx
 	call	__fprintf_chk@PLT
-.L246:
+.L262:
 	movq	%rbx, %rdi
 	call	strlen@PLT
 	leaq	1(%rbx), %rdx
 	movl	$1, %ecx
 	addq	%rdx, %rax
-	jmp	.L247
+	jmp	.L263
 	.p2align 4,,10
 	.p2align 3
-.L249:
+.L265:
 	cmpl	%ecx, 40(%r12)
-	jle	.L254
+	jle	.L270
 	cmpb	$10, -1(%rdx)
-	jne	.L248
+	jne	.L264
 	addl	$1, %ecx
 	movq	%rdx, %rbx
-.L248:
+.L264:
 	addq	$1, %rdx
-.L247:
+.L263:
 	cmpq	%rdx, %rax
-	jne	.L249
-.L254:
+	jne	.L265
+.L270:
 	movzbl	(%rbx), %eax
 	movq	stderr(%rip), %rdi
 	testb	%al, %al
-	je	.L252
+	je	.L268
 	movq	%rbx, %rbp
 	cmpb	$10, %al
-	je	.L252
+	je	.L268
 	.p2align 4,,10
 	.p2align 3
-.L250:
+.L266:
 	movzbl	1(%rbp), %eax
 	addq	$1, %rbp
 	testb	%al, %al
-	je	.L263
+	je	.L279
 	cmpb	$10, %al
-	jne	.L250
-.L263:
-	leaq	.LC37(%rip), %r14
+	jne	.L266
+.L279:
+	leaq	.LC39(%rip), %r14
 	xorl	%eax, %eax
 	movl	$2, %esi
 	movq	%r14, %rdx
 	call	__fprintf_chk@PLT
 	cmpq	%rbp, %rbx
-	jnb	.L257
+	jnb	.L273
 	.p2align 4,,10
 	.p2align 3
-.L256:
+.L272:
 	movsbl	(%rbx), %edi
 	movq	stderr(%rip), %rsi
 	addq	$1, %rbx
 	call	fputc@PLT
 	cmpq	%rbp, %rbx
-	jne	.L256
-.L257:
+	jne	.L272
+.L273:
 	movq	%r13, %rdx
 	movl	$2, %esi
 	xorl	%eax, %eax
@@ -2073,59 +2192,59 @@ error_at_code:
 	movq	stderr(%rip), %rdi
 	call	__fprintf_chk@PLT
 	cmpl	$1, 44(%r12)
-	jle	.L260
+	jle	.L276
 	.p2align 4,,10
 	.p2align 3
-.L259:
+.L275:
 	movq	stderr(%rip), %rsi
 	movl	$32, %edi
 	addl	$1, %ebx
 	call	fputc@PLT
 	cmpl	%ebx, 44(%r12)
-	jg	.L259
-.L260:
+	jg	.L275
+.L276:
 	movq	stderr(%rip), %rdi
-	leaq	.LC38(%rip), %rdx
+	leaq	.LC40(%rip), %rdx
 	movl	$2, %esi
 	xorl	%eax, %eax
 	call	__fprintf_chk@PLT
 	movl	$1, %edi
 	call	exit@PLT
-.L244:
+.L260:
 	call	get_error_code
 	movl	%r8d, %r9d
 	movq	%r10, %rdi
 	movq	%rcx, %r8
-	leaq	.LC73(%rip), %rdx
+	leaq	.LC75(%rip), %rdx
 	movq	%rax, %rcx
 	xorl	%eax, %eax
 	movl	$2, %esi
 	call	__fprintf_chk@PLT
-	leaq	.LC7(%rip), %r13
-	jmp	.L246
-.L280:
+	leaq	.LC35(%rip), %r13
+	jmp	.L262
+.L296:
 	movq	stderr(%rip), %rdi
 	movq	%rbp, %rcx
 	movl	$2, %esi
 	xorl	%eax, %eax
-	leaq	.LC4(%rip), %rdx
+	leaq	.LC6(%rip), %rdx
 	call	__fprintf_chk@PLT
-	jmp	.L245
-.L252:
-	leaq	.LC37(%rip), %r14
+	jmp	.L261
+.L268:
+	leaq	.LC39(%rip), %r14
 	movl	$2, %esi
 	xorl	%eax, %eax
 	movq	%r14, %rdx
 	call	__fprintf_chk@PLT
-	jmp	.L257
+	jmp	.L273
 	.cfi_endproc
-.LFE56:
+.LFE57:
 	.size	error_at_code, .-error_at_code
 	.p2align 4
 	.globl	error_at_location
 	.type	error_at_location, @function
 error_at_location:
-.LFB57:
+.LFB58:
 	.cfi_startproc
 	endbr64
 	movl	g_verbose_errors(%rip), %r9d
@@ -2136,7 +2255,7 @@ error_at_location:
 	movl	%ecx, %edi
 	movq	stderr(%rip), %r11
 	testl	%r9d, %r9d
-	je	.L282
+	je	.L298
 	movl	%edx, %r9d
 	movq	%r10, %rcx
 	movq	%r8, %rbx
@@ -2146,7 +2265,7 @@ error_at_location:
 	movq	%r11, %rdi
 	pushq	%rdx
 	.cfi_def_cfa_offset 24
-	leaq	.LC72(%rip), %rdx
+	leaq	.LC74(%rip), %rdx
 	pushq	%rax
 	.cfi_def_cfa_offset 32
 	xorl	%eax, %eax
@@ -2156,55 +2275,55 @@ error_at_location:
 	popq	%rsi
 	.cfi_def_cfa_offset 16
 	testq	%rbx, %rbx
-	je	.L283
+	je	.L299
 	cmpb	$0, (%rbx)
-	jne	.L289
-.L283:
+	jne	.L305
+.L299:
 	movq	stderr(%rip), %rdi
-	leaq	.LC7(%rip), %rdx
+	leaq	.LC35(%rip), %rdx
 	movl	$2, %esi
 	xorl	%eax, %eax
 	call	__fprintf_chk@PLT
-.L284:
+.L300:
 	movl	$1, %edi
 	call	exit@PLT
-.L282:
+.L298:
 	call	get_error_code
 	movl	%esi, %r9d
 	movq	%r10, %r8
 	movl	$2, %esi
 	movq	%rax, %rcx
-	leaq	.LC73(%rip), %rdx
+	leaq	.LC75(%rip), %rdx
 	movq	%r11, %rdi
 	xorl	%eax, %eax
 	call	__fprintf_chk@PLT
-	jmp	.L284
-.L289:
+	jmp	.L300
+.L305:
 	movq	stderr(%rip), %rdi
 	movq	%rbx, %rcx
 	movl	$2, %esi
 	xorl	%eax, %eax
-	leaq	.LC4(%rip), %rdx
+	leaq	.LC6(%rip), %rdx
 	call	__fprintf_chk@PLT
-	jmp	.L283
+	jmp	.L299
 	.cfi_endproc
-.LFE57:
+.LFE58:
 	.size	error_at_location, .-error_at_location
 	.section	.rodata.str1.1
-.LC74:
+.LC76:
 	.string	"char"
 	.text
 	.p2align 4
 	.globl	b_library_function
 	.type	b_library_function, @function
 b_library_function:
-.LFB66:
+.LFB67:
 	.cfi_startproc
 	endbr64
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
 	.cfi_offset 6, -16
-	leaq	.LC74(%rip), %rsi
+	leaq	.LC76(%rip), %rsi
 	movq	%rdi, %rbp
 	pushq	%rbx
 	.cfi_def_cfa_offset 24
@@ -2212,19 +2331,19 @@ b_library_function:
 	leaq	8+names.0(%rip), %rbx
 	subq	$8, %rsp
 	.cfi_def_cfa_offset 32
-	jmp	.L292
+	jmp	.L308
 	.p2align 4,,10
 	.p2align 3
-.L297:
+.L313:
 	movq	(%rbx), %rsi
 	addq	$8, %rbx
 	testq	%rsi, %rsi
-	je	.L296
-.L292:
+	je	.L312
+.L308:
 	movq	%rbp, %rdi
 	call	strcmp@PLT
 	testl	%eax, %eax
-	jne	.L297
+	jne	.L313
 	addq	$8, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 24
@@ -2236,7 +2355,7 @@ b_library_function:
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L296:
+.L312:
 	.cfi_restore_state
 	addq	$8, %rsp
 	.cfi_def_cfa_offset 24
@@ -2247,116 +2366,114 @@ b_library_function:
 	.cfi_def_cfa_offset 8
 	ret
 	.cfi_endproc
-.LFE66:
+.LFE67:
 	.size	b_library_function, .-b_library_function
 	.section	.rodata.str1.1
-.LC75:
-	.string	"lchar"
-.LC76:
-	.string	"getchar"
 .LC77:
-	.string	"getchr"
+	.string	"lchar"
 .LC78:
-	.string	"putchr"
+	.string	"getchar"
 .LC79:
-	.string	"getstr"
+	.string	"getchr"
 .LC80:
-	.string	"putstr"
+	.string	"putchr"
 .LC81:
-	.string	"flush"
+	.string	"getstr"
 .LC82:
-	.string	"reread"
+	.string	"putstr"
 .LC83:
-	.string	"printf"
+	.string	"flush"
 .LC84:
-	.string	"printn"
+	.string	"reread"
 .LC85:
-	.string	"putnum"
+	.string	"printf"
 .LC86:
-	.string	"print"
+	.string	"printn"
 .LC87:
-	.string	"putchar"
+	.string	"putnum"
 .LC88:
-	.string	"exit"
+	.string	"print"
 .LC89:
-	.string	"abort"
+	.string	"putchar"
 .LC90:
-	.string	"free"
+	.string	"exit"
 .LC91:
-	.string	"alloc"
+	.string	"abort"
 .LC92:
-	.string	"open"
+	.string	"free"
 .LC93:
-	.string	"close"
+	.string	"alloc"
 .LC94:
-	.string	"read"
+	.string	"open"
 .LC95:
-	.string	"write"
+	.string	"close"
 .LC96:
-	.string	"creat"
+	.string	"read"
 .LC97:
-	.string	"seek"
+	.string	"write"
 .LC98:
-	.string	"openr"
+	.string	"creat"
 .LC99:
-	.string	"openw"
+	.string	"seek"
 .LC100:
-	.string	"fork"
+	.string	"openr"
 .LC101:
-	.string	"wait"
+	.string	"openw"
 .LC102:
-	.string	"execl"
+	.string	"fork"
 .LC103:
-	.string	"execv"
+	.string	"wait"
 .LC104:
-	.string	"chdir"
+	.string	"execl"
 .LC105:
-	.string	"chmod"
+	.string	"execv"
 .LC106:
-	.string	"chown"
+	.string	"chdir"
 .LC107:
-	.string	"link"
+	.string	"chmod"
 .LC108:
-	.string	"unlink"
+	.string	"chown"
 .LC109:
-	.string	"stat"
+	.string	"link"
 .LC110:
-	.string	"fstat"
+	.string	"unlink"
 .LC111:
-	.string	"time"
+	.string	"stat"
 .LC112:
-	.string	"ctime"
+	.string	"fstat"
 .LC113:
-	.string	"getuid"
+	.string	"time"
 .LC114:
-	.string	"setuid"
+	.string	"ctime"
 .LC115:
-	.string	"makdir"
+	.string	"getuid"
 .LC116:
-	.string	"mkdir"
+	.string	"setuid"
 .LC117:
-	.string	"intr"
+	.string	"makdir"
 .LC118:
-	.string	"gtty"
+	.string	"mkdir"
 .LC119:
-	.string	"stty"
+	.string	"intr"
 .LC120:
-	.string	"system"
+	.string	"gtty"
 .LC121:
-	.string	"usleep"
+	.string	"stty"
 .LC122:
-	.string	"callf"
+	.string	"system"
 .LC123:
-	.string	"argc"
+	.string	"usleep"
 .LC124:
+	.string	"callf"
+.LC125:
+	.string	"argc"
+.LC126:
 	.string	"argv"
 	.section	.data.rel.ro.local,"aw"
 	.align 32
 	.type	names.0, @object
 	.size	names.0, 416
 names.0:
-	.quad	.LC74
-	.quad	.LC75
 	.quad	.LC76
 	.quad	.LC77
 	.quad	.LC78
@@ -2406,6 +2523,8 @@ names.0:
 	.quad	.LC122
 	.quad	.LC123
 	.quad	.LC124
+	.quad	.LC125
+	.quad	.LC126
 	.quad	0
 	.globl	g_pedantic
 	.bss
@@ -2482,11 +2601,6 @@ g_include_paths:
 	.size	g_compilation_arena, 8
 g_compilation_arena:
 	.zero	8
-	.section	.rodata.cst8,"aM",@progbits,8
-	.align 8
-.LC2:
-	.long	1
-	.long	1
 	.section	.note.GNU-stack,"",@progbits
 	.section	.note.gnu.property,"a"
 	.align 8

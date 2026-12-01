@@ -74,41 +74,40 @@ char *resolve_include_path(const char *include_name, const char *current_file) {
 }
 
 // Dump token stream for debugging
+static void dump_string(const char *bytes, size_t length, int quote) {
+    putchar(quote);
+    for (size_t i = 0; i < length; ++i) {
+        int c = (unsigned char)bytes[i];
+        switch (c) {
+            case 0: fputs("*0", stdout); break;
+            case 4: fputs("*e", stdout); break;
+            case '\t': fputs("*t", stdout); break;
+            case '\n': fputs("*n", stdout); break;
+            default:
+                if (c == '*' || c == quote) putchar('*');
+                putchar(c);
+        }
+    }
+    putchar(quote);
+}
+
 void dump_token_stream(Parser *P) {
     printf("Tokens:\n");
-    
-    // Create a completely separate lexer by re-reading the file
-    size_t len;
-    char *src = read_file_all(P->L.filename, &len);
-    if (!src) {
-        printf("  (cannot re-read file for token dump)\n");
-        return;
-    }
-    
-    Lexer temp_lexer;
-    temp_lexer.src = src;
-    temp_lexer.len = len;
-    temp_lexer.i = 0;
-    temp_lexer.line = 1;
-    temp_lexer.col = 1;
-    temp_lexer.filename = P->L.filename;
-    
-    Token tok = lx_next(&temp_lexer);
-    
-    while (tok.kind != TK_EOF) {
-        printf("  %s", tk_name(tok.kind));
-        if (tok.lexeme) {
-            printf(" '%s'", tok.lexeme);
+    while (P->cur.kind != TK_EOF) {
+        Token *tok = &P->cur;
+        printf("  %s", tk_name(tok->kind));
+        if (tok->kind == TK_STR) {
+            putchar(' ');
+            dump_string(tok->lexeme, tok->string_len, '\'');
+        } else if (tok->lexeme) {
+            printf(" '%s'", tok->lexeme);
+        } else if (tok->kind == TK_NUM) {
+            printf(" %ld", tok->num);
         }
-        if (tok.kind == TK_NUM) {
-            printf(" %ld", tok.num);
-        }
-        printf(" at %s:%d:%d\n", tok.filename, tok.line, tok.col);
-        tok = lx_next(&temp_lexer);
+        printf(" at %s:%d:%d\n", tok->filename, tok->line, tok->col);
+        next(P);
     }
-    printf("\n");
-    
-    free(src);
+    putchar('\n');
 }
 
 // Forward declarations for AST dumping
@@ -152,7 +151,9 @@ void dump_expr(Expr *e, int indent) {
             printf("NUM %ld\n", e->as.num);
             break;
         case EX_STR:
-            printf("STR \"%s\"\n", e->as.str);
+            fputs("STR ", stdout);
+            dump_string(e->as.str, e->string_len, '"');
+            putchar('\n');
             break;
         case EX_VAR:
             printf("VAR %s\n", e->as.var);
