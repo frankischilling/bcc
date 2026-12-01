@@ -44,6 +44,11 @@ independent toolchain.
   Consume the section with `obread` before advancing. A return of zero
   from `obnext` marks the end of the object. See the
   [object format review](../../../docs/historical-audit.md#pdp-11-object-sections).
+- `linker/reloc.b` decodes the active text or data relocation section.
+  Call `relinit` with a 38-word state, the object state, and the section
+  kind returned by `obnext`. Each `relnext` call returns a tag and operand
+  in two caller-provided words. Continue until it returns zero to check
+  the end of the section. A negative result reports invalid relocation.
 - `src/ic.b` reads bounded records in 128-byte input blocks and checks signed
   16-bit decimal fields. Selecting a new input discards unread buffered bytes.
 - `src/resolver16.b` keeps the native resolver at 200 symbols and a 2,047-byte

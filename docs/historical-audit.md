@@ -319,9 +319,21 @@ Their streams fit the instruction and data words after the header. In
 `chown`, 74 relocation bytes have room for 296 two-bit entries, while
 the 596-byte text size counts 298 words including the header. A future
 relocation decoder needs to account for the header in its word count.
-The reader currently checks section lengths and boundaries. It passes
-relocation bytes through for later decoding and symbol resolution.
+The reader checks section lengths and boundaries.
 [Original s2 tape](https://www.tuhs.org/Archive/Distributions/Research/1972_stuff/s2-bits.tar.gz).
+
+The B decoder reads the packed `0405` stream from the high bit of each
+little-endian word. It accepts the local and external tags in the manual
+and checks that the final word is padded with zeros. The tape binaries
+exercise local relocation. The external tags and addends are tested
+with records constructed from the manual.
+
+For `0407` the decoder keeps the low relocation tag and extracts the
+12-bit index for an external reference. It checks that the index fits the
+object's symbol table. The restored library archives exercise the
+`0407` encoding. The decoder leaves resolution and application to the
+linker, including checking the symbol offset stored in a `0405` text word.
+[Pinned linker](https://github.com/jserv/unix-v1/blob/7bce7b1e3f8cc08582ffcfd01d4e25273dc6646a/src/cmd/ld1.s).
 
 ## Outstanding questions
 
