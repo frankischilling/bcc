@@ -299,8 +299,29 @@ The archive reader does not resolve symbols or relocate members. The
 restored linker advances to the next input at the end of an archive, so a
 member appearing before the member that references it can require listing
 the archive a second time. The November 1971 `ld(I)` page describes repeated
-searches. The object reader and linker still need tests that distinguish
-these versions. [Linker comparison](https://github.com/frankischilling/bcc/issues/41).
+searches. [Linker comparison](https://github.com/frankischilling/bcc/issues/41).
+
+### PDP-11 object sections
+
+The November 1971 `0405` header includes its own 12 bytes in the text size.
+The on-disk symbol table precedes the packed relocation stream. The
+restoration's `0407` assembler writes a 16-byte header, separate text and
+data sections, a relocation word for each word of text and data, and the
+symbol table last. A nonzero final header word suppresses relocation.
+The B reader returns the original header and each section in file order.
+The archive reader limits its input to one member, so a bad object length
+cannot consume the next member.
+[First Edition a.out(V)](../historical-docs/unix-v1-docs/unix-file-formats.md#aout-v).
+[Pinned assembler pass 2](https://github.com/jserv/unix-v1/blob/7bce7b1e3f8cc08582ffcfd01d4e25273dc6646a/src/cmd/as21.s).
+
+The surviving s2 tape has three `0405` commands with packed relocation.
+Their streams fit the instruction and data words after the header. In
+`chown`, 74 relocation bytes have room for 296 two-bit entries, while
+the 596-byte text size counts 298 words including the header. A future
+relocation decoder needs to account for the header in its word count.
+The reader currently checks section lengths and boundaries. It passes
+relocation bytes through for later decoding and symbol resolution.
+[Original s2 tape](https://www.tuhs.org/Archive/Distributions/Research/1972_stuff/s2-bits.tar.gz).
 
 ## Outstanding questions
 
