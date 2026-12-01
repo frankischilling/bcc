@@ -1,23 +1,20 @@
 /* Read a Unix V1 archive from a caller-owned file descriptor. */
 /* The three-word reader stores the descriptor, bytes remaining, and padding. */
 
-arfill(fd, dst, size) {
+arfill(fd, dst, size) { return(lkfill(fd,dst,0,size,0)); }
+
+/* Fill a byte range. Zero means EOF before the range began. */
+lkfill(source, dst, start, end, member) {
     extrn read, char, lchar;
-    auto block 8, used, n, i;
-    used = 0;
-    while (used < size) {
-        n = read(fd, block, size-used);
-        if (n < 0) return(-1);
-        if (!n) {
-            if (used) return(-1);
-            return(0);
-        }
+    auto block 8, at, n, i;
+    at = start;
+    while (at < end) {
+        if (member) n = arread(source,block,end-at);
+        else n = read(source,block,end-at);
+        if (!n & at == start) return(0);
+        if (n <= 0) return(-1);
         i = 0;
-        while (i < n) {
-            lchar(dst, used+i, char(block,i));
-            i++;
-        }
-        used =+ n;
+        while (i < n) lchar(dst,at++,char(block,i++));
     }
     return(1);
 }
@@ -86,12 +83,13 @@ arnext(state, header) {
 }
 
 /* Reopen the selected member by its ordinal. The descriptor must start
-   at the archive magic. Leave the current member ready for object reads. */
+   at the archive magic. Return -2 if the archive ends before that member. */
 arfind(ar, fd, want) {
-    auto head 8, i;
+    auto head 8, i, status;
     if (want < 0 | arinit(ar,fd) < 0) return(-1);
     i = 0;
-    while (arnext(ar,head) == 1)
+    while ((status = arnext(ar,head)) > 0)
         if (i++ == want) return(0);
-    return(-1);
+    if (status < 0) return(-1);
+    return(-2);
 }

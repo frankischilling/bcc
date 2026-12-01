@@ -73,7 +73,12 @@ glhint(gl, name, type, value) {
 /* Values of definitions are in output section coordinates. Return 1 for
    insertion, 2 for resolving an existing name, and 0 for other accepted
    entries. Return -1 for invalid or conflicting definitions, -2 if full. */
-gladd(gl, name, type, value) {
+gladd(gl, name, type, value) { return(glput(gl,name,type,value,0)); }
+
+/* Selection tracks definitions before placement, then replay checks duplicates. */
+glstage(gl, name, type, value) { return(glput(gl,name,type,value,1)); }
+
+glput(gl, name, type, value, stage) {
     extrn char, lchar;
     auto cls, index, entry, i, c;
     cls = gltype(gl,type);
@@ -85,7 +90,7 @@ gladd(gl, name, type, value) {
     if (index >= 0) {
         entry = glentry(gl,index);
         if (entry[4] != 040) {
-            if (cls == 1) return(0);
+            if (stage | cls == 1) return(0);
             if (gl[3] == 0407)
                 if (entry[4] == type & entry[5] == value) return(0);
             return(-1);
@@ -108,20 +113,6 @@ gladd(gl, name, type, value) {
     entry[4] = type;
     entry[5] = value;
     return(1);
-}
-
-/* Selection tracks the presence of definitions before their placement is
-   known. Duplicate definitions are checked when the objects are relocated. */
-glstage(gl, name, type, value) {
-    auto cls, i, entry;
-    cls = gltype(gl,type);
-    if (cls <= 0) return(cls);
-    i = glfind(gl,name);
-    if (i >= 0) {
-        entry = glentry(gl,i);
-        if (entry[4] != 040) return(0);
-    }
-    return(gladd(gl,name,type,value));
 }
 
 /* Replay only definitions. Leave unresolved values and name order from

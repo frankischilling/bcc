@@ -91,7 +91,7 @@ independent toolchain.
   `ldbind` needs one word per input symbol and stores pointers into
   the final directory. To write a section, position independent object
   cursors at its bytes and relocation records, then call `ldemit`.
-  Use `ldpart` to advance a cursor or verify the remaining object.
+  Use `obfind` to advance a cursor or verify the remaining object.
   Discard the partial executable after a read or relocation error.
 - `linker/driver.b` connects archive selection to relocation and
   executable output. It takes object and archive paths in load order.

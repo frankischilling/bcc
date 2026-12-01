@@ -9,8 +9,7 @@ relinit(r, obj, kind) {
     if (obj[2] != kind | !obj[3]) return(-1);
     if (obj[4] == 0405 & kind != 3) return(-1);
     if (obj[3] != obj[kind+4]) return(-1);
-    size = obj[5];
-    if (kind == 4) size = obj[6];
+    size = obj[kind+2];
     r[0] = (size>>1)&077777;
     r[1] = 0;
     r[2] = 0;

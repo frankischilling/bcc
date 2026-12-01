@@ -51,9 +51,11 @@ lnerr(message, size) {
 
 lnoption(name) {
     extrn char;
+    auto end;
     if (char(name,0) != '-') return(0);
     if (char(name,1) != 'u') return(0);
-    return(!char(name,2) | char(name,2) == 4);
+    end = char(name,2);
+    return(!end | end == 4);
 }
 
 lnundef(name) {
@@ -82,8 +84,8 @@ lnkind(name) {
 }
 
 lnmagic(args) {
-    extrn arinit, arnext, obinit, open, close;
-    auto i, kind, fd, n, ar 3, ah 8, head 8, obj 10, name;
+    extrn close;
+    auto i, kind, fd, ar 3, head 8, obj 10, name;
     i = 2;
     while (i <= args[0]) {
         name = args[i++];
@@ -94,14 +96,12 @@ lnmagic(args) {
         kind = lnkind(name);
         if (kind == 0405 | kind == 0407) return(kind);
         if (kind != 0177555) return(0);
-        fd = open(name,0);
-        if (fd < 0) return(0);
-        n = -1;
-        if (arinit(ar,fd) == 0) n = arnext(ar,ah);
-        kind = 0;
-        if (n == 1) if (obinit(obj,ar,1,head) > 0) kind = obj[4];
-        if (close(fd) < 0) return(0);
-        if (n) return(kind);
+        fd = lnopen(name,0,obj,ar,head);
+        if (fd == -1) return(0);
+        if (fd >= 0) {
+            if (close(fd) < 0) return(0);
+            return(obj[4]);
+        }
      next:;
     }
     return(0);
@@ -118,8 +118,8 @@ lnopen(name, ordinal, obj, ar, head) {
         if (!result) result = obinit(obj,ar,1,head);
     }
     if (result < 0) {
-        close(fd);
-        return(-1);
+        if (close(fd) < 0) return(-1);
+        return(result);
     }
     return(fd);
 }
@@ -141,27 +141,19 @@ lnfile(name) {
 }
 
 lnkeep(name, ordinal) {
-    extrn lnlay, lnpath, lnord, lnsym, layadd, obword, close, lddefs, ldpart;
-    auto obj 10, ar 3, head 8, fd, bss, slot, result;
+    extrn lnlay, lnpath, lnord, lnsym, layadd, close, lddefs, obfind;
+    auto obj 10, ar 3, head 8, fd, slot, result, part;
     fd = lnopen(name,ordinal,obj,ar,head);
     if (fd < 0) return(-1);
     result = -1;
     if (obj[4] != lnlay[3]) goto done;
-    bss = obword(head,6);
-    if (obj[4] == 0405) bss = obword(head,8);
     slot = lnlay[2];
-    if (layadd(lnlay,obj[5],obj[6],bss) < 0) goto done;
+    if (layadd(lnlay,obj[5],obj[6],lnbss(obj,head)) < 0) goto done;
     if (ordinal < 0) {
-        result = ldpart(obj,5);
-        if (result < 0) goto done;
-        if (result) {
-            result = lddefs(lnsym,obj,0);
-            if (result < 0) goto done;
-        }
-        if (ldpart(obj,0) < 0) {
-            result = -1;
-            goto done;
-        }
+        part = obfind(obj,5);
+        if (part < 0) goto done;
+        if (part) if (lddefs(lnsym,obj,0) < 0) goto done;
+        if (obfind(obj,0) < 0) goto done;
     }
     lnpath[slot] = name;
     lnord[slot] = ordinal;
@@ -172,17 +164,22 @@ lnkeep(name, ordinal) {
 }
 
 lnadjust(slot) {
-    extrn lnpath, lnord, lnrows, lnsym, ldpart, lddelta, lddefs, close;
-    auto ar 3, obj 10, head 8, d 4, fd, part;
-    fd = lnopen(lnpath[slot],lnord[slot],obj,ar,head);
+    extrn lnlay, lnrows, lddelta;
+    auto row, d 4;
+    row = &lnrows[6*slot];
+    lddelta(d,row,lnlay[3]);
+    return(lnsyms(slot,row,d));
+}
+
+lnsyms(slot, row, d) {
+    extrn lnsym, lnrefs, obfind, lddefs, ldbind, close;
+    auto ar 3, obj 10, fd, part;
+    fd = lnvalid(slot,obj,ar,row);
     if (fd < 0) return(-1);
-    part = -1;
-    if (lnmatch(obj,head,&lnrows[6*slot])) {
-        part = ldpart(obj,5);
-        if (part > 0) {
-            lddelta(d,&lnrows[6*slot],obj[4]);
-            part = lddefs(lnsym,obj,d);
-        }
+    part = obfind(obj,5);
+    if (part > 0) {
+        if (d) part = lddefs(lnsym,obj,d);
+        else part = ldbind(lnsym,obj,lnrefs,512);
     }
     if (close(fd) < 0) return(-1);
     return(part);
@@ -190,58 +187,58 @@ lnadjust(slot) {
 
 lnemit(part) {
     extrn lnlay, lnrows;
-    auto i, row;
+    auto i, row, pad;
+    pad = part == 1 & lnlay[3] == 0405;
     i = 0;
     while (i < lnlay[2]) {
         row = &lnrows[6*i];
         if (row[part-1]) if (lncopy(i,part,row) < 0) return(-1);
         i++;
-        if (part == 1 & lnlay[3] == 0405 & i < lnlay[2])
+        if (pad & i < lnlay[2])
             if (lnzero(row[2]) < 0) return(-1);
     }
     return(0);
 }
 
 lncopy(slot, part, row) {
-    extrn lnpath, lnord, lnsym, lnout, lnrefs;
-    extrn ldpart, ldbind, lddelta, ldemit, close;
-    auto left 10, right 10, la 3, ra 3, head 8, d 4;
-    auto l, r, result, name, ordinal;
-    name = lnpath[slot];
-    ordinal = lnord[slot];
-    l = lnopen(name,ordinal,left,la,head);
-    if (l < 0) return(-1);
-    result = -1;
-    if (lnmatch(left,head,row)) result = ldpart(left,5);
-    if (result > 0) result = ldbind(lnsym,left,lnrefs,512);
-    if (close(l) < 0 | result < 0) return(-1);
+    extrn lnout, lnrefs, obfind, lddelta, ldemit, close;
+    auto left 10, right 10, la 3, ra 3, d 4;
+    auto l, r, result;
+    if (lnsyms(slot,row,0) < 0) return(-1);
 
-    l = lnopen(name,ordinal,left,la,head);
+    l = lnvalid(slot,left,la,row);
     if (l < 0) return(-1);
-    r = -1;
+    r = lnvalid(slot,right,ra,row);
     result = -1;
-    if (!lnmatch(left,head,row)) goto done;
-    r = lnopen(name,ordinal,right,ra,head);
     if (r < 0) goto done;
-    if (!lnmatch(right,head,row)) goto done;
-    if (ldpart(left,part) != part) goto done;
-    if (ldpart(right,part+2) != part+2) goto done;
+    if (obfind(left,part) != part) goto done;
+    if (obfind(right,part+2) != part+2) goto done;
     lddelta(d,row,left[4]);
     result = ldemit(left,right,lnrefs,d,040000,lnout);
-    if (!result) result = ldpart(right,0);
+    if (!result) result = obfind(right,0);
  done:
     if (r >= 0) if (close(r) < 0) result = -1;
     if (close(l) < 0) result = -1;
     return(result);
 }
 
-lnmatch(obj, head, row) {
-    extrn lnlay, obword;
-    auto bss;
-    if (obj[4] != lnlay[3]) return(0);
-    bss = obword(head,6);
-    if (obj[4] == 0405) bss = obword(head,8);
-    return(obj[5] == row[0] & obj[6] == row[1] & bss == row[2]);
+lnvalid(slot, obj, ar, row) {
+    extrn lnlay, lnpath, lnord, close;
+    auto head 8, fd;
+    fd = lnopen(lnpath[slot],lnord[slot],obj,ar,head);
+    if (fd < 0) return(-1);
+    if (obj[4] == lnlay[3] & obj[5] == row[0] & obj[6] == row[1])
+        if (lnbss(obj,head) == row[2]) return(fd);
+    close(fd);
+    return(-1);
+}
+
+lnbss(obj, head) {
+    extrn obword;
+    auto offset;
+    offset = 6;
+    if (obj[4] == 0405) offset = 8;
+    return(obword(head,offset));
 }
 
 lnzero(count) {

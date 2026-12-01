@@ -8,8 +8,8 @@ glwords(value) {
     return(words);
 }
 
-/* Check the common storage size without changing the directory. */
-glsize(gl, base, used) {
+/* Check and, on the second traversal, assign common storage before other BSS. */
+glwalk(gl, base, used, place) {
     extrn glentry;
     auto count, limit, n, i, entry;
     if (base&1) return(-1);
@@ -18,30 +18,23 @@ glsize(gl, base, used) {
     i = 0;
     while (i < gl[2]) {
         entry = glentry(gl,i++);
-        if (entry[4] != 040 | !entry[5]) goto sizeend;
+        if (entry[4] != 040 | !entry[5]) goto next;
         n = glwords(entry[5]);
         if (n < 0 | n > limit-count) return(-1);
+        if (place) {
+            entry[4] = 044;
+            entry[5] = (base+(count<<1))&0177777;
+        }
         count =+ n;
-     sizeend:;
+     next:;
     }
     *used = (count<<1)&0177777;
     return(0);
 }
 
-/* Allocate common storage at the start of output BSS, before ordinary BSS. */
+glsize(gl, base, used) { return(glwalk(gl,base,used,0)); }
+
 glplace(gl, base, used) {
-    extrn glentry;
-    auto n, i, entry;
     if (glsize(gl,base,used) < 0) return(-1);
-    i = 0;
-    while (i < gl[2]) {
-        entry = glentry(gl,i++);
-        if (entry[4] != 040 | !entry[5]) goto moveend;
-        n = glwords(entry[5]);
-        entry[4] = 044;
-        entry[5] = base&0177777;
-        base =+ n<<1;
-     moveend:;
-    }
-    return(0);
+    return(glwalk(gl,base,used,1));
 }

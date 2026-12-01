@@ -9,14 +9,8 @@ obraw(s, buf, count) {
 }
 
 obfill(s, buf, start, end) {
-    extrn char, lchar;
-    auto bytes 8, n, i;
-    while (start < end) {
-        n = obraw(s,bytes,end-start);
-        if (n <= 0) return(-1);
-        i = 0;
-        while (i < n) lchar(buf,start++,char(bytes,i++));
-    }
+    extrn lkfill;
+    if (lkfill(s[0],buf,start,end,s[1]) != 1) return(-1);
     return(0);
 }
 
@@ -107,4 +101,18 @@ obread(s, buf, count) {
     if (n <= 0) return(obbad(s));
     s[3] =- n;
     return(n);
+}
+
+/* Advance from the header or a consumed section. A request for zero
+   consumes the remaining sections and verifies the object boundary. */
+obfind(obj, want) {
+    extrn obnext, obread;
+    auto part, n, scratch 32;
+    part = obnext(obj);
+    while (part > 0 & part != want) {
+        while ((n = obread(obj,scratch,64)) > 0) ;
+        if (n < 0) return(-1);
+        part = obnext(obj);
+    }
+    return(part);
 }
