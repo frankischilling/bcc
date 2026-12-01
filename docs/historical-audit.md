@@ -412,9 +412,26 @@ supplies the relocated image and owns the output file.
 
 The restored B compiler built the writer inside Unix V1. It produced
 a 32-byte `0407` program that printed `OK` and matched the installed
-linker's `ld -s` output byte for byte. The next linker pass must apply
-the recorded offsets and resolve references before passing the bytes
-to this writer.
+linker's `ld -s` output byte for byte.
+
+### Relocating selected objects
+
+The relocation pass reads initialized bytes and relocation records
+from independent cursors over the same object. It reuses the symbol
+reader to map object symbol ordinals to the final global directory.
+It handles packed `0405` records and separate `0407` text and data
+records, and rejects invalid references and unresolved symbols.
+
+The multi-object harness links plain object inputs through layout,
+symbol binding, relocation, and executable output. Its fixtures include
+the restored linker's common storage and external references, and
+packed records derived from the November 1971 manual. The combined
+native test code exceeded the PDP-11/20's load space. The same B
+source ran through the B bytecode engine inside restored Unix V1 and
+produced both executable formats. A linked `0407` program printed
+`OK` with its message resolved from a separate data object.
+
+Archive member selection and this pass still need a shared driver.
 
 ## Outstanding questions
 
