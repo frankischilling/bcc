@@ -10,20 +10,23 @@ import unittest
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / 'tools'))
-from build_toolchain import FILES
+from build_toolchain import FILES, SEED_FORMAT, seed_components
 from seed_snapshot import copy_seed
 from test_toolchain_v1 import rebuild_case
 
 
-def fake_seed(path):
+def fake_seed(path, *, legacy=False):
     path.mkdir()
+    manifest = {'revision': '0'*40, 'worktree_dirty': False}
+    if not legacy:
+        manifest['format'] = SEED_FORMAT
+    components = seed_components(manifest)
     groups = {
-        'sources': {pair[1] for pair in FILES.values()} | {'vm.b', 'bdrv.b'},
+        'sources': {pair[1] for pair in components.values()} | {'vm.b', 'bdrv.b'},
         'seed_inputs': {'bmain.s', 'brt.s', 'libb.s', 'libb.b'},
-        'images': {pair[0] for pair in FILES.values()},
+        'images': {pair[0] for pair in components.values()},
         'native': {'engine', 'driver'},
     }
-    manifest = {'revision': '0'*40, 'worktree_dirty': False}
     for group, names in groups.items():
         manifest[group] = {}
         for name in sorted(names):
@@ -105,13 +108,52 @@ class Snapshot(unittest.TestCase):
 
     def test_full_and_selected_rebuilds(self):
         _, console, _, references = rebuild_case(self.seed)
-        self.assertEqual(len(console.splitlines()), 11)
-        self.assertEqual(len(references), 12)
+        self.assertEqual(len(console.splitlines()), 12)
+        self.assertEqual(len(references), 13)
+        self.assertIn(b'BCC_STAGE linker\n', console)
+        self.assertEqual(references['link.new'], (self.seed / 'link.vm').read_bytes())
         wrapper, console, _, references = rebuild_case(self.seed, ['engine', 'image'])
         self.assertEqual(console, b'BCC_STAGE templates\nBCC_STAGE library\nBCC_STAGE image\nBCC_STAGE engine\n')
         self.assertEqual(set(references), {'bmain.s', 'brt.s', 'libb.s', 'imag.new', 'eng.new'})
         self.assertIn('"bi.b","imag.new"', wrapper)
         self.assertNotIn('"be.b","enco.new"', wrapper)
+
+    def test_legacy_seed_preserves_its_original_components(self):
+        legacy = self.work / 'legacy'
+        manifest = fake_seed(legacy, legacy=True)
+        self.assertEqual(copy_seed(legacy, self.output), manifest)
+        components = seed_components(manifest)
+        self.assertNotIn('linker', components)
+        self.assertEqual(set(components), FILES.keys() - {'linker'})
+        wrapper, console, files, references = rebuild_case(self.output, components=components)
+        self.assertEqual(len(console.splitlines()), 11)
+        self.assertEqual(len(references), 12)
+        self.assertNotIn('link.new', references)
+        self.assertNotIn('link.vm', files)
+        with self.assertRaisesRegex(ValueError, 'invalid or duplicate rebuild component'):
+            rebuild_case(self.output, ['linker'], components=components)
+        result = subprocess.run([sys.executable, str(ROOT / 'test_toolchain_v1.py'),
+                                 '--self-test', '--seed', str(legacy), '--component', 'linker'],
+                                capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 2, result)
+        self.assertIn(b'saved seed predates the linker', result.stderr)
+
+    def test_linker_entries_required_in_current_seed(self):
+        del self.manifest['sources']['bl.b']
+        del self.manifest['images']['link.vm']
+        self.save()
+        with self.assertRaisesRegex(ValueError, 'unexpected seed manifest entries'):
+            copy_seed(self.seed, self.output)
+        self.assertFalse(self.output.exists())
+
+    def test_unknown_seed_formats_are_rejected(self):
+        for version in (0, None, True, 3):
+            with self.subTest(version=version):
+                self.manifest['format'] = version
+                self.save()
+                with self.assertRaisesRegex(ValueError, 'unsupported seed format'):
+                    copy_seed(self.seed, self.output)
+                self.assertFalse(self.output.exists())
 
     def test_invalid_selections(self):
         for selected in ([], ['missing'], ['image', 'image']):

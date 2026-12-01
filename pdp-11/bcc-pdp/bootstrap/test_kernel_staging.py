@@ -31,7 +31,7 @@ def check_staging(filename, populated, self_test=False, phase='full'):
         saved = {}
         if populated:
             target.mkdir(parents=True)
-            for name in ('code.vm', 'heap.vm', 'out.ic', 'input.b', 'raw.ic', 'code.ic', 'input.ic', 'out.vm', 'out.s', 'input.s', 'out', 'engine', 'front.vm', 'resolve', 'codegen', 'select', 'runtime', 'image', 'encoder', 'libb.b', 'bmain.s', 'brt.s', 'libb.s', 'prog.s', 'selrt.s', 'sellib.s', 'done', 'longout', 'driver', 'bf.b', 'br.b', 'bg.b', 'bs.b', 'rt.b', 'bi.b', 'be.b', 'vm.b', 'bdrv.b', 'rstart', 'rprim', 'rlib', 'fron.new', 'reso.new', 'code.new', 'sele.new', 'runt.new', 'imag.new', 'enco.new', 'drv.new', 'eng.new'):
+            for name in ('code.vm', 'heap.vm', 'out.ic', 'input.b', 'raw.ic', 'code.ic', 'input.ic', 'out.vm', 'out.s', 'input.s', 'out', 'engine', 'front.vm', 'resolve', 'codegen', 'select', 'runtime', 'image', 'encoder', 'libb.b', 'bmain.s', 'brt.s', 'libb.s', 'prog.s', 'selrt.s', 'sellib.s', 'done', 'longout', 'driver', 'bf.b', 'br.b', 'bg.b', 'bs.b', 'rt.b', 'bi.b', 'be.b', 'bl.b', 'link.vm', 'vm.b', 'bdrv.b', 'rstart', 'rprim', 'rlib', 'fron.new', 'reso.new', 'code.new', 'sele.new', 'runt.new', 'imag.new', 'enco.new', 'link.new', 'drv.new', 'eng.new'):
                 path = target / name
                 path.write_bytes(('original ' + name).encode())
                 path.chmod(0o640)
@@ -51,12 +51,14 @@ def check_staging(filename, populated, self_test=False, phase='full'):
                     if phase == 'executable':
                         assert library.read_bytes() == b'reference'
                     if self_test:
-                        for name in ('fron.new', 'reso.new', 'code.new', 'sele.new', 'runt.new', 'imag.new', 'enco.new', 'drv.new', 'eng.new'):
+                        for name in ('fron.new', 'reso.new', 'code.new', 'sele.new', 'runt.new', 'imag.new', 'enco.new', 'link.new', 'drv.new', 'eng.new'):
                             assert not (target / name).exists()
                         assert '--run-timeout=86400' in command
                         assert kwargs['timeout'] == 86700
                         assert (target / 'bf.b').is_file()
                         assert (target / 'rstart').is_file()
+                        assert (target / 'bl.b').read_bytes() == b'reference'
+                        assert (target / 'link.vm').read_bytes() == b'reference'
                 else:
                     assert (target / 'code.vm').is_file()
                     assert (target / 'heap.vm').read_bytes() == bytes(16384)
@@ -77,8 +79,9 @@ def check_staging(filename, populated, self_test=False, phase='full'):
                 def seed_build(path):
                     path.mkdir()
                     (path / 'bdrv.b').write_text('main(){return(0);}')
-                    for name in ('engine', 'front.vm', 'resolve', 'codegen', 'select', 'runtime', 'image', 'encoder', 'libb.b', 'bmain.s', 'brt.s', 'libb.s', 'driver', 'bf.b', 'br.b', 'bg.b', 'bs.b', 'rt.b', 'bi.b', 'be.b', 'vm.b'):
+                    for name in ('engine', 'front.vm', 'resolve', 'codegen', 'select', 'runtime', 'image', 'encoder', 'libb.b', 'bmain.s', 'brt.s', 'libb.s', 'driver', 'bf.b', 'br.b', 'bg.b', 'bs.b', 'rt.b', 'bi.b', 'be.b', 'bl.b', 'link.vm', 'vm.b'):
                         (path / name).write_bytes(b'reference')
+                    return {'format': 2}
                 stack.enter_context(patch.object(module, 'build', seed_build))
                 stack.enter_context(patch.object(
                     module, 'emit_seed_image',
