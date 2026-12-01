@@ -1662,6 +1662,10 @@ vec_new:
 	.cfi_endproc
 .LFE62:
 	.size	vec_new, .-vec_new
+	.section	.rodata.str1.1
+.LC44:
+	.string	"vector capacity too large"
+	.text
 	.p2align 4
 	.globl	vec_push
 	.type	vec_push, @function
@@ -1672,10 +1676,10 @@ vec_push:
 	pushq	%r12
 	.cfi_def_cfa_offset 16
 	.cfi_offset 12, -16
+	movq	%rsi, %r12
 	pushq	%rbp
 	.cfi_def_cfa_offset 24
 	.cfi_offset 6, -24
-	movq	%rsi, %rbp
 	pushq	%rbx
 	.cfi_def_cfa_offset 32
 	.cfi_offset 3, -32
@@ -1687,7 +1691,7 @@ vec_push:
 .L205:
 	leaq	1(%rsi), %rax
 	movq	%rax, 8(%rbx)
-	movq	%rbp, (%rcx,%rsi,8)
+	movq	%r12, (%rcx,%rsi,8)
 	popq	%rbx
 	.cfi_remember_state
 	.cfi_def_cfa_offset 24
@@ -1700,44 +1704,51 @@ vec_push:
 	.p2align 3
 .L204:
 	.cfi_restore_state
+	movq	%rsi, %rax
+	shrq	$60, %rax
+	jne	.L216
 	testq	%rsi, %rsi
-	jne	.L215
+	jne	.L217
 	movq	g_compilation_arena(%rip), %rdi
 	movl	$64, %esi
-	movl	$8, %r12d
+	movl	$8, %ebp
 	testq	%rdi, %rdi
-	je	.L207
-.L216:
+	je	.L208
+.L218:
 	call	arena_alloc@PLT
 	movq	(%rbx), %rsi
 	movq	%rax, %rcx
 	testq	%rsi, %rsi
-	je	.L209
+	je	.L210
 	movq	8(%rbx), %rax
 	movq	%rcx, %rdi
 	leaq	0(,%rax,8), %rdx
 	call	memcpy@PLT
 	movq	%rax, %rcx
-.L209:
+.L210:
 	movq	%rcx, (%rbx)
 	movq	8(%rbx), %rsi
-	movq	%r12, 16(%rbx)
+	movq	%rbp, 16(%rbx)
 	jmp	.L205
 	.p2align 4,,10
 	.p2align 3
-.L215:
+.L217:
 	movq	g_compilation_arena(%rip), %rdi
-	leaq	(%rsi,%rsi), %r12
+	leaq	(%rsi,%rsi), %rbp
 	salq	$4, %rsi
 	testq	%rdi, %rdi
-	jne	.L216
-.L207:
+	jne	.L218
+.L208:
 	movq	(%rbx), %rdi
 	call	realloc@PLT
 	movq	%rax, %rcx
 	testq	%rax, %rax
-	jne	.L209
+	jne	.L210
 	leaq	.LC41(%rip), %rdi
+	xorl	%eax, %eax
+	call	dief
+.L216:
+	leaq	.LC44(%rip), %rdi
 	xorl	%eax, %eax
 	call	dief
 	.cfi_endproc
@@ -1752,23 +1763,23 @@ xmalloc:
 	endbr64
 	movq	g_compilation_arena(%rip), %rax
 	testq	%rax, %rax
-	je	.L218
+	je	.L220
 	movq	%rdi, %rsi
 	movq	%rax, %rdi
 	jmp	arena_alloc@PLT
 	.p2align 4,,10
 	.p2align 3
-.L218:
+.L220:
 	subq	$8, %rsp
 	.cfi_def_cfa_offset 16
 	call	malloc@PLT
 	testq	%rax, %rax
-	je	.L222
+	je	.L224
 	addq	$8, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 8
 	ret
-.L222:
+.L224:
 	.cfi_restore_state
 	leaq	.LC41(%rip), %rdi
 	call	dief
@@ -1776,35 +1787,35 @@ xmalloc:
 .LFE64:
 	.size	xmalloc, .-xmalloc
 	.section	.rodata.str1.1
-.LC44:
-	.string	"$)"
 .LC45:
-	.string	"()"
+	.string	"$)"
 .LC46:
-	.string	"*/"
+	.string	"()"
 .LC47:
-	.string	"[]"
+	.string	"*/"
 .LC48:
-	.string	">c"
+	.string	"[]"
 .LC49:
-	.string	">e"
+	.string	">c"
 .LC50:
-	.string	">i"
+	.string	">e"
 .LC51:
-	.string	">s"
+	.string	">i"
 .LC52:
-	.string	"ex"
+	.string	">s"
 .LC53:
-	.string	"lv"
+	.string	"ex"
 .LC54:
-	.string	"rd"
+	.string	"lv"
 .LC55:
-	.string	"sx"
+	.string	"rd"
 .LC56:
-	.string	"un"
+	.string	"sx"
 .LC57:
-	.string	"xx"
+	.string	"un"
 .LC58:
+	.string	"xx"
+.LC59:
 	.string	"??"
 	.text
 	.p2align 4
@@ -1815,8 +1826,8 @@ get_error_code:
 	.cfi_startproc
 	endbr64
 	cmpl	$13, %edi
-	ja	.L224
-	leaq	.L226(%rip), %rdx
+	ja	.L226
+	leaq	.L228(%rip), %rdx
 	movl	%edi, %edi
 	movslq	(%rdx,%rdi,4), %rax
 	addq	%rdx, %rax
@@ -1824,131 +1835,131 @@ get_error_code:
 	.section	.rodata
 	.align 4
 	.align 4
-.L226:
-	.long	.L239-.L226
-	.long	.L240-.L226
-	.long	.L237-.L226
-	.long	.L236-.L226
-	.long	.L235-.L226
-	.long	.L234-.L226
-	.long	.L233-.L226
-	.long	.L232-.L226
-	.long	.L231-.L226
-	.long	.L230-.L226
-	.long	.L229-.L226
-	.long	.L228-.L226
-	.long	.L227-.L226
-	.long	.L225-.L226
+.L228:
+	.long	.L241-.L228
+	.long	.L242-.L228
+	.long	.L239-.L228
+	.long	.L238-.L228
+	.long	.L237-.L228
+	.long	.L236-.L228
+	.long	.L235-.L228
+	.long	.L234-.L228
+	.long	.L233-.L228
+	.long	.L232-.L228
+	.long	.L231-.L228
+	.long	.L230-.L228
+	.long	.L229-.L228
+	.long	.L227-.L228
 	.text
 	.p2align 4,,10
 	.p2align 3
-.L240:
-	leaq	.LC45(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L239:
-	leaq	.LC44(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L225:
-	leaq	.LC57(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L236:
-	leaq	.LC47(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L235:
-	leaq	.LC48(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L234:
-	leaq	.LC49(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L233:
-	leaq	.LC50(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L237:
+.L242:
 	leaq	.LC46(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L228:
-	leaq	.LC55(%rip), %rax
+.L241:
+	leaq	.LC45(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
 .L227:
-	leaq	.LC56(%rip), %rax
+	leaq	.LC58(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L232:
+.L238:
+	leaq	.LC48(%rip), %rax
+	ret
+	.p2align 4,,10
+	.p2align 3
+.L237:
+	leaq	.LC49(%rip), %rax
+	ret
+	.p2align 4,,10
+	.p2align 3
+.L236:
+	leaq	.LC50(%rip), %rax
+	ret
+	.p2align 4,,10
+	.p2align 3
+.L235:
 	leaq	.LC51(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L231:
-	leaq	.LC52(%rip), %rax
+.L239:
+	leaq	.LC47(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
 .L230:
-	leaq	.LC53(%rip), %rax
+	leaq	.LC56(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
 .L229:
+	leaq	.LC57(%rip), %rax
+	ret
+	.p2align 4,,10
+	.p2align 3
+.L234:
+	leaq	.LC52(%rip), %rax
+	ret
+	.p2align 4,,10
+	.p2align 3
+.L233:
+	leaq	.LC53(%rip), %rax
+	ret
+	.p2align 4,,10
+	.p2align 3
+.L232:
 	leaq	.LC54(%rip), %rax
 	ret
-.L224:
-	leaq	.LC58(%rip), %rax
+	.p2align 4,,10
+	.p2align 3
+.L231:
+	leaq	.LC55(%rip), %rax
+	ret
+.L226:
+	leaq	.LC59(%rip), %rax
 	ret
 	.cfi_endproc
 .LFE65:
 	.size	get_error_code, .-get_error_code
 	.section	.rodata.str1.1
-.LC59:
-	.string	"{} imbalance"
 .LC60:
-	.string	"() imbalance"
+	.string	"{} imbalance"
 .LC61:
-	.string	"/* */ imbalance"
+	.string	"() imbalance"
 .LC62:
-	.string	"[] imbalance"
+	.string	"/* */ imbalance"
 .LC63:
+	.string	"[] imbalance"
+.LC64:
 	.string	"case table overflow (fatal)"
 	.section	.rodata.str1.8,"aMS",@progbits,1
 	.align 8
-.LC64:
+.LC65:
 	.string	"expression stack overflow (fatal)"
 	.section	.rodata.str1.1
-.LC65:
-	.string	"label table overflow (fatal)"
 .LC66:
-	.string	"symbol table overflow (fatal)"
+	.string	"label table overflow (fatal)"
 .LC67:
-	.string	"expression syntax"
+	.string	"symbol table overflow (fatal)"
 .LC68:
-	.string	"rvalue where lvalue expected"
+	.string	"expression syntax"
 .LC69:
-	.string	"name redeclaration"
+	.string	"rvalue where lvalue expected"
 .LC70:
-	.string	"statement syntax"
+	.string	"name redeclaration"
 .LC71:
-	.string	"undefined name"
+	.string	"statement syntax"
 .LC72:
-	.string	"external syntax"
+	.string	"undefined name"
 .LC73:
+	.string	"external syntax"
+.LC74:
 	.string	"unknown error"
 	.text
 	.p2align 4
@@ -1959,8 +1970,8 @@ get_error_message:
 	.cfi_startproc
 	endbr64
 	cmpl	$13, %edi
-	ja	.L242
-	leaq	.L244(%rip), %rdx
+	ja	.L244
+	leaq	.L246(%rip), %rdx
 	movl	%edi, %edi
 	movslq	(%rdx,%rdi,4), %rax
 	addq	%rdx, %rax
@@ -1968,102 +1979,102 @@ get_error_message:
 	.section	.rodata
 	.align 4
 	.align 4
-.L244:
-	.long	.L257-.L244
-	.long	.L258-.L244
-	.long	.L255-.L244
-	.long	.L254-.L244
-	.long	.L253-.L244
-	.long	.L252-.L244
-	.long	.L251-.L244
-	.long	.L250-.L244
-	.long	.L249-.L244
-	.long	.L248-.L244
-	.long	.L247-.L244
-	.long	.L246-.L244
-	.long	.L245-.L244
-	.long	.L243-.L244
+.L246:
+	.long	.L259-.L246
+	.long	.L260-.L246
+	.long	.L257-.L246
+	.long	.L256-.L246
+	.long	.L255-.L246
+	.long	.L254-.L246
+	.long	.L253-.L246
+	.long	.L252-.L246
+	.long	.L251-.L246
+	.long	.L250-.L246
+	.long	.L249-.L246
+	.long	.L248-.L246
+	.long	.L247-.L246
+	.long	.L245-.L246
 	.text
 	.p2align 4,,10
 	.p2align 3
-.L258:
-	leaq	.LC60(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L257:
-	leaq	.LC59(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L243:
-	leaq	.LC72(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L254:
-	leaq	.LC62(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L253:
-	leaq	.LC63(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L252:
-	leaq	.LC64(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L251:
-	leaq	.LC65(%rip), %rax
-	ret
-	.p2align 4,,10
-	.p2align 3
-.L255:
+.L260:
 	leaq	.LC61(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L246:
-	leaq	.LC70(%rip), %rax
+.L259:
+	leaq	.LC60(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
 .L245:
-	leaq	.LC71(%rip), %rax
+	leaq	.LC73(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L250:
+.L256:
+	leaq	.LC63(%rip), %rax
+	ret
+	.p2align 4,,10
+	.p2align 3
+.L255:
+	leaq	.LC64(%rip), %rax
+	ret
+	.p2align 4,,10
+	.p2align 3
+.L254:
+	leaq	.LC65(%rip), %rax
+	ret
+	.p2align 4,,10
+	.p2align 3
+.L253:
 	leaq	.LC66(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L249:
-	leaq	.LC67(%rip), %rax
+.L257:
+	leaq	.LC62(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
 .L248:
-	leaq	.LC68(%rip), %rax
+	leaq	.LC71(%rip), %rax
 	ret
 	.p2align 4,,10
 	.p2align 3
 .L247:
+	leaq	.LC72(%rip), %rax
+	ret
+	.p2align 4,,10
+	.p2align 3
+.L252:
+	leaq	.LC67(%rip), %rax
+	ret
+	.p2align 4,,10
+	.p2align 3
+.L251:
+	leaq	.LC68(%rip), %rax
+	ret
+	.p2align 4,,10
+	.p2align 3
+.L250:
 	leaq	.LC69(%rip), %rax
 	ret
-.L242:
-	leaq	.LC73(%rip), %rax
+	.p2align 4,,10
+	.p2align 3
+.L249:
+	leaq	.LC70(%rip), %rax
+	ret
+.L244:
+	leaq	.LC74(%rip), %rax
 	ret
 	.cfi_endproc
 .LFE66:
 	.size	get_error_message, .-get_error_message
 	.section	.rodata.str1.1
-.LC74:
-	.string	"%s:%d:%d: error: %s"
 .LC75:
+	.string	"%s:%d:%d: error: %s"
+.LC76:
 	.string	"%s %s:%d\n"
 	.text
 	.p2align 4
@@ -2097,14 +2108,14 @@ error_at_code:
 	movq	48(%r12), %rcx
 	movq	%rsi, %rbx
 	testl	%r9d, %r9d
-	je	.L260
+	je	.L262
 	call	get_error_message
 	movl	44(%r12), %r9d
 	movl	$2, %esi
 	movq	%r10, %rdi
 	pushq	%rdx
 	.cfi_def_cfa_offset 56
-	leaq	.LC74(%rip), %rdx
+	leaq	.LC75(%rip), %rdx
 	pushq	%rax
 	.cfi_def_cfa_offset 64
 	xorl	%eax, %eax
@@ -2114,72 +2125,72 @@ error_at_code:
 	popq	%rsi
 	.cfi_def_cfa_offset 48
 	testq	%rbp, %rbp
-	je	.L261
+	je	.L263
 	cmpb	$0, 0(%rbp)
-	jne	.L296
-.L261:
+	jne	.L298
+.L263:
 	leaq	.LC35(%rip), %r13
 	movq	stderr(%rip), %rdi
 	movl	$2, %esi
 	xorl	%eax, %eax
 	movq	%r13, %rdx
 	call	__fprintf_chk@PLT
-.L262:
+.L264:
 	movq	%rbx, %rdi
 	call	strlen@PLT
 	leaq	1(%rbx), %rdx
 	movl	$1, %ecx
 	addq	%rdx, %rax
-	jmp	.L263
+	jmp	.L265
 	.p2align 4,,10
 	.p2align 3
-.L265:
+.L267:
 	cmpl	%ecx, 40(%r12)
-	jle	.L270
+	jle	.L272
 	cmpb	$10, -1(%rdx)
-	jne	.L264
+	jne	.L266
 	addl	$1, %ecx
 	movq	%rdx, %rbx
-.L264:
+.L266:
 	addq	$1, %rdx
-.L263:
+.L265:
 	cmpq	%rdx, %rax
-	jne	.L265
-.L270:
+	jne	.L267
+.L272:
 	movzbl	(%rbx), %eax
 	movq	stderr(%rip), %rdi
 	testb	%al, %al
-	je	.L268
+	je	.L270
 	movq	%rbx, %rbp
 	cmpb	$10, %al
-	je	.L268
+	je	.L270
 	.p2align 4,,10
 	.p2align 3
-.L266:
+.L268:
 	movzbl	1(%rbp), %eax
 	addq	$1, %rbp
 	testb	%al, %al
-	je	.L279
+	je	.L281
 	cmpb	$10, %al
-	jne	.L266
-.L279:
+	jne	.L268
+.L281:
 	leaq	.LC39(%rip), %r14
 	xorl	%eax, %eax
 	movl	$2, %esi
 	movq	%r14, %rdx
 	call	__fprintf_chk@PLT
 	cmpq	%rbp, %rbx
-	jnb	.L273
+	jnb	.L275
 	.p2align 4,,10
 	.p2align 3
-.L272:
+.L274:
 	movsbl	(%rbx), %edi
 	movq	stderr(%rip), %rsi
 	addq	$1, %rbx
 	call	fputc@PLT
 	cmpq	%rbp, %rbx
-	jne	.L272
-.L273:
+	jne	.L274
+.L275:
 	movq	%r13, %rdx
 	movl	$2, %esi
 	xorl	%eax, %eax
@@ -2192,17 +2203,17 @@ error_at_code:
 	movq	stderr(%rip), %rdi
 	call	__fprintf_chk@PLT
 	cmpl	$1, 44(%r12)
-	jle	.L276
+	jle	.L278
 	.p2align 4,,10
 	.p2align 3
-.L275:
+.L277:
 	movq	stderr(%rip), %rsi
 	movl	$32, %edi
 	addl	$1, %ebx
 	call	fputc@PLT
 	cmpl	%ebx, 44(%r12)
-	jg	.L275
-.L276:
+	jg	.L277
+.L278:
 	movq	stderr(%rip), %rdi
 	leaq	.LC40(%rip), %rdx
 	movl	$2, %esi
@@ -2210,33 +2221,33 @@ error_at_code:
 	call	__fprintf_chk@PLT
 	movl	$1, %edi
 	call	exit@PLT
-.L260:
+.L262:
 	call	get_error_code
 	movl	%r8d, %r9d
 	movq	%r10, %rdi
 	movq	%rcx, %r8
-	leaq	.LC75(%rip), %rdx
+	leaq	.LC76(%rip), %rdx
 	movq	%rax, %rcx
 	xorl	%eax, %eax
 	movl	$2, %esi
 	call	__fprintf_chk@PLT
 	leaq	.LC35(%rip), %r13
-	jmp	.L262
-.L296:
+	jmp	.L264
+.L298:
 	movq	stderr(%rip), %rdi
 	movq	%rbp, %rcx
 	movl	$2, %esi
 	xorl	%eax, %eax
 	leaq	.LC6(%rip), %rdx
 	call	__fprintf_chk@PLT
-	jmp	.L261
-.L268:
+	jmp	.L263
+.L270:
 	leaq	.LC39(%rip), %r14
 	movl	$2, %esi
 	xorl	%eax, %eax
 	movq	%r14, %rdx
 	call	__fprintf_chk@PLT
-	jmp	.L273
+	jmp	.L275
 	.cfi_endproc
 .LFE57:
 	.size	error_at_code, .-error_at_code
@@ -2255,7 +2266,7 @@ error_at_location:
 	movl	%ecx, %edi
 	movq	stderr(%rip), %r11
 	testl	%r9d, %r9d
-	je	.L298
+	je	.L300
 	movl	%edx, %r9d
 	movq	%r10, %rcx
 	movq	%r8, %rbx
@@ -2265,7 +2276,7 @@ error_at_location:
 	movq	%r11, %rdi
 	pushq	%rdx
 	.cfi_def_cfa_offset 24
-	leaq	.LC74(%rip), %rdx
+	leaq	.LC75(%rip), %rdx
 	pushq	%rax
 	.cfi_def_cfa_offset 32
 	xorl	%eax, %eax
@@ -2275,42 +2286,42 @@ error_at_location:
 	popq	%rsi
 	.cfi_def_cfa_offset 16
 	testq	%rbx, %rbx
-	je	.L299
+	je	.L301
 	cmpb	$0, (%rbx)
-	jne	.L305
-.L299:
+	jne	.L307
+.L301:
 	movq	stderr(%rip), %rdi
 	leaq	.LC35(%rip), %rdx
 	movl	$2, %esi
 	xorl	%eax, %eax
 	call	__fprintf_chk@PLT
-.L300:
+.L302:
 	movl	$1, %edi
 	call	exit@PLT
-.L298:
+.L300:
 	call	get_error_code
 	movl	%esi, %r9d
 	movq	%r10, %r8
 	movl	$2, %esi
 	movq	%rax, %rcx
-	leaq	.LC75(%rip), %rdx
+	leaq	.LC76(%rip), %rdx
 	movq	%r11, %rdi
 	xorl	%eax, %eax
 	call	__fprintf_chk@PLT
-	jmp	.L300
-.L305:
+	jmp	.L302
+.L307:
 	movq	stderr(%rip), %rdi
 	movq	%rbx, %rcx
 	movl	$2, %esi
 	xorl	%eax, %eax
 	leaq	.LC6(%rip), %rdx
 	call	__fprintf_chk@PLT
-	jmp	.L299
+	jmp	.L301
 	.cfi_endproc
 .LFE58:
 	.size	error_at_location, .-error_at_location
 	.section	.rodata.str1.1
-.LC76:
+.LC77:
 	.string	"char"
 	.text
 	.p2align 4
@@ -2323,7 +2334,7 @@ b_library_function:
 	pushq	%rbp
 	.cfi_def_cfa_offset 16
 	.cfi_offset 6, -16
-	leaq	.LC76(%rip), %rsi
+	leaq	.LC77(%rip), %rsi
 	movq	%rdi, %rbp
 	pushq	%rbx
 	.cfi_def_cfa_offset 24
@@ -2331,19 +2342,19 @@ b_library_function:
 	leaq	8+names.0(%rip), %rbx
 	subq	$8, %rsp
 	.cfi_def_cfa_offset 32
-	jmp	.L308
+	jmp	.L310
 	.p2align 4,,10
 	.p2align 3
-.L313:
+.L315:
 	movq	(%rbx), %rsi
 	addq	$8, %rbx
 	testq	%rsi, %rsi
-	je	.L312
-.L308:
+	je	.L314
+.L310:
 	movq	%rbp, %rdi
 	call	strcmp@PLT
 	testl	%eax, %eax
-	jne	.L313
+	jne	.L315
 	addq	$8, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 24
@@ -2355,7 +2366,7 @@ b_library_function:
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L312:
+.L314:
 	.cfi_restore_state
 	addq	$8, %rsp
 	.cfi_def_cfa_offset 24
@@ -2369,112 +2380,111 @@ b_library_function:
 .LFE67:
 	.size	b_library_function, .-b_library_function
 	.section	.rodata.str1.1
-.LC77:
-	.string	"lchar"
 .LC78:
-	.string	"getchar"
+	.string	"lchar"
 .LC79:
-	.string	"getchr"
+	.string	"getchar"
 .LC80:
-	.string	"putchr"
+	.string	"getchr"
 .LC81:
-	.string	"getstr"
+	.string	"putchr"
 .LC82:
-	.string	"putstr"
+	.string	"getstr"
 .LC83:
-	.string	"flush"
+	.string	"putstr"
 .LC84:
-	.string	"reread"
+	.string	"flush"
 .LC85:
-	.string	"printf"
+	.string	"reread"
 .LC86:
-	.string	"printn"
+	.string	"printf"
 .LC87:
-	.string	"putnum"
+	.string	"printn"
 .LC88:
-	.string	"print"
+	.string	"putnum"
 .LC89:
-	.string	"putchar"
+	.string	"print"
 .LC90:
-	.string	"exit"
+	.string	"putchar"
 .LC91:
-	.string	"abort"
+	.string	"exit"
 .LC92:
-	.string	"free"
+	.string	"abort"
 .LC93:
-	.string	"alloc"
+	.string	"free"
 .LC94:
-	.string	"open"
+	.string	"alloc"
 .LC95:
-	.string	"close"
+	.string	"open"
 .LC96:
-	.string	"read"
+	.string	"close"
 .LC97:
-	.string	"write"
+	.string	"read"
 .LC98:
-	.string	"creat"
+	.string	"write"
 .LC99:
-	.string	"seek"
+	.string	"creat"
 .LC100:
-	.string	"openr"
+	.string	"seek"
 .LC101:
-	.string	"openw"
+	.string	"openr"
 .LC102:
-	.string	"fork"
+	.string	"openw"
 .LC103:
-	.string	"wait"
+	.string	"fork"
 .LC104:
-	.string	"execl"
+	.string	"wait"
 .LC105:
-	.string	"execv"
+	.string	"execl"
 .LC106:
-	.string	"chdir"
+	.string	"execv"
 .LC107:
-	.string	"chmod"
+	.string	"chdir"
 .LC108:
-	.string	"chown"
+	.string	"chmod"
 .LC109:
-	.string	"link"
+	.string	"chown"
 .LC110:
-	.string	"unlink"
+	.string	"link"
 .LC111:
-	.string	"stat"
+	.string	"unlink"
 .LC112:
-	.string	"fstat"
+	.string	"stat"
 .LC113:
-	.string	"time"
+	.string	"fstat"
 .LC114:
-	.string	"ctime"
+	.string	"time"
 .LC115:
-	.string	"getuid"
+	.string	"ctime"
 .LC116:
-	.string	"setuid"
+	.string	"getuid"
 .LC117:
-	.string	"makdir"
+	.string	"setuid"
 .LC118:
-	.string	"mkdir"
+	.string	"makdir"
 .LC119:
-	.string	"intr"
+	.string	"mkdir"
 .LC120:
-	.string	"gtty"
+	.string	"intr"
 .LC121:
-	.string	"stty"
+	.string	"gtty"
 .LC122:
-	.string	"system"
+	.string	"stty"
 .LC123:
-	.string	"usleep"
+	.string	"system"
 .LC124:
-	.string	"callf"
+	.string	"usleep"
 .LC125:
-	.string	"argc"
+	.string	"callf"
 .LC126:
+	.string	"argc"
+.LC127:
 	.string	"argv"
 	.section	.data.rel.ro.local,"aw"
 	.align 32
 	.type	names.0, @object
 	.size	names.0, 416
 names.0:
-	.quad	.LC76
 	.quad	.LC77
 	.quad	.LC78
 	.quad	.LC79
@@ -2525,6 +2535,7 @@ names.0:
 	.quad	.LC124
 	.quad	.LC125
 	.quad	.LC126
+	.quad	.LC127
 	.quad	0
 	.globl	g_pedantic
 	.bss

@@ -128,6 +128,8 @@ arena_reset:
 	.section	.rodata.str1.1
 .LC1:
 	.string	"arena_alloc: NULL arena"
+.LC2:
+	.string	"arena request too large"
 	.text
 	.p2align 4
 	.globl	arena_alloc
@@ -151,40 +153,51 @@ arena_alloc:
 	subq	$8, %rsp
 	.cfi_def_cfa_offset 48
 	testq	%rdi, %rdi
-	je	.L51
-	movq	8(%rdi), %rbp
+	je	.L45
+	cmpq	$-8, %rsi
+	ja	.L37
+	movq	8(%rdi), %r12
 	leaq	7(%rsi), %rbx
-	movq	%rdi, %r12
+	movq	%rdi, %rbp
 	andq	$-8, %rbx
-	testq	%rbp, %rbp
-	je	.L34
-	movq	8(%rbp), %rax
-	leaq	(%rax,%rbx), %rdx
-	cmpq	%rdx, 16(%rbp)
-	jnb	.L36
-	movl	$65536, %eax
-	cmpq	%rax, %rbx
-	cmovnb	%rbx, %rax
-	leaq	24(%rax), %rdi
-	movq	%rax, %r13
+	testq	%r12, %r12
+	je	.L35
+	movq	8(%r12), %rdx
+	movq	16(%r12), %rax
+	subq	%rdx, %rax
+	cmpq	%rbx, %rax
+	jnb	.L46
+.L35:
+	movl	$65536, %r13d
+	cmpq	%r13, %rbx
+	cmovnb	%rbx, %r13
+	cmpq	$-25, %rbx
+	ja	.L37
+	leaq	24(%r13), %rdi
 	call	malloc@PLT
 	testq	%rax, %rax
-	je	.L38
+	je	.L47
 	movq	$0, (%rax)
 	movq	$0, 8(%rax)
 	movq	%r13, 16(%rax)
-	movq	%rax, 0(%rbp)
-	movq	%rax, %rbp
-.L37:
-	movq	%rbp, 8(%r12)
-	movq	%rbx, %rdx
-	xorl	%eax, %eax
+	testq	%r12, %r12
+	je	.L39
+	movq	%rax, (%r12)
+.L40:
+	movq	%rax, 8(%rbp)
+	xorl	%edx, %edx
+	jmp	.L36
+	.p2align 4,,10
+	.p2align 3
+.L46:
+	addq	%rdx, %rbx
+	movq	%r12, %rax
 .L36:
-	movq	%rdx, 8(%rbp)
+	movq	%rbx, 8(%rax)
 	addq	$8, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 40
-	leaq	24(%rbp,%rax), %rax
+	leaq	24(%rax,%rdx), %rax
 	popq	%rbx
 	.cfi_def_cfa_offset 32
 	popq	%rbp
@@ -196,28 +209,20 @@ arena_alloc:
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L34:
+.L39:
 	.cfi_restore_state
-	movl	$65536, %r13d
-	cmpq	%r13, %rbx
-	cmovnb	%rbx, %r13
-	leaq	24(%r13), %rdi
-	call	malloc@PLT
-	movq	%rax, %rbp
-	testq	%rax, %rax
-	je	.L38
-	movq	$0, 0(%rbp)
-	movq	$0, 8(%rbp)
-	movq	%r13, 16(%rbp)
-	movq	%rbp, (%r12)
-	jmp	.L37
-.L38:
-	leaq	.LC0(%rip), %rdi
+	movq	%rax, 0(%rbp)
+	jmp	.L40
+.L37:
+	leaq	.LC2(%rip), %rdi
 	xorl	%eax, %eax
 	call	dief@PLT
-.L51:
+.L45:
 	leaq	.LC1(%rip), %rdi
 	xorl	%eax, %eax
+	call	dief@PLT
+.L47:
+	leaq	.LC0(%rip), %rdi
 	call	dief@PLT
 	.cfi_endproc
 .LFE53:
@@ -230,7 +235,7 @@ arena_sdup:
 	.cfi_startproc
 	endbr64
 	testq	%rsi, %rsi
-	je	.L54
+	je	.L50
 	pushq	%r12
 	.cfi_def_cfa_offset 16
 	.cfi_offset 12, -16
@@ -261,7 +266,7 @@ arena_sdup:
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L54:
+.L50:
 	.cfi_restore 3
 	.cfi_restore 6
 	.cfi_restore 12
@@ -289,11 +294,11 @@ arena_xstrdup_range:
 	.cfi_def_cfa_offset 32
 	.cfi_offset 3, -32
 	cmpq	%rcx, %rdx
-	jnb	.L61
+	jnb	.L57
 	movq	%rcx, %rbx
 	subq	%rdx, %rbx
 	leaq	1(%rbx), %rsi
-.L60:
+.L56:
 	call	arena_alloc
 	leaq	0(%rbp,%r12), %rsi
 	movq	%rbx, %rdx
@@ -310,16 +315,16 @@ arena_xstrdup_range:
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L61:
+.L57:
 	.cfi_restore_state
 	movl	$1, %esi
 	xorl	%ebx, %ebx
-	jmp	.L60
+	jmp	.L56
 	.cfi_endproc
 .LFE55:
 	.size	arena_xstrdup_range, .-arena_xstrdup_range
 	.section	.rodata.str1.1
-.LC2:
+.LC3:
 	.string	"arena_fmt: vsnprintf failed"
 	.text
 	.p2align 4
@@ -350,7 +355,7 @@ arena_fmt:
 	movq	%r8, 96(%rsp)
 	movq	%r9, 104(%rsp)
 	testb	%al, %al
-	je	.L64
+	je	.L60
 	movaps	%xmm0, 112(%rsp)
 	movaps	%xmm1, 128(%rsp)
 	movaps	%xmm2, 144(%rsp)
@@ -359,7 +364,7 @@ arena_fmt:
 	movaps	%xmm5, 192(%rsp)
 	movaps	%xmm6, 208(%rsp)
 	movaps	%xmm7, 224(%rsp)
-.L64:
+.L60:
 	movq	%fs:40, %rax
 	movq	%rax, 56(%rsp)
 	xorl	%eax, %eax
@@ -381,7 +386,7 @@ arena_fmt:
 	movups	%xmm0, 32(%rsp)
 	call	__vsnprintf_chk@PLT
 	testl	%eax, %eax
-	js	.L68
+	js	.L64
 	cltq
 	movq	%r12, %rdi
 	leaq	1(%rax), %rbx
@@ -397,7 +402,7 @@ arena_fmt:
 	call	__vsnprintf_chk@PLT
 	movq	56(%rsp), %rax
 	subq	%fs:40, %rax
-	jne	.L69
+	jne	.L65
 	addq	$248, %rsp
 	.cfi_remember_state
 	.cfi_def_cfa_offset 40
@@ -411,18 +416,18 @@ arena_fmt:
 	popq	%r13
 	.cfi_def_cfa_offset 8
 	ret
-.L68:
+.L64:
 	.cfi_restore_state
-	leaq	.LC2(%rip), %rdi
+	leaq	.LC3(%rip), %rdi
 	xorl	%eax, %eax
 	call	dief@PLT
-.L69:
+.L65:
 	call	__stack_chk_fail@PLT
 	.cfi_endproc
 .LFE56:
 	.size	arena_fmt, .-arena_fmt
 	.section	.rodata.str1.1
-.LC3:
+.LC4:
 	.string	"arena_mark: NULL arena"
 	.text
 	.p2align 4
@@ -433,25 +438,25 @@ arena_mark:
 	.cfi_startproc
 	endbr64
 	testq	%rdi, %rdi
-	je	.L78
+	je	.L74
 	movq	8(%rdi), %rax
 	xorl	%edx, %edx
 	testq	%rax, %rax
-	je	.L72
+	je	.L68
 	movq	8(%rax), %rdx
-.L72:
+.L68:
 	ret
-.L78:
+.L74:
 	pushq	%rax
 	.cfi_def_cfa_offset 16
-	leaq	.LC3(%rip), %rdi
+	leaq	.LC4(%rip), %rdi
 	xorl	%eax, %eax
 	call	dief@PLT
 	.cfi_endproc
 .LFE57:
 	.size	arena_mark, .-arena_mark
 	.section	.rodata.str1.1
-.LC4:
+.LC5:
 	.string	"arena_rewind: NULL arena"
 	.text
 	.p2align 4
@@ -477,27 +482,27 @@ arena_rewind:
 	.cfi_def_cfa_offset 48
 	.cfi_offset 3, -48
 	testq	%rdi, %rdi
-	je	.L92
+	je	.L88
 	movq	%rdi, %r12
 	movq	%rsi, %rbp
 	movq	%rdx, %r13
 	movq	%rsi, %r14
 	testq	%rsi, %rsi
-	je	.L81
+	je	.L77
 	movq	(%rsi), %rbx
 	testq	%rbx, %rbx
-	je	.L86
+	je	.L82
 	.p2align 4,,10
 	.p2align 3
-.L85:
+.L81:
 	movq	%rbx, %rdi
 	movq	(%rbx), %rbx
 	call	free@PLT
 	testq	%rbx, %rbx
-	jne	.L85
+	jne	.L81
 	testq	%rbp, %rbp
-	je	.L84
-.L86:
+	je	.L80
+.L82:
 	movq	$0, 0(%rbp)
 	movq	%r13, 8(%rbp)
 	movq	%r14, 8(%r12)
@@ -515,12 +520,12 @@ arena_rewind:
 	ret
 	.p2align 4,,10
 	.p2align 3
-.L81:
+.L77:
 	.cfi_restore_state
 	movq	(%rdi), %rbx
 	testq	%rbx, %rbx
-	jne	.L85
-.L84:
+	jne	.L81
+.L80:
 	xorl	%r14d, %r14d
 	movq	$0, (%r12)
 	movq	%r14, 8(%r12)
@@ -536,9 +541,9 @@ arena_rewind:
 	popq	%r14
 	.cfi_def_cfa_offset 8
 	ret
-.L92:
+.L88:
 	.cfi_restore_state
-	leaq	.LC4(%rip), %rdi
+	leaq	.LC5(%rip), %rdi
 	xorl	%eax, %eax
 	call	dief@PLT
 	.cfi_endproc

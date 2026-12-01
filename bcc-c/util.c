@@ -409,6 +409,7 @@ Vec *vec_new(void) {
 
 void vec_push(Vec *v, void *p) {
     if (v->len == v->cap) {
+        if (v->cap > SIZE_MAX / sizeof(*v->data) / 2) dief("vector capacity too large");
         size_t newcap = v->cap ? v->cap * 2 : 8;
         if (g_compilation_arena) {
             // For arena allocation, allocate new space and copy

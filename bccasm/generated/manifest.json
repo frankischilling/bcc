@@ -8,21 +8,21 @@
   ],
   "sources": {
     "bcc-c/bcc.h": "1465a624aa4fc5075f43ea8eebf65e139d53d54a57f371d86455bb9219afad4c",
-    "bcc-c/util.c": "f814f455e26bdb8b15e734b2554ecbf09dd678a08701fadaf7346ac670fa07bc",
+    "bcc-c/util.c": "683d31c79c8b2c1c8681240dff903d920f366061bcfce11c43deae20c657f993",
     "bcc-c/lexer.c": "f7fc6405d0f11019b6691e86e2247040ff02ddcc6a97aa0b87b07b666096ebaa",
     "bcc-c/parser.c": "11248ed610178c1b18c11c615029efc84dc53379c82bb3dfae75e5a8e2b5ca95",
     "bcc-c/sem.c": "13ad5c28cfc840ea5b606bc89e8a4a9dd2a152a95a31683145ddfbab0729a3b2",
-    "bcc-c/arena.c": "d1a7a80e10ff280099623fda246ea1af316d0a1e76607db40820a48ca3799a76",
+    "bcc-c/arena.c": "4b5303dbbbcd6247c3e1bb8452c61060fbb07a0a2563a72894eee999e0b90812",
     "bcc-c/emitter.c": "26dfe1bf53ecdb8008358e93192c663e27568721132d2c87e09e5abf2abb96eb",
     "bcc-c/runtime_cache.c": "33dd5a5af056ac29f4cbe26457ba1f8e736e8b07bc5266d7af3c067644d46fe2",
     "bcc-c/main.c": "4b33ed42a33d0c10a4542b11fd7a48cb2410d0f6b7cdcde4f8e361d2ce76178d"
   },
   "assembly": {
-    "util.s": "3312cb7bd1c3457c6cb75b6b6af76fbb07223faba4a233c022b58943b0dbbdfc",
+    "util.s": "5ae73e2700c0bb860cc406f7b8c4e30d74cb7504985aebc7353e0ddecd81aa35",
     "lexer.s": "af59d5e5b48d07f1f090700e4b0c829d87d7a83d9adf8b50d17b1d63b5854e66",
     "parser.s": "fe5d1993e55afd1f58b8f452d78f204d8908043ff27dbfb928138aad7f4f4d43",
     "sem.s": "e18953a61e010010fabb966088bcbbeada35fb52b7d4953edd524dc6555cf9b6",
-    "arena.s": "326e187e23c54cd426b47e4383d1f30bcf1ff9fff4ec89d0c784c268fdd46ac6",
+    "arena.s": "f4b8574aa52e13e31c4e86a26068bf2508ce43a6fbea8119aec94d3bdf47c9b5",
     "emitter.s": "15521977b8adcacead65b398034cf4239c0ef3e485a3fe5f9627cf45cb7d3771",
     "runtime_cache.s": "dbb2ccc9e6700a7468b70aa2994026c4ecc201ca97fa2fdc984085fe9131ab9a",
     "main.s": "f8b9e0249c43c9464d67786b0f57f279d1f2f3c531dae22d4cbc6351e95ae575"

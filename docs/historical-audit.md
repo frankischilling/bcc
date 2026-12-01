@@ -32,7 +32,7 @@ with the later PDP-11 EIS instruction set.
 ### Apostrophes in packed characters
 
 In Thompson §2, `*'` represents an apostrophe and `**` represents a star.
-Section 4.1.2 permits two characters in one constant. Thus `'*'x'` packs
+Section 4.1 permits two characters in one constant. Thus `'*'x'` packs
 an apostrophe and the letter x into octal 023570. The strict host and
 bootstrap scanners now consume the escaped apostrophe in either position.
 Their compatibility dialect still accepts the single-star spelling `'*'`.

@@ -14,6 +14,7 @@ Arena *arena_new(void) {
 }
 
 static ArenaChunk *arena_new_chunk(size_t cap) {
+    if (cap > SIZE_MAX - sizeof(ArenaChunk)) dief("arena request too large");
     ArenaChunk *c = malloc(sizeof(*c) + cap);
     if (!c) dief("out of memory");
     c->next = NULL;
@@ -53,9 +54,11 @@ void *arena_alloc(Arena *arena, size_t size) {
     if (!arena) dief("arena_alloc: NULL arena");
 
     /* Round allocations to pointer alignment. */
-    size = (size + sizeof(void*) - 1) & ~(sizeof(void*) - 1);
+    size_t mask = sizeof(void*) - 1;
+    if (size > SIZE_MAX - mask) dief("arena request too large");
+    size = (size + mask) & ~mask;
 
-    if (!arena->current_chunk || arena->current_chunk->used + size > arena->current_chunk->cap) {
+    if (!arena->current_chunk || size > arena->current_chunk->cap - arena->current_chunk->used) {
         size_t cap = (size > ARENA_CHUNK_SIZE) ? size : ARENA_CHUNK_SIZE;
         ArenaChunk *c = arena_new_chunk(cap);
         if (arena->current_chunk) arena->current_chunk->next = c;
