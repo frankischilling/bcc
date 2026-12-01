@@ -22,7 +22,6 @@ icini(fd) {
     extrn icfd,bcur,ipos,ilen;
     icfd=fd;bcur=0;ipos=0;ilen=0;
 }
-icrst() {extrn bcur;bcur=0;}
 skpws(buf) {
     extrn bcur,char;
     while(char(buf,bcur)==' ') bcur++;

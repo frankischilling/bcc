@@ -2,7 +2,7 @@
 ssize[200]; scode[200];
 lids[1280]; lpc[1280]; lcell[1280]; nlabels 0;
 litaddr[512]; nlits 0; dsize 16;
-dbuf[520]; dtag[5]; dnm[5]; gname[5];
+dbuf[520]; dnm[5]; gname[5];
 phase 0; cp 0; infile 0; ownargv 0; firstch 0;
 alloc(n) {
     extrn dsize;
@@ -85,8 +85,23 @@ reopen() {
     auto fd;
     fd=open(infile,0);if(fd<0) fatal("cannot open input");icini(fd);return(fd);
 }
+/* Pack the tag once in the order of two B character constants. */
+taghead 0; tagtail 0;
 nextrec() {
-    extrn dbuf,dtag,firstch,char;
+    extrn dbuf,bcur,firstch,taghead,tagtail,char;
+    auto count,c,head,tail;
     if(!getln(dbuf,1040)) return(0);
-    icrst();nxtnam(dbuf,dtag);firstch=char(dtag,0);return(1);
+    bcur=0;
+    c=skpws(dbuf);
+    firstch=c;
+    count=0;head=0;tail=0;
+    while(count<8 & c!=0 & c!=' ') {
+        if(count<2) head=(head<<8)|c;
+        else if(count<4) tail=(tail<<8)|c;
+        count++;
+        c=char(dbuf,++bcur);
+    }
+    if(count>4) head=0;
+    taghead=head;tagtail=tail;
+    return(1);
 }
