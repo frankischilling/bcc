@@ -66,18 +66,28 @@ static void init_libb_path(const char *argv0) {
 char *read_file_all(const char *path, size_t *out_len) {
     FILE *f = fopen(path, "rb");
     if (!f) dief("cannot open '%s': %s", path, strerror(errno));
-    if (fseek(f, 0, SEEK_END) != 0) dief("fseek failed");
-    long n = ftell(f);
-    if (n < 0) dief("ftell failed");
-    if (fseek(f, 0, SEEK_SET) != 0) dief("fseek failed");
-
-    char *buf = (char*)malloc((size_t)n + 1);
+    size_t length = 0, capacity = 8192;
+    char *buf = malloc(capacity);
     if (!buf) dief("out of memory");
-    size_t r = fread(buf, 1, (size_t)n, f);
-    fclose(f);
-    if (r != (size_t)n) dief("read failed for '%s'", path);
-    buf[n] = 0;
-    if (out_len) *out_len = (size_t)n;
+    for (;;) {
+        size_t room = capacity - length - 1;
+        size_t count = fread(buf + length, 1, room, f);
+        length += count;
+        if (count < room) {
+            if (!ferror(f)) break;
+            if (errno != EINTR) dief("cannot read '%s': %s", path, strerror(errno));
+            clearerr(f);
+            continue;
+        }
+        if (capacity > SIZE_MAX / 2) dief("input too large: '%s'", path);
+        capacity *= 2;
+        char *larger = realloc(buf, capacity);
+        if (!larger) dief("out of memory");
+        buf = larger;
+    }
+    if (fclose(f) != 0) dief("cannot close '%s': %s", path, strerror(errno));
+    buf[length] = 0;
+    if (out_len) *out_len = length;
     return buf;
 }
 
@@ -88,26 +98,25 @@ static int vec_contains_string(Vec *v, const char *s) {
     return 0;
 }
 
-static void collect_known_symbols_from_file(const char *path, int word_bits) {
-    size_t len = 0;
-    char *src = read_file_all(path, &len);
+static Program *parse_input(const char *path, int word_bits, int dump_tokens, int verbose) {
+    if (verbose) fprintf(stderr, "Reading %s...\n", path);
+    size_t length;
+    char *src = read_file_all(path, &length);
+    Parser parser = {0};
+    parser.word_bits = word_bits;
+    parser.L = (Lexer){.src = src, .len = length, .line = 1, .col = 1, .filename = path};
+    parser.source = src;
+    parser.cur = mk_tok(TK_EOF, 1, 1, path);
+    next(&parser);
+    Program *program = NULL;
+    if (dump_tokens) dump_token_stream(&parser);
+    else program = parse_program_ast(&parser);
+    tok_free(&parser.cur);
+    free(src);
+    return program;
+}
 
-    Parser P;
-    memset(&P, 0, sizeof(P));
-    P.word_bits = word_bits;
-    P.L.src = src;
-    P.L.len = len;
-    P.L.i = 0;
-    P.L.line = 1;
-    P.L.col = 1;
-    P.L.filename = path;
-    P.source = src;
-    P.cur = mk_tok(TK_EOF, 1, 1, path);
-    next(&P);
-
-    Program *prog = parse_program_ast(&P);
-    tok_free(&P.cur);
-
+static void collect_known_symbols(Program *prog) {
     for (size_t i = 0; i < prog->tops.len; i++) {
         Top *t = (Top*)prog->tops.data[i];
         if (t->kind == TOP_FUNC) {
@@ -126,8 +135,6 @@ static void collect_known_symbols_from_file(const char *path, int word_bits) {
             vec_push(&g_known_variables, sdup(name));
         }
     }
-
-    free(src);
 }
 
 /* Run gcc with multiple C files for linking */
@@ -203,46 +210,11 @@ int run_gcc_multi(Vec *cfiles, const char *out_exe, int compile_only, int debug,
     return 1;
 }
 
-/* Compile a single .b file to C, returning the path to the generated .c file */
-char *compile_b_to_c(const char *in_path, int byteptr, int no_line, int verbose,
-                     int dump_tokens, int dump_ast, int dump_c,
-                     int emit_c, const char *emit_c_path, int word_bits, int use_libb) {
-    if (verbose) fprintf(stderr, "Reading %s...\n", in_path);
-    size_t len = 0;
-    char *src = read_file_all(in_path, &len);
-
-    Parser P;
-    memset(&P, 0, sizeof(P));
-    P.word_bits = word_bits;
-    P.L.src = src;
-    P.L.len = len;
-    P.L.i = 0;
-    P.L.line = 1;
-    P.L.col = 1;
-    P.L.filename = in_path;
-    P.source = src;
-    P.cur = mk_tok(TK_EOF, 1, 1, in_path);
-    next(&P);
-
-    if (verbose) fprintf(stderr, "Lexing...\n");
-    if (dump_tokens) {
-        dump_token_stream(&P);
-        free(src);
-        return NULL;
-    }
-
-    if (verbose) fprintf(stderr, "Parsing...\n");
-    Program *prog = parse_program_ast(&P);
-    tok_free(&P.cur);
-
-    if (dump_ast) {
-        dump_ast_program(prog);
-        if (!dump_c) {
-            free(src);
-            return NULL;
-        }
-    }
-
+/* Emit a parsed translation unit to a named or temporary C file. */
+static char *emit_c_file(Program *prog, const char *in_path, int byteptr, int no_line,
+                         int verbose, int dump_ast, int dump_c, const char *emit_c_path,
+                         int word_bits, int use_libb) {
+    if (dump_ast) dump_ast_program(prog);
     if (verbose) fprintf(stderr, "Semantic analysis...\n");
     sem_check_program(prog, in_path);
 
@@ -252,7 +224,7 @@ char *compile_b_to_c(const char *in_path, int byteptr, int no_line, int verbose,
     char *cfile;
     FILE *out;
 
-    if (emit_c && emit_c_path) {
+    if (emit_c_path) {
         /* Emit-C mode: use specified path (e.g., foo.b -> foo.b.c) */
         /* Use strdup not sdup - cfile will be free'd later */
         cfile = strdup(emit_c_path);
@@ -286,7 +258,6 @@ char *compile_b_to_c(const char *in_path, int byteptr, int no_line, int verbose,
         fclose(f);
     }
 
-    free(src);
     return cfile;
 }
 
@@ -480,8 +451,8 @@ static int run_main(int argc, char **argv) {
     if (!stdout_only && !emit_c_to_file && (dump_tokens || (dump_ast && !dump_c))) {
         ArenaMark inputs = arena_mark(g_compilation_arena);
         for (size_t i = 0; i < in_paths.len; i++) {
-            compile_b_to_c(in_paths.data[i], byteptr, no_line, verbose,
-                           dump_tokens, dump_ast, 0, 0, NULL, word_bits, use_libb);
+            Program *prog = parse_input(in_paths.data[i], word_bits, dump_tokens, verbose);
+            if (prog) dump_ast_program(prog);
             arena_rewind(g_compilation_arena, inputs);
         }
         arena_free(g_compilation_arena);
@@ -509,18 +480,18 @@ static int run_main(int argc, char **argv) {
     }
     if (!stdout_only && (emit_c_to_file || !compile_only)) protect_input(out_path, &in_paths);
 
-    if (in_paths.len > 1) {
-        for (size_t i = 0; i < in_paths.len; i++) {
-            collect_known_symbols_from_file((const char*)in_paths.data[i], word_bits);
-        }
+    if ((stdout_only || emit_c_to_file) && in_paths.len > 1)
+        dief("-S, --asm and -E only work with a single input file");
+    Vec programs = {0};
+    for (size_t i = 0; i < in_paths.len; i++) {
+        Program *prog = parse_input(in_paths.data[i], word_bits, 0, verbose);
+        if (in_paths.len > 1) collect_known_symbols(prog);
+        vec_push(&programs, prog);
     }
 
-    /* Lower the same complete C representation used by executable builds.
-       The former assembly path silently omitted most expressions and data. */
     if (emit_asm_only) {
-        if (in_paths.len != 1) dief("--asm only works with a single input file");
-        char *cfile = compile_b_to_c((const char*)in_paths.data[0], byteptr, no_line,
-                                    verbose, 0, 0, 0, 0, NULL, word_bits, 0);
+        char *cfile = emit_c_file(programs.data[0], in_paths.data[0], byteptr, no_line,
+                                 verbose, 0, 0, NULL, word_bits, 0);
         Vec files = {0};
         vec_push(&files, cfile);
         vec_push(&extra_gcc_args, sdup("-S"));
@@ -534,74 +505,14 @@ static int run_main(int argc, char **argv) {
         return status;
     }
 
-    /* Single-file C output to stdout. */
-    if (emit_c_only) {
-        if (in_paths.len > 1) {
-            dief("-S and --asm only work with a single input file");
-        }
-        const char *in_path = (const char*)in_paths.data[0];
-
-        size_t len = 0;
-        char *src = read_file_all(in_path, &len);
-
-        Parser P;
-        memset(&P, 0, sizeof(P));
-        P.word_bits = word_bits;
-        P.L.src = src;
-        P.L.len = len;
-        P.L.i = 0;
-        P.L.line = 1;
-        P.L.col = 1;
-        P.L.filename = in_path;
-        P.source = src;
-        P.cur = mk_tok(TK_EOF, 1, 1, in_path);
-        next(&P);
-
-        Program *prog = parse_program_ast(&P);
-        tok_free(&P.cur);
+    if (emit_c_only || emit_c_to_file) {
+        const char *in_path = in_paths.data[0];
+        Program *prog = programs.data[0];
         sem_check_program(prog, in_path);
-
-        emit_program_c(stdout, prog, in_path, byteptr, no_line, word_bits);
-
-        free(src);
-        arena_free(g_compilation_arena);
-        g_compilation_arena = NULL;
-        return 0;
-    }
-
-    /* Single-file -E mode */
-    if (emit_c_to_file) {
-        if (in_paths.len > 1) {
-            dief("-E only works with a single input file");
-        }
-        const char *in_path = (const char*)in_paths.data[0];
-
-        size_t len = 0;
-        char *src = read_file_all(in_path, &len);
-
-        Parser P;
-        memset(&P, 0, sizeof(P));
-        P.word_bits = word_bits;
-        P.L.src = src;
-        P.L.len = len;
-        P.L.i = 0;
-        P.L.line = 1;
-        P.L.col = 1;
-        P.L.filename = in_path;
-        P.source = src;
-        P.cur = mk_tok(TK_EOF, 1, 1, in_path);
-        next(&P);
-
-        Program *prog = parse_program_ast(&P);
-        tok_free(&P.cur);
-        sem_check_program(prog, in_path);
-
-        FILE *out = fopen(out_path, "w");
+        FILE *out = emit_c_only ? stdout : fopen(out_path, "w");
         if (!out) dief("cannot open '%s': %s", out_path, strerror(errno));
         emit_program_c(out, prog, in_path, byteptr, no_line, word_bits);
-        close_output(out, out_path);
-
-        free(src);
+        if (!emit_c_only) close_output(out, out_path);
         arena_free(g_compilation_arena);
         g_compilation_arena = NULL;
         return 0;
@@ -625,9 +536,8 @@ static int run_main(int argc, char **argv) {
             protect_input(emit_c_path, &in_paths);
         }
 
-        char *cfile = compile_b_to_c(in_path, byteptr, no_line, verbose,
-                                     dump_tokens, dump_ast, dump_c,
-                                     emit_c, emit_c_path, word_bits, use_libb);
+        char *cfile = emit_c_file(programs.data[i], in_path, byteptr, no_line, verbose,
+                                 dump_ast, dump_c, emit_c_path, word_bits, use_libb);
 
         if (emit_c_path) free(emit_c_path);
 

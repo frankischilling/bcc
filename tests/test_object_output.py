@@ -37,6 +37,28 @@ def main():
             if not ok: print(result.stderr)
             passed += ok
             failed += not ok
+        (root/'callee.b').write_text('callee(){return(42);}')
+        for size in (8191, 8192, 16384):
+            body = b'main(){extrn callee;return(callee()!=42);}'
+            text = body.rjust(size)
+            binary = root/f'pipe-{size}'
+            result = subprocess.run([compiler, '--strict', '/dev/stdin', 'callee.b', '-o', binary],
+                                    cwd=root, input=text, capture_output=True, timeout=30)
+            if result.returncode == 0:
+                result = subprocess.run([binary], cwd=root, capture_output=True, timeout=10)
+            ok = result.returncode == 0
+            print(f'{"PASS" if ok else "FAIL"}: stream/{size}/separate-definition')
+            if not ok: print(result.stderr)
+            passed += ok
+            failed += not ok
+        folder = root/'directory.b'
+        folder.mkdir()
+        result = subprocess.run([compiler, '-S', folder.name], cwd=root, capture_output=True, timeout=10)
+        ok = result.returncode > 0 and b"cannot read 'directory.b'" in result.stderr and not result.stdout
+        print(f'{"PASS" if ok else "FAIL"}: stream/directory')
+        if not ok: print(result)
+        passed += ok
+        failed += not ok
         for bits in ('host', '16'):
             for inline in (False, True):
                 work = root/f'{bits}-{inline}'; work.mkdir()
