@@ -484,6 +484,7 @@ jobs:
           case "$SUITE" in
             fixtures-1)
               make -C pdp-11/bcc-pdp v1-run B=tests/run/t27_ctime_check.b
+              python3 pdp-11/bcc-pdp/tests/archived_ctime.py
               make -C pdp-11/bcc-pdp v1-run B=tests/run/t32_time_registers.b
               make -C pdp-11/bcc-pdp v1-run B=tests/run/t33_files.b
               make -C pdp-11/bcc-pdp v1-run B=tests/run/t99_open_modes.b
@@ -499,7 +500,7 @@ jobs:
               make -C pdp-11/bcc-pdp v1-run B=tests/run/t122_grouped_lvalues.b
               make -C pdp-11/bcc-pdp v1-run B=tests/v1/tty.b
               make -C pdp-11/bcc-pdp v1-run B=tests/v1/argv_many.b
-              make -C pdp-11/bcc-pdp v1-run B=tests/v1/console_prompt.b
+              python3 pdp-11/bcc-pdp/tests/shell_console.py
               make -C pdp-11/bcc-pdp v1-run B=tests/v1/console_no_newline.b
               ;;
             fixtures-2)
