@@ -4,7 +4,7 @@
 #include "bcc.h"
 #include <libgen.h>  /* For dirname() */
 #include <limits.h>
-#include <sys/stat.h>  /* For stat() */
+#include "../lib/bpaths.h"
 
 /* A buffered write failure may surface during close. */
 static void close_output(FILE *stream, const char *path) {
@@ -30,56 +30,17 @@ static void protect_input(const char *output, Vec *inputs) {
     if (stat(output, &destination) != 0) return;
     for (size_t i = 0; i < inputs->len; ++i) {
         if (stat(inputs->data[i], &source) == 0 &&
-            source.st_dev == destination.st_dev && source.st_ino == destination.st_ino)
+            bcc_same_inode(&source, &destination))
             dief("output '%s' would overwrite input '%s'", output, (char*)inputs->data[i]);
     }
-}
-
-static int stat_parent(const char *path, struct stat *parent) {
-    const char *slash = strrchr(path, '/');
-    if (!slash) return stat(".", parent);
-    size_t length = slash == path ? 1 : (size_t)(slash - path);
-    const char *directory = xstrdup_range(path, 0, length);
-    return stat(directory, parent);
-}
-
-/* Follow the final link even if its destination has yet to be created. */
-static const char *output_target(const char *path) {
-    char target[PATH_MAX + 1];
-    for (unsigned depth = 0; depth < 40; ++depth) {
-        ssize_t length = readlink(path, target, sizeof(target));
-        if (length < 0 || (size_t)length == sizeof(target)) break;
-        target[length] = 0;
-        const char *slash = strrchr(path, '/');
-        if (target[0] == '/' || !slash) path = sdup(target);
-        else path = fmt("%s%s", xstrdup_range(path, 0, (size_t)(slash - path) + 1), target);
-    }
-    return path;
-}
-
-static int same_output(const char *a, const char *b) {
-    if (strcmp(a, b) == 0) return 1;
-
-    struct stat left, right;
-    int have_left = stat(a, &left) == 0;
-    int have_right = stat(b, &right) == 0;
-    if (have_left && have_right)
-        return left.st_dev == right.st_dev && left.st_ino == right.st_ino;
-    if (have_left || have_right) return 0;
-
-    a = output_target(a);
-    b = output_target(b);
-    if (strcmp(a, b) == 0) return 1;
-    const char *a_name = strrchr(a, '/'), *b_name = strrchr(b, '/');
-    if (strcmp(a_name ? a_name + 1 : a, b_name ? b_name + 1 : b) != 0) return 0;
-    return stat_parent(a, &left) == 0 && stat_parent(b, &right) == 0 &&
-           left.st_dev == right.st_dev && left.st_ino == right.st_ino;
 }
 
 static void protect_output(const char *path, Vec *outputs) {
     for (size_t i = 0; i < outputs->len; ++i) {
         const char *other = outputs->data[i];
-        if (same_output(path, other))
+        int same = bcc_same_path(path, other);
+        if (same < 0) dief("out of memory comparing output paths");
+        if (same)
             dief("output '%s' conflicts with output '%s'", path, other);
     }
 }

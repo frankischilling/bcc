@@ -90,6 +90,54 @@ def driver_cases(compiler, work):
     result = build('--libdir', runtime, source, '-o', executable, '-X', '-include', '-X', header)
     yield 'raw-library-and-extra-arguments', result.returncode == 0, result.stderr
 
+    aliases = work / 'aliases'
+    aliases.mkdir()
+    protected = aliases / 'protected.b'
+    protected_bytes = b'main(){return(42);}'
+    protected.write_bytes(protected_bytes)
+    hard = aliases / 'hard'
+    os.link(protected, hard)
+    symlink = aliases / 'symbolic'
+    symlink.symlink_to(protected.name)
+    for label, target in (('same-path', protected), ('hard-link', hard), ('symbolic-link', symlink)):
+        result = build(protected, '-o', target)
+        yield ('input-as-executable-' + label, result.returncode > 0
+               and b'would overwrite an input' in result.stderr
+               and protected.read_bytes() == protected_bytes, result.stderr)
+
+    sidecar = protected.with_suffix('.b.c')
+    os.link(protected, sidecar)
+    result = build('--emit-c', protected)
+    yield ('input-as-generated-c', result.returncode > 0
+           and b'would overwrite an input' in result.stderr
+           and protected.read_bytes() == protected_bytes, result.stderr)
+    sidecar.unlink()
+
+    earlier = aliases / 'earlier.b'
+    later = aliases / 'later.b'
+    earlier.write_text('one 1;')
+    later.write_text('two 2;')
+    earlier_c = earlier.with_suffix('.b.c')
+    later_c = later.with_suffix('.b.c')
+    later_c.symlink_to(earlier_c.name)
+    result = build('--emit-c', earlier, later)
+    yield ('generated-c-dangling-alias', result.returncode > 0
+           and b'generated C paths share an output' in result.stderr
+           and later_c.is_symlink() and not earlier_c.exists(), result.stderr)
+    later_c.unlink()
+
+    aliased_parent = aliases / 'same-directory'
+    aliased_parent.symlink_to(aliases, target_is_directory=True)
+    result = build('--emit-c', earlier, aliased_parent / earlier.name)
+    yield ('generated-c-parent-alias', result.returncode > 0
+           and b'generated C paths share an output' in result.stderr
+           and not earlier_c.exists(), result.stderr)
+
+    result = build('-S', protected, '-o', protected)
+    yield ('stdout-only-ignores-output-path', result.returncode == 0
+           and b'int main' in result.stdout
+           and protected.read_bytes() == protected_bytes, result.stderr)
+
     tools = work / 'tools'
     tools.mkdir()
     gcc = tools / 'gcc'

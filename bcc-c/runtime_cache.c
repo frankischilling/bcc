@@ -61,7 +61,7 @@ char *compile_libb(const char *directory, int verbose, int byteptr, int word_bit
     /* Include headers in the cache key so the compiler and runtime use the
      * same address model, including when multiple checkouts share /tmp. */
     uint64_t key = UINT64_C(14695981039346656037);
-    const char *dependencies[] = {"libb.c", "libb.h", "btarget.h", "binit.h", "bcall.h", "bargs.h", "bunix.h", "bformat.h", "bprimitives.h"};
+    const char *dependencies[] = {"libb.c", "libb.h", "btarget.h", "binit.h", "bcall.h", "bargs.h", "bunix.h", "bformat.h", "bprimitives.h", "bpaths.h"};
     for (size_t i = 0; i < sizeof(dependencies) / sizeof(dependencies[0]); i++) {
         char path[8192];
         snprintf(path, sizeof(path), "%s/%s", directory, dependencies[i]);
