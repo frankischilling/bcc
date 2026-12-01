@@ -176,18 +176,46 @@ The comparator also checks read errors and byte differences across a block
 boundary. The expected output files for Fibonacci and the other examples
 are checked as bytes.
 
-## Outstanding questions
+### When a call reads the function cell
 
-Thompson §4.1.8 describes evaluation of arguments before the function
-designator. Current BCC implementations capture the function value first.
-The [aap/b reconstructed compiler](https://github.com/aap/b/blob/8779d9e8684d1daaa47c6fab1705194d732863bb/unix1_bdir/bc.B)
-emits the designator before the call mark and arguments. Its
-[reconstructed call routines](https://github.com/aap/b/blob/8779d9e8684d1daaa47c6fab1705194d732863bb/unix1_bdir/bilib/n123.s)
-save the function address in the call frame before argument evaluation.
-The reconstruction's own README describes missing and reconstructed
-material; the pinned Unix V1 tree does not supply an independently
-recovered original B compiler and runtime. Preserve the current behavior
-until additional evidence resolves the disagreement.
+Thompson §4.1.8 describes evaluating the arguments before evaluating the
+function designator. A call in the surviving s2 tape's `bin/echo` reads the
+function cell first. Its 1,054 bytes match `pdp-11/unix-v1/fs/root/bin/echo`
+with SHA-256 `e004250ea2d2a4405a80eff05fd18c80049e796ac98b68f12e40eb444a361f28`.
+The tape listing records January 17 at 17:56. The archivist favors a 1972
+epoch and explains the dating uncertainty. [Tape inventory](https://www.tuhs.org/Archive/Distributions/Research/1972_stuff/Readme)
+and [s2 archive](https://www.tuhs.org/Archive/Distributions/Research/1972_stuff/s2-bits.tar.gz).
+
+At file offset `0x36` (guest address `040066`), `echo` dispatches to `041656`
+with the address of cell `040446`. The instruction at `041660`,
+`mov *(r3)+,(r5)+`, pushes that cell's value. The thread then marks the
+call frame and constructs its arguments. At `041550` the call routine
+restores the stack pointer and takes the saved value with `mov -(r5),r3`.
+The nine instruction words of the call routine also occur in the original
+`usr/lib/bilib.a` member `n123.o`. [Reconstructed assembly](https://github.com/aap/b/blob/8779d9e8684d1daaa47c6fab1705194d732863bb/unix1_bdir/bilib/n123.s)
+and [the reconstruction author's account](https://www.tuhs.org/pipermail/tuhs/2023-July/028602.html).
+
+BCC follows the observed call convention. The function-cell regression
+reassigns the callee while evaluating an argument and checks which version
+ran. It covers a named cell and a function returned by another call.
+The tape evidence establishes the sequence in this executable. No original
+compiler source in the s2 archive establishes how it compiled every possible
+function designator.
+
+### Unix V1 file offsets
+
+The November 1971 manual limits `seek` to 16 address bits. In the restored
+kernel, `sysseek` adds the displacement to the selected base with a PDP-11
+word instruction. With a three-byte file, seeking one byte forward from
+65,535 returned to the first byte. Seeking one byte back from zero and four
+bytes back from the end both succeeded and left the next read at EOF. The
+same program on Linux with `--word=16` and under the pinned apout used host
+file offsets. It read EOF beyond 65,535 and rejected the two negative
+positions. The host word-width option changes B arithmetic and storage.
+The kernel fixture exercises the restored file-position arithmetic.
+[Unix V1 seek(II)](../historical-docs/unix-v1-docs/unix-sys-calls-p2.md#sys-seek-ii).
+
+## Outstanding questions
 
 Compatibility case expressions are not part of the B72 grammar. The C-output
 bootstrap retains its existing acceptance of arbitrary expressions in an
