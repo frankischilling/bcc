@@ -31,6 +31,7 @@ $(STAGE3): $(STAGE2) $(SRC)
 test: stage3
 	bash tests/run.sh
 	python3 tests/conformance.py
+	@set -e; for stage in 1 2 3; do python3 ../tests/test_expression_differential.py --backend bootstrap --compiler build/stage$$stage/bbc; done
 	python3 tests/limits.py
 	python3 tests/input_errors.py
 	@set -e; for stage in 1 2 3; do python3 ../tests/test_intr_runtime.py --bootstrap --compiler build/stage$$stage/bbc; done

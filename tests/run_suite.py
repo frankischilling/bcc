@@ -89,6 +89,9 @@ def main():
             commands.append((command, label))
 
         enqueue([sys.executable, str(root / 'tests/test_compiler_storage.py')], 'compiler allocation sizes')
+        for word in ('16', '32', 'host'):
+            enqueue([sys.executable, str(root/'tests/test_expression_differential.py'),
+                     '--compiler', str(compiler), '--word', word], f'generated expressions ({word})')
         suites = ['run_tests.sh', 'run_conformance.sh', 'test_strict_historical.sh']
         if not args.quick:
             suites.append('test_word_semantics.sh')

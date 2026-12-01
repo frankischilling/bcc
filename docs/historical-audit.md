@@ -75,6 +75,17 @@ release the remaining storage. The historical vector contains NUL-terminated
 Unix argument strings. The compatibility accessor returns a separate copy
 with the B end marker.
 
+### Generated expressions
+
+The differential corpus uses the same B source for each compiler. An
+independent Python evaluator applies the selected word width after each
+operation. The programs report each result’s sign, zero status and low four
+hexadecimal digits. Division and remainder use positive operands, and shift
+counts stay within 0–15. These choices follow the defined cases in Thompson
+§§4.3–4.5. The 90 results cover 15 expression trees on six input pairs.
+Run the restored-kernel comparison with
+`python3 tests/test_expression_differential.py --backend unix-v1`.
+
 ## Reproducing the checks
 
 See [testing.md](testing.md) for the full build matrix. The new parser tests

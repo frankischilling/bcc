@@ -166,6 +166,8 @@ def main():
         clock.run_checks(previous, work / 'clock')
         driver = module('native_driver_cases', ROOT / 'test_driver.py')
         driver.run_checks(previous, work / 'driver-checks', source, text)
+        subprocess.run([sys.executable, str(PROJECT/'tests/test_expression_differential.py'),
+                        '--backend', 'native', '--compiler', str(previous/'driver')], check=True)
         for content in ('main(){return(;}', 'main(){return(1);', 'main(){auto;return(0);}'):
             (scratch / 'bad.b').write_text(content)
             result = subprocess.run([str(previous / 'front'), 'bad.b'], cwd=scratch,
