@@ -51,8 +51,15 @@ static inline int __bcc_unix_words_valid(word buffer, size_t words) {
 
 static inline int __bcc_unix_io_buffer_valid(word buffer, word count) {
     if (count < 0) { errno = EINVAL; return 0; }
+#if WORD_BITS == 16 && B_BYTEPTR
+    if (!count) return 1;
+    size_t offset = (uint16_t)buffer & 1;
+    return __bcc_unix_words_valid((uint16_t)buffer - offset,
+                                  (offset + (size_t)count + 1) / 2);
+#else
     return __bcc_unix_words_valid(buffer, (size_t)count / B_WORD_BYTES +
                                   ((size_t)count % B_WORD_BYTES != 0));
+#endif
 }
 
 /* V1 absolute offsets use all 16 bits; relative displacements are signed. */

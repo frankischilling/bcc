@@ -50,8 +50,9 @@ static inline word __b_target_ptr(const void *pointer, size_t bytes, size_t fram
         }
     }
     unsigned count = (unsigned)words * units;
-    unsigned base = 1, run = 0;
-    for (unsigned address = 1; address < 65536; address++) {
+    /* Each mapped word starts on a word boundary in either pointer mode. */
+    unsigned base = units, run = 0;
+    for (unsigned address = units; address < 65536; address++) {
         if (__b_addresses[address]) { run = 0; base = address + 1; }
         else if (++run == count) break;
     }
@@ -101,6 +102,12 @@ static inline int __b_target_words_mapped(word pointer, size_t words) {
     return 1;
 }
 
+static inline word *__b_target_word_pointer(word address) {
+    if (!__b_target_words_mapped(address, 1))
+        __b_address_error("invalid word address");
+    return (word *)__b_target_cptr(address);
+}
+
 static inline void __b_target_forget(void *pointer) {
     const unsigned units = B_BYTEPTR ? 2 : 1;
     for (size_t i = 0; i < __b_region_count; i++) {
@@ -135,7 +142,7 @@ static inline void __b_target_leave(b_target_frame *frame) {
 #define B_PTR_N(p,n) __b_target_ptr((p),(n),0)
 #define B_PTR(p) B_PTR_N((p),sizeof(word))
 #define B_CPTR(p) __b_target_cptr(p)
-#define B_DEREF(p) (*(word*)B_CPTR(p))
+#define B_DEREF(p) (*__b_target_word_pointer(p))
 #define B_INDEX_ADDR(a,i) WADD((a),(uword)(i) * (B_BYTEPTR ? 2 : 1))
 #define B_FORGET(p) __b_target_forget(p)
 #else
@@ -161,6 +168,48 @@ static inline void __b_target_leave(b_target_frame *frame) {
 #define B_INDEX(a,i) B_DEREF(B_INDEX_ADDR((a),(i)))
 #define B_STR(s) B_PTR(s)
 #define B_WORD_BYTES (WORD_BITS == 16 ? 2 : sizeof(word))
+
+#if !B_BYTEPTR || WORD_BITS == 16
+/* Find the host cell and bit offset for a packed B character. */
+static inline word *__b_packed_cell(word base, word index, unsigned *shift) {
+#if B_BYTEPTR
+    uword byte = (uint16_t)WADD(base, index);
+    *shift = (byte & 1) * 8;
+    return __b_target_word_pointer((word)(byte & ~1U));
+#else
+    uword i = (uword)index;
+    *shift = (unsigned)(i % B_WORD_BYTES) * 8;
+    return &B_INDEX(base, i / B_WORD_BYTES);
+#endif
+}
+#endif
+
+static inline word __b_get_byte(word base, word index) {
+#if B_BYTEPTR && WORD_BITS != 16
+    return ((unsigned char*)B_CPTR(base))[index];
+#else
+    unsigned shift;
+    word *cell = __b_packed_cell(base, index, &shift);
+    return ((uword)*cell >> shift) & 255;
+#endif
+}
+
+static inline word __b_set_byte(word base, word index, word value) {
+#if B_BYTEPTR && WORD_BITS != 16
+    ((unsigned char*)B_CPTR(base))[index] = (unsigned char)value;
+#else
+    unsigned shift;
+    word *cell = __b_packed_cell(base, index, &shift);
+    uword mask = (uword)255 << shift;
+    uword bits = ((uword)*cell & ~mask) | (((uword)value << shift) & mask);
+#if WORD_BITS == 16
+    *cell = WVAL(bits);
+#else
+    *cell = (word)bits;
+#endif
+#endif
+    return value;
+}
 
 /* A shift by the full word width discards every bit. Larger or negative
  * counts retain BCC's masked-count extension, outside the B72 guarantee. */

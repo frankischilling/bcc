@@ -172,44 +172,9 @@ void b_store(word addr, word v) { B_DEREF(addr) = WVAL(v); }
  * B string access - byte packing within words.
  * In B_BYTEPTR=0 mode, bytes are packed into words with byte 0 at the LSB.
  */
-word b_char(word s, word i) {
-#if B_BYTEPTR && WORD_BITS != 16
-    const unsigned char *p = (const unsigned char*)B_CPTR(s);
-    return (word)p[(size_t)i];
-#else
-    const uword W = (uword)B_WORD_BYTES;
-    uword wi = (uword)i / W;
-    uword bi = (uword)i % W;
-    uword w  = (uword)B_INDEX(s, wi);
-    return (word)((w >> (bi * 8)) & 0xFF);
-#endif
-}
+word b_char(word s, word i) { return __b_get_byte(s, i); }
 
-word b_lchar(word s, word i, word c) {
-#if B_BYTEPTR && WORD_BITS != 16
-    unsigned char *p = (unsigned char*)B_CPTR(s);
-    p[(size_t)i] = (unsigned char)(c & 0xFF);
-    return c;
-#else
-    const uword W = (uword)B_WORD_BYTES;
-    uword wi = (uword)i / W;
-    uword bi = (uword)i % W;
-
-    word addr = B_ADDR(B_INDEX(s, wi));
-    uword w   = (uword)b_load(addr);
-
-    uword mask = (uword)0xFF << (bi * 8);
-    w = (w & ~mask) | (((uword)c & 0xFF) << (bi * 8));
-
-#if WORD_BITS == 32
-    /* Arithmetic wraps at 32 bits; byte writes must retain the whole host cell. */
-    B_DEREF(addr) = (word)w;
-#else
-    b_store(addr, (word)w);
-#endif
-    return c;
-#endif
-}
+word b_lchar(word s, word i, word c) { return __b_set_byte(s, i, c); }
 
 /* Convert a B string (004-terminated) into a temporary NUL-terminated C string */
 const char *__b_cstr(word s) {
