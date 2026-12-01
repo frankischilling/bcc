@@ -109,3 +109,31 @@ gladd(gl, name, type, value) {
     entry[5] = value;
     return(1);
 }
+
+/* Selection tracks the presence of definitions before their placement is
+   known. Duplicate definitions are checked when the objects are relocated. */
+glstage(gl, name, type, value) {
+    auto cls, i, entry;
+    cls = gltype(gl,type);
+    if (cls <= 0) return(cls);
+    i = glfind(gl,name);
+    if (i >= 0) {
+        entry = glentry(gl,i);
+        if (entry[4] != 040) return(0);
+    }
+    return(gladd(gl,name,type,value));
+}
+
+/* Replay only definitions. Leave unresolved values and name order from
+   selection in place, including common hints from skipped archive members. */
+glreset(gl) {
+    auto i, entry;
+    i = 0;
+    while (i < gl[2]) {
+        entry = glentry(gl,i++);
+        if (entry[4] != 040) {
+            entry[4] = 040;
+            entry[5] = 0;
+        }
+    }
+}

@@ -8,10 +8,8 @@ glwords(value) {
     return(words);
 }
 
-/* Allocate common storage at the start of output BSS, before ordinary BSS.
-   On success the symbols become BSS definitions and *used is the byte
-   count. Check the full allocation before changing the directory. */
-glplace(gl, base, used) {
+/* Check the common storage size without changing the directory. */
+glsize(gl, base, used) {
     extrn glentry;
     auto count, limit, n, i, entry;
     if (base&1) return(-1);
@@ -27,6 +25,14 @@ glplace(gl, base, used) {
      sizeend:;
     }
     *used = (count<<1)&0177777;
+    return(0);
+}
+
+/* Allocate common storage at the start of output BSS, before ordinary BSS. */
+glplace(gl, base, used) {
+    extrn glentry;
+    auto n, i, entry;
+    if (glsize(gl,base,used) < 0) return(-1);
     i = 0;
     while (i < gl[2]) {
         entry = glentry(gl,i++);

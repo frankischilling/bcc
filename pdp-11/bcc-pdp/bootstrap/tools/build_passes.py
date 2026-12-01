@@ -21,6 +21,9 @@ MODULES = {
     'image': ('src/io.b',) + tuple('image/' + name + '.b' for name in
                                   ('symbols', 'lexer', 'expression', 'output',
                                    'operand', 'opcodes', 'parser', 'main')),
+    'linker': tuple('linker/' + name + '.b' for name in
+                    ('archive', 'object', 'reloc', 'symbol', 'apply', 'global',
+                     'common', 'select', 'layout', 'output', 'move', 'driver')),
     'encoder': tuple('encoder/' + name + '.b' for name in
                      ('io', 'ic', 'symbols', 'tables', 'layout', 'emit', 'code', 'main')),
 }

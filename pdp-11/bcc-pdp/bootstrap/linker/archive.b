@@ -84,3 +84,14 @@ arnext(state, header) {
     }
     return(n);
 }
+
+/* Reopen the selected member by its ordinal. The descriptor must start
+   at the archive magic. Leave the current member ready for object reads. */
+arfind(ar, fd, want) {
+    auto head 8, i;
+    if (want < 0 | arinit(ar,fd) < 0) return(-1);
+    i = 0;
+    while (arnext(ar,head) == 1)
+        if (i++ == want) return(0);
+    return(-1);
+}

@@ -431,7 +431,21 @@ source ran through the B bytecode engine inside restored Unix V1 and
 produced both executable formats. A linked `0407` program printed
 `OK` with its message resolved from a separate data object.
 
-Archive member selection and this pass still need a shared driver.
+The linker driver keeps the common sizes it found during archive
+selection. A second pass enters adjusted definitions and checks
+duplicates after placement. The driver writes its stripped executable
+to standard output. In restored Unix V1 it reproduced four archive
+fixtures, including the documented `0405` rescan, the restored `0407`
+forward search, and common declarations from skipped members. A
+program linked with a data archive member printed `OK`.
+
+The full driver ran as a staged bytecode image. Inside the guest,
+the C frontend reported stack exhaustion before completing the source
+group. Under application emulation the seed compiled the same group
+and produced 68,723 bytes of raw intermediate records, beyond the
+restored filesystem's 16-bit file size. Both limits still affect an
+in-guest build of the driver.
+[Guest build issue](https://github.com/frankischilling/bcc/issues/64).
 
 ## Outstanding questions
 

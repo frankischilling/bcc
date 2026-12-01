@@ -91,8 +91,8 @@ arsyms(gl, obj, scratch, cap) {
 }
 
 aradmit(gl, plan, member, scratch, count) {
-    extrn glneed, glhint, gladd, glfind, glentry;
-    auto i, entry, needed, status, index, saved;
+    extrn glneed, glhint, glstage;
+    auto i, entry, needed, status;
     i = 0;
     needed = 0;
     while (i < count) {
@@ -106,16 +106,8 @@ aradmit(gl, plan, member, scratch, count) {
     while (i < count) {
         entry = &scratch[6*i++];
         if (!needed) status = glhint(gl,entry,entry[4],entry[5]);
-        else {
-            index = glfind(gl,entry);
-            if (index >= 0) {
-                saved = glentry(gl,index);
-                if (saved[4] != 040) goto next;
-            }
-            status = gladd(gl,entry,entry[4],entry[5]);
-        }
+        else status = glstage(gl,entry,entry[4],entry[5]);
         if (status < 0) return(status);
-     next:;
     }
     if (needed) {
         plan[2+plan[1]] = member;

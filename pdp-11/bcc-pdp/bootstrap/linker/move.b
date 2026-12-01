@@ -12,23 +12,27 @@ lddelta(d, row, magic) {
     }
 }
 
-/* Add the symbols of a selected object to the final global directory.
-   The caller has placed this object's sections. */
+/* Collect symbols before placement when d is zero. With deltas, replay
+   only definitions and keep unresolved values from archive selection. */
 lddefs(gl, obj, d) {
-    extrn symnext, gladd;
+    extrn symnext, gladd, glstage;
     auto name 4, sym 2, type, value, n, status;
     if (gl[3] != obj[4]) return(-1);
     n = symnext(obj,name,sym);
     while (n > 0) {
         type = sym[0];
         value = sym[1];
-        if (type == 042) value =+ d[1];
-        if (type == 043) {
-            if (obj[4] == 0405) value =+ d[1];
-            else value =+ d[2];
+        status = 0;
+        if (!d) status = glstage(gl,name,type,value);
+        else if (type != 040) {
+            if (type == 042) value =+ d[1];
+            if (type == 043) {
+                if (obj[4] == 0405) value =+ d[1];
+                else value =+ d[2];
+            }
+            if (type == 044) value =+ d[3];
+            status = gladd(gl,name,type,value);
         }
-        if (type == 044) value =+ d[3];
-        status = gladd(gl,name,type,value);
         if (status < 0) return(status);
         n = symnext(obj,name,sym);
     }
