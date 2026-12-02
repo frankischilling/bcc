@@ -2,8 +2,8 @@
 # Keep stable check names as fail-closed gates for parallel test lanes.
 set -eu
 case "${1-}" in
-    1|2|3) expected=$1; shift ;;
-    *) echo 'expected a lane count of 1, 2 or 3, followed by results' >&2; exit 2 ;;
+    1|2|3|5) expected=$1; shift ;;
+    *) echo 'expected a lane count of 1, 2, 3 or 5, followed by results' >&2; exit 2 ;;
 esac
 if [ "$#" -ne "$expected" ]; then
     printf 'expected %s lane results\n' "$expected" >&2

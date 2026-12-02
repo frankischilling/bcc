@@ -10,26 +10,36 @@
 
 usage() {
 	errinit();                              /* stderr */
-	outs("usage: b00 [-x] [-o out.ic] in.b\n");
+	outs("usage: b00 [-w] [-x] [-o out.ic] in.b\n");
 	exit(1);
 }
 
 main(argc, argv) int argv[]; {
 	extern extflg;
 	int extflg;
-	int i, fdin, fdout, in, out, done;
+	int i, fdin, fdout, in, out, done, opt, wide;
 	char p[];
 
 	i = 1;
 	in = 0;
 	out = 0;
 	done = 0;
+	wide = 0;
 	while (i < argc) {
 		p = argv[i];
-		if (p[0] == '-') if (p[1] == 's') if (p[2] == 0) goto isdone;
-		if (p[0] == '-') if (p[1] == 'x') if (p[2] == 0) goto isext;
-		if (p[0] == '-') if (p[1] == 'o') if (p[2] == 0) goto isopt;
-		goto noopt;
+		if (p[0] != '-') {
+			if (in) usage();
+			in = argv[i];
+			goto next;
+		}
+		opt = p[1];
+		if (!opt) usage();
+		if (p[2]) usage();
+		if (opt == 'x') goto isext;
+		if (opt == 's') goto isdone;
+		if (opt == 'o') goto isopt;
+		if (opt == 'w') { wide = 1; goto next; }
+		usage();
 	isext:
 		extflg = 1;
 		goto next;
@@ -37,14 +47,6 @@ main(argc, argv) int argv[]; {
 		i = i + 1;
 		if (i >= argc) usage();
 		out = argv[i];
-		goto next;
-	noopt:
-		if (p[0] != '-') {
-			if (in) usage();
-			in = argv[i];
-		} else {
-			usage();
-		}
 		goto next;
 	isdone:
 		i = i + 1;
@@ -71,7 +73,7 @@ main(argc, argv) int argv[]; {
 
 	stkini();
 	lexini(fdin);
-	outinit(fdout);
+	outinit(fdout, wide);
 	if (extflg) outs("Acompat\n");
 
 	gettok();

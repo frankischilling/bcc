@@ -46,7 +46,7 @@ def seed_image(name, work, *, source=None):
     env = dict(os.environ, APOUT_ROOT=str(work))
     for binary, args in [('b00', ['-o', 'raw.ic', 'input.b']),
                          ('b01', ['-i', 'raw.ic', '-o', 'code.ic'])]:
-        subprocess.run([str(work / 'apout'), str(work / binary), *args],
+        subprocess.run([str(work / 'apout'), str(work / binary), '-w', *args],
                        cwd=work, env=env, check=True, timeout=60)
     return encode((work / 'code.ic').read_text())
 

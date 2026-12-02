@@ -214,15 +214,37 @@ fdef(name) char name[]; {
     cgepi();
 }
 
+/* A name followed by the delimiter is a direct label reference or
+ * definition. Restore the name and push back the next token otherwise. */
+stname(end) {
+    extern tok, tnam, tval, tstr;
+    int tok, tval, tstr, val, str;
+    char saved[10], tnam[];
+    cpname(saved, tnam);
+    val = tval;
+    str = tstr;
+    gettok();
+    if (tok == end) {
+        if (end == ':') cgrdef(saved);
+        else cgrlbl(saved);
+        gettok();
+        return(1);
+    }
+    pushtok();
+    tok = 1;
+    cpname(tnam, saved);
+    tval = val;
+    tstr = str;
+    return(0);
+}
+
 stmt() {
-	extern tok, tnam, tval, tstr, nswc, swdpt, swdisp;
+	extern tok, nswc, swdpt, swdisp;
 	extern extflg, brkl, contl, hasbrk, hascont;
-	int  tok, tval, tstr, nswc, swdpt, swdisp, extflg, brkl, contl, hasbrk, hascont;
-	char tnam[];
+	int  tok, nswc, swdpt, swdisp, extflg, brkl, contl, hasbrk, hascont;
     /* Branches share six local words. Separate locals for every arm would
      * consume the small V1 stack at every nested statement. */
     int first, second, save1, save2, save3, save4;
-	char saved[10];
 
     stkchk();
 again:
@@ -354,22 +376,7 @@ again:
 
 	if (tok == 16) {                         /* T_GOTO  (kbman §5.5) */
 		gettok();
-		if (tok == 1) {
-			cpname(saved, tnam);
-			save1 = tval;
-			save2 = tstr;
-			gettok();
-			if (tok == ';') {
-				cgrlbl(saved);
-				gettok();
-				return;
-			}
-			pushtok();
-			tok = 1;
-			cpname(tnam, saved);
-			tval = save1;
-			tstr = save2;
-		}
+		if (tok == 1) if (stname(';')) return;
 		expr();                          /* eval addr to r0 */
 		if (tok != ';') fatal("expected ; after goto");
 		gettok();
@@ -377,24 +384,7 @@ again:
 		return;
 	}
 
-	/* NAME ':' stmt  vs  expr starting with NAME.  Peek via pushtok. */
-	if (tok == 1) {                          /* T_NAME */
-		cpname(saved, tnam);
-		save1 = tval;
-		save2 = tstr;
-		gettok();
-		if (tok == ':') {
-			cgrdef(saved);
-			gettok();
-			goto again;
-		}
-		/* Not a label: rewind one token and restore NAME state. */
-		pushtok();
-		tok = 1;
-		cpname(tnam, saved);
-		tval = save1;
-		tstr = save2;
-	}
+	if (tok == 1) if (stname(':')) goto again;
 
 	expr();
 	if (tok != ';') fatal("expected ; after expression");

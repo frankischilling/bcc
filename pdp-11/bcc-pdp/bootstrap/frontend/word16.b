@@ -4,4 +4,4 @@ wordval(v) {
     if (v&32768) v=v|(-32768);
     return(v);
 }
-frontini() {return(0);}
+frontini() {outlim(1);return(0);}

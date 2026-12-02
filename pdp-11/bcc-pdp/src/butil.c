@@ -5,22 +5,31 @@
 
 lineno 1;
 outfd 1;
-outdiag 0;
+outmod 0;        /* positive for bounded output, negative for diagnostics */
+outrem 0;
 extflg 0;       /* b00: nonzero enables post-1972 compatibility extensions */
 
-outinit(fd) {
-	extern outfd, outdiag;
-	outfd = fd;
-	outdiag = 0;
+outinit(fd, wide) {
+    extern outfd, outmod, outrem;
+    outfd = fd;
+    outmod = !wide;
+    outrem = 0177777;
 }
 
 outc(c) {
-	extern outfd, outdiag;
-    int outdiag;
-	char b[2];
-	b[0] = c;
+    extern outfd, outmod, outrem;
+    int outmod, outrem;
+    char b[2];
+    if (outmod > 0) {
+        if (!outrem) {
+            close(outfd);
+            fatal("output exceeds Unix V1 file size");
+        }
+        outrem = outrem - 1;
+    }
+    b[0] = c;
     if (write(outfd, b, 1) != 1) {
-        if (outdiag) {
+        if (outmod < 0) {
             if (write(1, b, 1) == 1) return;
         }
         exit(1);
@@ -92,9 +101,9 @@ newl() {
 }
 
 errinit() {
-    extern outfd, outdiag;
+    extern outfd, outmod;
     outfd = 2;
-    outdiag = 1;
+    outmod = -1;
 }
 
 /* Explicit completion works even when V1 wait has no child status. */
