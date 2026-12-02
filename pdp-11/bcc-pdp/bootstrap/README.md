@@ -88,6 +88,14 @@ independent toolchain.
   Use `owwrite` to supply initialized text and then data, and call
   `owdone` to check that the full payload was written. If a write
   fails, discard the partial output. The caller closes the descriptor.
+- `linker/move.b` turns section placements into relocation deltas.
+  `lddefs` enters adjusted definitions in the global directory. Call
+  `ldready` after assigning common storage to detect undefined names.
+  `ldbind` needs one word per input symbol and stores pointers into
+  the final directory. To write a section, position independent object
+  cursors at its bytes and relocation records, then call `ldemit`.
+  Use `ldpart` to advance a cursor or verify the remaining object.
+  Discard the partial executable after a read or relocation error.
 - `src/ic.b` reads bounded records in 128-byte input blocks and checks signed
   16-bit decimal fields. Selecting a new input discards unread buffered bytes.
 - `src/resolver16.b` keeps the native resolver at 200 symbols and a 2,047-byte
