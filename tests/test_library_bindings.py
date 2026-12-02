@@ -66,9 +66,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--compiler', type=Path, required=True)
     parser.add_argument('--bootstrap', action='store_true')
+    parser.add_argument('--word', choices=('host', '16', '32'), help='run one word size instead of all three')
     args = parser.parse_args()
+    if args.bootstrap and args.word:
+        parser.error('--word is only supported by the host compiler')
+    words = (args.word,) if args.word else ('host', '16', '32')
     modes = [('host', False)] if args.bootstrap else [
-        (bits, inline) for bits in ('host', '16', '32') for inline in (False, True)
+        (bits, inline) for bits in words for inline in (False, True)
     ]
     passed = failed = 0
     with tempfile.TemporaryDirectory(prefix='bcc-library-bindings-') as directory:
@@ -146,7 +150,7 @@ def main():
                         print(detail)
                     passed += ok
                     failed += not ok
-        if not args.bootstrap:
+        if not args.bootstrap and 'host' in words:
             fixture = Path(__file__).resolve().parent / 'fixtures/old_call_registry.c'
             source = work / 'old-caller.b'
             source.write_text('main(){extrn oldfn,printf;if(oldfn(41)!=42)return(1);printf("OK*n");return(0); }\n')
