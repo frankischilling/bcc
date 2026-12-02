@@ -93,9 +93,9 @@ def main():
         env = dict(os.environ,APOUT_ROOT=str(work))
         flags = shlex.split(os.environ.get('B00FLAGS', os.environ.get('B0FLAGS', '')))
         commands = [
-            [str(apout), str(work/'b00'), *flags, '-o', 'program.ic', 'program.b'],
-            [str(apout), str(work/'b01'), '-i', 'program.ic', '-o', 'program.r2'],
-            [str(apout), str(work/'b1'), '-i', 'program.r2', '-o', 'program.s'],
+            [str(apout), str(work/'b00'), '-w', *flags, '-o', 'program.ic', 'program.b'],
+            [str(apout), str(work/'b01'), '-w', '-i', 'program.ic', '-o', 'program.r2'],
+            [str(apout), str(work/'b1'), '-w', '-i', 'program.r2', '-o', 'program.s'],
         ]
         for command in commands:
             result = subprocess.run(command, cwd=work, env=env, capture_output=True, timeout=60)

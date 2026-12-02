@@ -256,6 +256,23 @@ seconds and calendar dates across the unsigned 32-bit tick range. This
 implements §8's time conversion and preserves the existing date interface.
 [Thompson §8](https://cm-bell-labs.github.io/who/dmr/kbman.html).
 
+### Compiler pass output limits
+
+The restored Unix V1 kernel uses a 16-bit file offset. When the
+frontend produces more than 65,535 bytes, write can still return
+success as the file offset wraps and later bytes overwrite the
+beginning of the stream. That happened on the linker source group.
+The frontend reported completion and the resolver read an internal
+label from the corrupted stream.
+
+The C and B PDP-11 passes now count their output and diagnose a file
+that would exceed the limit before writing past it. They close the
+stream before reporting the error so a diagnostic cannot be appended
+to compiler output if standard error is unavailable. Host seed runs
+through the application emulator can select wider output with `-w`.
+The linker build still needs to fit the limit or use separate streams.
+[Guest build issue](https://github.com/frankischilling/bcc/issues/64).
+
 ### Native driver output on failure
 
 The pinned C library wrappers for `link`, `unlink`, and `chmod` convert the

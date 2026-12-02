@@ -30,23 +30,25 @@ adflsh() {
 
 usage() {
 	errinit();
-	outs("usage: b1 [-l] [-i IC] [-o OUT.s]\n");
+	outs("usage: b1 [-w] [-l] [-i IC] [-o OUT.s]\n");
 	exit(1);
 }
 
 main(argc, argv) int argv[]; {
     extern libmod;
     int libmod;
-	int i, ifd, ofd, in, out, done;
+	int i, ifd, ofd, in, out, done, wide;
 	char p[];
 
 	i = 1;
 	in = 0;
 	out = 0;
 	done = 0;
+	wide = 0;
 	while (i < argc) {
 		p = argv[i];
         if (p[0] == '-') if (p[1] == 'l') if (p[2] == 0) goto islib;
+		if (p[0] == '-') if (p[1] == 'w') if (p[2] == 0) { wide = 1; goto nxt; }
 		if (p[0] == '-') if (p[1] == 's') if (p[2] == 0) goto isdone;
 		if (p[0] == '-') if (p[1] == 'i') if (p[2] == 0) goto isi;
 		if (p[0] == '-') if (p[1] == 'o') if (p[2] == 0) goto iso;
@@ -87,7 +89,7 @@ main(argc, argv) int argv[]; {
 	}
 
 	icini(ifd);
-	outinit(ofd);
+	outinit(ofd, wide);
 	dispat();
     if (!libmod) outs("\n.globl .bend\n.bend:\n");
 	/* A named output can reuse descriptor 1; the path records ownership. */

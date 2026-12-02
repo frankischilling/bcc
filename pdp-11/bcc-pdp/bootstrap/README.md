@@ -19,6 +19,9 @@ independent toolchain.
 ## Source layout
 
 - `src/buffered_io.b` buffers compiler output in 256-byte blocks.
+  The PDP-11 passes reject output beyond 65,535 bytes before reporting
+  completion. Use `-w` for manual runs with output on a host filesystem.
+  The host seed scripts set it when using the application emulator.
   `src/decimal16.b` formats signed record fields, and `src/diagnostics.b` writes
   diagnostics and completion markers. Diagnostics remain immediate. The module
   order preserves the resolver and code generator's instruction-image layout.
