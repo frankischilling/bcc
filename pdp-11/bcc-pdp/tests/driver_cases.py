@@ -6,6 +6,36 @@ import shutil
 import subprocess
 import struct
 import tempfile
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from apout_image import native_image
+
+
+def false_success(apout, work, env):
+    # Reproduce the shape of an object with holes beneath its symbol table.
+    # Its header, extent and relocation words pass the existing format checks.
+    image = struct.pack('<8H', 0o407, 8, 0, 0, 12, 0, 0, 0)
+    (work / 'badimg').write_bytes(image + bytes(16) + b'tail\0\0\0\0' + bytes(4))
+    source = work / 'false.s'
+    source.write_text('''
+.. = 040014
+sys link; input; output
+mov $1,r0
+sys write; text; 5
+sys exit
+input: <badimg\\0>
+output: <a.out\\0>
+text: <I\\nII\\n>
+.even
+''', encoding='ascii')
+    result = subprocess.run([str(apout), str(work / 'bin/as'), source.name],
+                            cwd=work, env=env, capture_output=True, timeout=15)
+    assert (result.returncode, result.stdout, result.stderr) == (0, b'I\nII\n', b''), result
+    output = work / 'a.out'
+    binary = native_image(output.read_bytes())
+    output.unlink()
+    (work / 'bin/as').write_bytes(binary)
 
 
 def main():
@@ -20,7 +50,7 @@ def main():
         for name in ('b00', 'b01', 'b1'):
             shutil.copyfile(root / 'build' / name, work / 'usr/lib/bcc' / name)
         shutil.copyfile(root / 'build/b', work / 'bin/b')
-        for name in ('bmain.s', 'brt.s', 'libb.s'):
+        for name in ('bmain.s', 'brt.s', 'libb.s', 'bguard.s'):
             shutil.copyfile(root / 'runtime' / name, work / 'usr/lib' / name)
         # Selection must preserve long non-label lines while removing overrides.
         library = work / 'usr/lib/libb.s'
@@ -71,6 +101,22 @@ def main():
                 print(result.returncode, repr(result.stdout), repr(result.stderr))
             passed += ok
             failed += not ok
+        assembler = work / 'bin/as'
+        saved_assembler = assembler.read_bytes()
+        output.unlink(missing_ok=True)
+        false_success(apout, work, env)
+        output.write_bytes(old)
+        result = subprocess.run([str(apout), str(work/'bin/b'), 'good.b'], cwd=work,
+                                env=env, capture_output=True, timeout=30)
+        ok = (result.returncode != 0 and b'missing assembler tail' in result.stdout + result.stderr
+              and output.read_bytes() == old and not (work/'.b.prev').exists()
+              and not (work/'.b.aout').exists())
+        print(f'{"PASS" if ok else "FAIL"}: driver/assembler-omitted-tail', flush=True)
+        if not ok:
+            print(result.returncode, repr(result.stdout), repr(result.stderr))
+        passed += ok
+        failed += not ok
+        assembler.write_bytes(saved_assembler)
         for name, target, diagnostic in [
             ('missing-completion', work/'usr/lib/bcc/b00', b'pass failed'),
             ('false-assembler-success', work/'bin/as', b'assembler failed'),

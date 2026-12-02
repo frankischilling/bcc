@@ -38,6 +38,7 @@ install -m 644 "$HERE/build/libb.raw.s" "$USR/lib/bcc/libb.ref"
 # Runtime + self-host sources live on /usr (rk0:lib + rk0:src/bcc).
 mkdir -p "$USR/lib"
 install -m 644 "$HERE/runtime/bmain.s" "$USR/lib/bmain.s"
+install -m 644 "$HERE/runtime/bguard.s" "$USR/lib/bguard.s"
 install -m 644 "$HERE/runtime/brt.s"   "$USR/lib/brt.s"
 install -m 644 "$HERE/runtime/libb.b"  "$USR/lib/libb.b"
 install -m 644 "$HERE/runtime/libb.s" "$USR/lib/libb.s"
@@ -57,7 +58,7 @@ done
 echo "installed:"
 echo "  $ROOT/bin/b"
 echo "  $USR/lib/bcc/{b00,b01,b1}"
-echo "  $USR/lib/{bmain.s,brt.s}"
+echo "  $USR/lib/{bmain.s,brt.s,bguard.s}"
 echo "  $USR/src/bcc/*.c"
 echo "  $USR/src/bcc/examples/*.b"
 echo
