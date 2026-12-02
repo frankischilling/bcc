@@ -9,6 +9,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from apout_image import test_image
+from run_apout import save_image
 
 
 def main():
@@ -19,6 +20,7 @@ def main():
         command = [sys.executable, str(ROOT / 'tools/run_apout.py')]
         for raw, name in ((False, 'observer'), (True, 'kernel')):
             image = work / name
+            image.write_bytes(bytes(16384))
             result = subprocess.run([*command, '--emit-image', str(image), *(['--raw-v1'] if raw else []), str(source)],
                                     cwd=work, capture_output=True, timeout=90)
             assert result.returncode == 0 and not result.stdout, result
@@ -29,9 +31,25 @@ def main():
                                 capture_output=True, timeout=10)
         assert (result.returncode, result.stdout, result.stderr) == (7, b'A', b''), result
         saved = source.read_bytes()
-        for args in ([str(source), str(source)], [str(work / 'absent'), str(source), 'extra']):
-            result = subprocess.run([*command, '--emit-image', *args], cwd=work, capture_output=True, timeout=10)
-            assert result.returncode != 0
+        linked = work / 'hardlink.b'
+        linked.hardlink_to(source)
+        symlink = work / 'symlink.b'
+        symlink.symlink_to(source)
+        for destination in (source, linked, symlink):
+            result = subprocess.run([*command, '--emit-image', str(destination), str(source)],
+                                    cwd=work, capture_output=True, timeout=10)
+            assert result.returncode != 0 and b'destination must differ' in result.stderr, result
+            assert source.read_bytes() == saved
+        try:
+            save_image(linked, b'replacement', source.stat())
+        except ValueError as error:
+            assert str(error) == 'image destination must differ from source'
+        else:
+            raise AssertionError('save_image accepted a destination linked to the source')
+        assert source.read_bytes() == saved
+        result = subprocess.run([*command, '--emit-image', str(work / 'absent'), str(source), 'extra'],
+                                cwd=work, capture_output=True, timeout=10)
+        assert result.returncode != 0
         assert source.read_bytes() == saved and not (work / 'absent').exists()
     print('PASS: image emission, equivalent headers, execution, and argument guards')
     return 0
