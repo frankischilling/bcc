@@ -108,6 +108,8 @@ def main():
                  '--compiler', str(compiler)], 'PDP-11 archive selection')
         enqueue([sys.executable, str(root/'pdp-11/bcc-pdp/bootstrap/test_layout.py'),
                  '--compiler', str(compiler)], 'PDP-11 link placement')
+        enqueue([sys.executable, str(root/'pdp-11/bcc-pdp/bootstrap/test_link_output.py'),
+                 '--compiler', str(compiler)], 'PDP-11 executable output')
         for word in ('16', '32', 'host'):
             enqueue([sys.executable, str(root/'tests/test_expression_differential.py'),
                      '--compiler', str(compiler), '--word', word], f'generated expressions ({word})')

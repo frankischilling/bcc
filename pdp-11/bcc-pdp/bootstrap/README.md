@@ -83,6 +83,11 @@ independent toolchain.
   text, data, and BSS offsets from the load origin. The returned `0405`
   text size includes the header. A return of -2 from `layadd` indicates
   exhausted capacity.
+- `linker/output.b` writes a stripped executable to a caller-owned
+  descriptor. Give `owinit` a two-word state and the sizes from `laydone`.
+  Use `owwrite` to supply initialized text and then data, and call
+  `owdone` to check that the full payload was written. If a write
+  fails, discard the partial output. The caller closes the descriptor.
 - `src/ic.b` reads bounded records in 128-byte input blocks and checks signed
   16-bit decimal fields. Selecting a new input discards unread buffered bytes.
 - `src/resolver16.b` keeps the native resolver at 200 symbols and a 2,047-byte
