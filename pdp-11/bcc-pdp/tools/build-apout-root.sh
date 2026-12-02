@@ -29,6 +29,7 @@ cp -a "$V1/fs/usr" "$AROOT/usr"
 cp "$HERE/build/crt0.o" "$AROOT/usr/lib/crt0.o"
 # Stage the bcc runtime into /usr/lib so /bin/b can find them inside apout.
 cp "$HERE/runtime/bmain.s" "$AROOT/usr/lib/bmain.s"
+cp "$HERE/runtime/bguard.s" "$AROOT/usr/lib/bguard.s"
 cp "$HERE/runtime/brt.s"   "$AROOT/usr/lib/brt.s"
 # /tmp is required by V1 cc for ctm files, and /bin/b uses /tmp/b.ic and /tmp/b.s
 mkdir -p "$AROOT/tmp"

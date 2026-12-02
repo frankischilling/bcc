@@ -26,7 +26,7 @@ def main():
     with build_snapshot_lock(NATIVE, exclusive=True):
         stage.mkdir(parents=True)
         try:
-            cases = ('bad', 'reserved', 'backup', 'dir', 'good')
+            cases = ('bad', 'reserved', 'backup', 'dir', 'tail', 'good')
             for name in cases:
                 directory = stage / name
                 directory.mkdir()
@@ -46,7 +46,14 @@ def main():
                 subprocess.run([str(NATIVE / 'tools' / tool)], env=env, check=True, timeout=300)
             commands = []
             for name in cases:
-                commands += [f'chdir /usr/tmp/{guest_dir}/{name}', 'b input.b']
+                commands.append(f'chdir /usr/tmp/{guest_dir}/{name}')
+                if name == 'tail':
+                    commands.append('cp /usr/lib/bguard.s guard.s')
+                    # A plain assembler comment gives an I/II transcript without the tail.
+                    commands += ['echo / >empty.s', 'cp empty.s /usr/lib/bguard.s']
+                commands.append('b input.b')
+                if name == 'tail':
+                    commands.append('cp guard.s /usr/lib/bguard.s')
             commands.append('./a.out')
             result = subprocess.run([sys.executable, str(NATIVE / 'tools/simh_run.py'), *commands],
                                     env=env, capture_output=True, timeout=300)
@@ -64,6 +71,9 @@ def main():
                     return None
 
             assert b'b: unresolved assembler relocation' in result.stdout, result.stdout
+            assert b'b: missing assembler tail' in result.stdout, result.stdout
+            assert read('tail/a.out') == old, 'an absent assembler tail replaced the previous executable'
+            assert fs.read('lib/bguard.s') == (NATIVE / 'runtime/bguard.s').read_bytes()
             assert read('bad/a.out') == old, 'an unresolved relocation replaced the previous executable'
             assert read('reserved/a.out') == old, 'a reserved path failure replaced the previous executable'
             assert read('reserved/.b.aout') == SCRATCH, 'the driver changed a caller-owned file'
@@ -78,6 +88,7 @@ def main():
                     assert read(f'{name}/.b.prev') is None
                 assert read(f'{name}/input.b') == (BAD if name == 'bad' else GOOD).encode('ascii')
             assert read('bad/.b.aout') is None
+            assert read('tail/.b.aout') is None
             assert read('good/.b.aout') is None
         finally:
             shutil.rmtree(stage)
