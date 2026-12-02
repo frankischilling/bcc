@@ -57,8 +57,8 @@ def main():
         cases = []
         for name, data, extensions, library, rejection in inputs:
             (work / 'input.b').write_bytes(data)
-            commands = [('b00', [*(['-x'] if extensions else []), '-o', 'raw.ic', 'input.b']),
-                        ('b01', ['-i', 'raw.ic', '-o', 'code.ic'])]
+            commands = [('b00', ['-w', *(['-x'] if extensions else []), '-o', 'raw.ic', 'input.b']),
+                        ('b01', ['-w', '-i', 'raw.ic', '-o', 'code.ic'])]
             for binary, flags in commands:
                 process = run([work / 'apout', work / binary, *flags], work)
                 if process.returncode:
@@ -72,11 +72,13 @@ def main():
                   ('bad/integer', b'n 32768\n', False),
                   ('bad/switch', b'swb -1\n', False),
                   ('bad/literal-size', b'Slit 257\n', False)]
+        # Self-build assembly can exceed a guest file. The host comparisons
+        # use wide output, and the selected VM fixtures still use the limit.
         references = []
         for name, records, library in cases:
             (work / 'code.ic').write_bytes(records)
             flags = ['-l'] if library else []
-            references.append(result(run([work / 'apout', work / 'b1', *flags, '-i', 'code.ic'], work)))
+            references.append(result(run([work / 'apout', work / 'b1', '-w', *flags, '-i', 'code.ic'], work)))
 
         (work / 'pass.b').write_text(sources['codegen'])
         for word in ('16', '32', 'host'):
@@ -86,7 +88,7 @@ def main():
             for (name, records, library), expected in zip(cases, references):
                 (work / 'code.ic').write_bytes(records)
                 flags = ['-l'] if library else []
-                process = run([executable, *flags, '-i', 'code.ic'], work)
+                process = run([executable, '-w', *flags, '-i', 'code.ic'], work)
                 check(f'B-codegen/{word}/{name}', result(process), expected)
 
         if args.vm:

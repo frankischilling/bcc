@@ -43,14 +43,14 @@ ghnum(n) {
 
 usage() {
 	errinit();
-	outs("usage: b01 [-i raw.ic] [-o resolved.ic]\n");
+	outs("usage: b01 [-w] [-i raw.ic] [-o resolved.ic]\n");
 	exit(1);
 }
 
 main(argc, argv) int argv[]; {
 	extern nlab;
 	int nlab;
-	int i, ifd, ofd, in, out, done;
+	int i, ifd, ofd, in, out, done, wide;
 	char p[];
 
 	nlab = 30000;
@@ -59,8 +59,10 @@ main(argc, argv) int argv[]; {
 	in = 0;
 	out = 0;
 	done = 0;
+	wide = 0;
 	while (i < argc) {
 		p = argv[i];
+		if (p[0] == '-') if (p[1] == 'w') if (p[2] == 0) { wide = 1; goto nxt; }
 		if (p[0] == '-') if (p[1] == 's') if (p[2] == 0) goto isdone;
 		if (p[0] == '-') if (p[1] == 'i') if (p[2] == 0) goto isi;
 		if (p[0] == '-') if (p[1] == 'o') if (p[2] == 0) goto iso;
@@ -98,7 +100,7 @@ main(argc, argv) int argv[]; {
 	}
 
 	icini(ifd);
-	outinit(ofd);
+	outinit(ofd, wide);
 	rewrt();
 	/* A named output can reuse descriptor 1; the path records ownership. */
 	if (out) if (close(ofd)) exit(1);

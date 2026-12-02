@@ -30,8 +30,9 @@ NATIVE_TESTS := test_elfimage.py \
 .PHONY: $(addprefix native-check/,$(NATIVE_TESTS))
 native-stage-test: $(addprefix native-check/,$(NATIVE_TESTS))
 
+native-check/test_elfimage.py native-check/test_x64.py: NATIVE_TEST_FLAGS = $(NATIVE_CLOSE_FLAGS)
 $(addprefix native-check/,$(NATIVE_TESTS)): native-check/%:
-	python3 "$*" $(NATIVE_FLAGS) --compiler "$(NATIVE_COMPILER)"
+	python3 "$*" $(NATIVE_FLAGS) $(NATIVE_TEST_FLAGS) --compiler "$(NATIVE_COMPILER)"
 
 native-test: stage3
 	$(MAKE) native-stage-test NATIVE_COMPILER="$(STAGE0)"

@@ -4,15 +4,18 @@ errinit() {
     extrn outfd,outdiag;
     oflush();outfd=2;outdiag=1;
 }
-fatal(s) {
-    extrn lineno,exit;
+errhead(s) {
+    extrn lineno;
     errinit();outc('*n');bouts("bcc: line ");outd(lineno);
-    bouts(": ");bouts(s);outc('*n');exit(1);
+    bouts(": ");bouts(s);
+}
+fatal(s) {
+    extrn exit;
+    errhead(s);outc('*n');exit(1);
 }
 fatalst(s,a) {
-    extrn lineno,exit;
-    errinit();outc('*n');bouts("bcc: line ");outd(lineno);
-    bouts(": ");bouts(s);outc(' ');outs(a);outc('*n');exit(1);
+    extrn exit;
+    errhead(s);outc(' ');outs(a);outc('*n');exit(1);
 }
 newl() {
     extrn nlab;

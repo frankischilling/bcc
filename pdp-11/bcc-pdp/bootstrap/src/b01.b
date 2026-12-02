@@ -28,7 +28,7 @@ ghnum(n) {
 }
 usage() {
     extrn exit;
-    errinit();bouts("usage: b01 [-i raw.ic] [-o resolved.ic]*n");exit(1);
+    errinit();bouts("usage: b01 [-w] [-i raw.ic] [-o resolved.ic]*n");exit(1);
 }
 main() {
     extrn argv,nlab,char,open,creat,close,exit;
@@ -36,6 +36,7 @@ main() {
     resinit();nlab=30000;i=2;in=0;out=0;done=0;
     while(i<=argv[0]) {
         p=argv[i];
+        if (char(p,0)=='-') if (char(p,1)=='w') if (char(p,2)==0) {outlim(0);goto nxt;}
         if(char(p,0)=='-') if(char(p,1)=='s') if(char(p,2)==0) goto isdone;
         if(char(p,0)=='-') if(char(p,1)=='i') if(char(p,2)==0) goto isi;
         if(char(p,0)=='-') if(char(p,1)=='o') if(char(p,2)==0) goto iso;

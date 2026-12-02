@@ -80,3 +80,10 @@ file mode and executes the resulting program.
 `test_image.py --engine-vm` also reconstructs the full native execution engine
 under both VM builds. This is a slow comparison test with a 30-minute limit
 per engine run. The ordinary `--vm` check uses smaller selected programs.
+
+The host comparison includes a dense input that generates a pass-one token
+file beyond the restored assembler's 16-bit file limit. The B writer reads
+the assembly directly. To run the same stress case under the restored kernel,
+use `python3 pdp-11/bcc-pdp/bootstrap/test_image_v1.py --token-limit` after
+building the native compiler and Unix V1 tools. It compares the image bytes,
+checks the executable permission and runs the generated program.

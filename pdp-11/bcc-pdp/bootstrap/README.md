@@ -19,6 +19,9 @@ independent toolchain.
 ## Source layout
 
 - `src/buffered_io.b` buffers compiler output in 256-byte blocks.
+  The PDP-11 passes reject output beyond 65,535 bytes before reporting
+  completion. Use `-w` for manual runs with output on a host filesystem.
+  The host seed scripts set it when using the application emulator.
   `src/decimal16.b` formats signed record fields, and `src/diagnostics.b` writes
   diagnostics and completion markers. Diagnostics remain immediate. The module
   order preserves the resolver and code generator's instruction-image layout.
@@ -71,6 +74,15 @@ independent toolchain.
   order. Scratch space takes six words per external symbol in a member.
   A return of -2 indicates exhausted capacity. Discard the plan and
   directory after an error.
+- `linker/layout.b` assigns byte offsets to sections in input order.
+  Give `layinit` a seven-word state and six words per selected object.
+  Call `layadd` with text, data, and BSS sizes in bytes. Exclude the
+  12-byte header from `0405` input text and pass zero for data. Call
+  `laydone` with the common storage size and room for three header sizes.
+  After success, words three through five of each object record hold its
+  text, data, and BSS offsets from the load origin. The returned `0405`
+  text size includes the header. A return of -2 from `layadd` indicates
+  exhausted capacity.
 - `src/ic.b` reads bounded records in 128-byte input blocks and checks signed
   16-bit decimal fields. Selecting a new input discards unread buffered bytes.
 - `src/resolver16.b` keeps the native resolver at 200 symbols and a 2,047-byte
