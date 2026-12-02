@@ -39,7 +39,7 @@ def test_required_runtime_install():
             (native / name).mkdir()
         for name in ('b00', 'b01', 'b1', 'b'):
             (native / 'build' / name).write_bytes(struct.pack('<8H', 0o407, 2, 0, 0, 0, 0, 0, 1) + bytes(2))
-        for name in ('build/libb.raw.s', 'runtime/bmain.s', 'runtime/brt.s',
+        for name in ('build/libb.raw.s', 'runtime/bmain.s', 'runtime/brt.s', 'runtime/bguard.s',
                      'runtime/libb.b', 'src/main.c', 'examples/hello.b'):
             (native / name).touch()
         fs = work / 'unix-v1/fs'
@@ -53,6 +53,7 @@ def test_required_runtime_install():
         (native / 'runtime/libb.s').write_bytes(b'new library')
         subprocess.run(command, capture_output=True, timeout=30, check=True)
         assert installed.read_bytes() == b'new library'
+        assert (fs / 'usr/lib/bguard.s').exists()
         print('PASS: install requires the generated B library')
 
 
