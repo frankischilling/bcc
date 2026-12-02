@@ -14,6 +14,7 @@ sys.path[:0] = [str(ROOT / 'tools'), str(NATIVE / 'tools')]
 from build_toolchain import build, FILES
 from run_apout import emit_seed_image
 from apout_image import test_image
+from test_move import archive_cases
 
 SOURCE = "main(){extrn putchar;putchar('O');putchar('K');putchar('*n');return(0);}\n"
 
@@ -28,6 +29,21 @@ def run(command, work, timeout=1800, close_stderr=False):
 def require(process):
     if process.returncode or process.stdout or process.stderr:
         raise AssertionError((process.returncode, process.stdout, process.stderr))
+
+
+def check_linker(apout, work, image):
+    _, objects, options, expected = next(case for case in archive_cases()
+                                         if case[0] == 'object-and-archive')
+    fixtures = ('entry.o', 'message.a')
+    for path, data in zip(fixtures, objects, strict=True):
+        (work / path).write_bytes(data)
+    (work / 'heap.vm').write_bytes(bytes(16384))
+    linked = run([apout, work / 'engine', image, *options, *fixtures], work, timeout=180)
+    assert (linked.returncode, linked.stdout, linked.stderr) == (0, expected, b'')
+    (work / 'link.out').write_bytes(linked.stdout)
+    executed = run([apout, work / 'link.out'], work, timeout=60)
+    # This program leaves the successful write count in r0 when it exits.
+    assert (executed.returncode, executed.stdout, executed.stderr) == (3, b'OK\n', b'')
 
 
 def main():
@@ -76,6 +92,9 @@ def main():
         assert (result.returncode, result.stdout, result.stderr) == (0, b'OK\n', b'')
         passed += 1
         print('PASS: B driver produces an executable instruction image', flush=True)
+        check_linker(apout, work, FILES['linker'][0])
+        passed += 1
+        print('PASS: seeded B linker builds and runs an archive-backed executable', flush=True)
         for mode, output in [('-s', 'normal.s'), ('-l', 'library.s'), ('-L', 'bundled.s')]:
             require(run([*driver, mode, 'input.b', output], work))
             assert (work / output).stat().st_size
@@ -122,6 +141,10 @@ def main():
                 assert (work / output).read_bytes() == (seed / image).read_bytes(), name
                 passed += 1
                 print(f'PASS: B driver rebuilds {name} instruction image from B', flush=True)
+                if name == 'linker':
+                    check_linker(apout, work, output)
+                    passed += 1
+                    print('PASS: rebuilt B linker builds and runs an archive-backed executable', flush=True)
             for name, source in [('driver', 'bdrv.b'), ('engine', 'vm.b')]:
                 if not args.self_test and name not in args.rebuild:
                     continue

@@ -3,7 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from build_toolchain import FILES
+from build_toolchain import seed_components
 
 
 def copy_seed(source, output):
@@ -23,10 +23,11 @@ def copy_seed(source, output):
     manifest = json.loads(raw_manifest)
     if not isinstance(manifest, dict):
         raise ValueError('invalid seed manifest')
+    components = seed_components(manifest)
     groups = {
-        'sources': {pair[1] for pair in FILES.values()} | {'vm.b', 'bdrv.b'},
+        'sources': {pair[1] for pair in components.values()} | {'vm.b', 'bdrv.b'},
         'seed_inputs': {'bmain.s', 'brt.s', 'libb.s', 'libb.b'},
-        'images': {pair[0] for pair in FILES.values()},
+        'images': {pair[0] for pair in components.values()},
         'native': {'engine', 'driver'},
     }
     contents = {}

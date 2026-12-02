@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent
 NATIVE = ROOT.parent
 V1 = NATIVE.parent / 'unix-v1'
 sys.path[:0] = [str(ROOT / 'tools'), str(NATIVE / 'tools')]
-from build_toolchain import build, FILES
+from build_toolchain import build, FILES, seed_components
 from run_apout import emit_seed_image
 from seed_snapshot import copy_seed
 from v1_files import FileSystem
@@ -80,9 +80,9 @@ stage(s){extrn char,write;auto n,c;n=0;
 """
 
 
-def rebuild_case(seed, selected=None):
+def rebuild_case(seed, selected=None, *, components=FILES):
     """Select source rebuilds while always checking runtime prerequisites."""
-    allowed = set(FILES) | {'driver', 'engine'}
+    allowed = components.keys() | {'driver', 'engine'}
     if selected is not None:
         if not selected or len(set(selected)) != len(selected) or not set(selected) <= allowed:
             raise ValueError('invalid or duplicate rebuild component')
@@ -95,11 +95,11 @@ def rebuild_case(seed, selected=None):
     files = {alias: (seed / name).read_bytes() for alias, name in
              [('rstart', 'bmain.s'), ('rprim', 'brt.s'), ('rlib', 'libb.s')]}
     references = {name: (seed / name).read_bytes() for name in ('bmain.s', 'brt.s', 'libb.s')}
-    components = [(name, source, name[:4] + '.new', image, "'v'")
-                  for name, (image, source) in FILES.items()]
-    components += [('driver', 'bdrv.b', 'drv.new', 'driver', '0'),
-                   ('engine', 'vm.b', 'eng.new', 'engine', '0')]
-    for name, source, output, reference, mode in components:
+    rebuilds = [(name, source, name[:4] + '.new', image, "'v'")
+                for name, (image, source) in components.items()]
+    rebuilds += [('driver', 'bdrv.b', 'drv.new', 'driver', '0'),
+                 ('engine', 'vm.b', 'eng.new', 'engine', '0')]
+    for name, source, output, reference, mode in rebuilds:
         if selected is not None and name not in selected:
             continue
         if output in references or output in files:
@@ -194,7 +194,12 @@ def main():
                 parser.error(str(error))
             print('Using seed revision: ' + str(manifest.get('revision', 'unrecorded')), flush=True)
         else:
-            build(seed)
+            manifest = build(seed)
+        components = seed_components(manifest)
+        if args.component and 'linker' in args.component and 'linker' not in components:
+            parser.error('the saved seed predates the linker; omit --seed to build a current one')
+        if args.self_test and 'linker' not in components:
+            print('This seed predates the linker. Rebuilding the components available in the seed.', flush=True)
         driver = (seed / 'bdrv.b').read_text()
         if driver.count('main(){') != 1:
             raise AssertionError('unexpected driver entry definition')
@@ -206,7 +211,7 @@ def main():
                                                'code.ic', 'prog.s', 'selrt.s', 'sellib.s', 'done', 'out', 'longout')})
         expected = None
         if args.self_test:
-            wrapper, console, extra, references = rebuild_case(seed, args.component)
+            wrapper, console, extra, references = rebuild_case(seed, args.component, components=components)
             files.update(extra)
         else:
             wrapper, console = smoke_case(args.phase)
@@ -239,7 +244,12 @@ def main():
                 fs = FileSystem((V1 / 'images/rk0.dsk').read_bytes())
                 verify_outputs(fs, references)
                 if args.self_test:
-                    scope = 'selected B sources' if args.component else 'all B sources'
+                    if args.component:
+                        scope = 'selected B sources'
+                    elif 'linker' in components:
+                        scope = 'all B sources'
+                    else:
+                        scope = 'all B sources in the legacy seed'
                     print(f'PASS: Unix-V1 {scope}, {len(references)} byte-exact outputs', flush=True)
                 elif expected is not None:
                     actual = fs.read('tmp/out')

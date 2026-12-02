@@ -18,6 +18,8 @@ from build_passes import source_text, seed_image
 from run_apout import build_snapshot_lock
 from build_vm import source_text as engine_source
 
+SEED_FORMAT = 2
+
 FILES = {
     'frontend': ('front.vm', 'bf.b'),
     'resolver': ('resolve', 'br.b'),
@@ -26,8 +28,18 @@ FILES = {
     'runtime': ('runtime', 'rt.b'),
     'image': ('image', 'bi.b'),
     'encoder': ('encoder', 'be.b'),
+    'linker': ('link.vm', 'bl.b'),
 }
 
+
+def seed_components(manifest):
+    """Return the components required by the recorded seed format."""
+    version = manifest.get('format', 1)
+    if type(version) is not int or version not in (1, SEED_FORMAT):
+        raise ValueError('unsupported seed format')
+    if version == 1:
+        return {name: files for name, files in FILES.items() if name != 'linker'}
+    return FILES
 
 
 def guest_file_sizes(paths):
@@ -49,7 +61,8 @@ def build(output):
     sources['engine'] = engine_source()
     sources['driver'] = (ROOT / 'driver/main.b').read_text()
     output.mkdir(parents=True, exist_ok=False)
-    manifest = {'description': 'C-seeded experimental B toolchain; not a completed self-bootstrap',
+    manifest = {'format': SEED_FORMAT,
+                'description': 'C-seeded experimental B toolchain; not a completed self-bootstrap',
                 'revision': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=PROJECT, text=True).strip(),
                 'worktree_dirty': bool(subprocess.check_output(
                     ['git', 'status', '--porcelain', '--ignore-submodules=dirty'], cwd=PROJECT)),

@@ -22,9 +22,9 @@ def main():
         for name in names:
             (work / name).write_bytes(('seed ' + name).encode())
         wrapper, console, files, references = rebuild_case(work)
-        assert len(references) == 12 and len(console.splitlines()) == 11
+        assert len(references) == 13 and len(console.splitlines()) == 12
         candidates = {name for name, data in files.items() if data is None}
-        assert len(candidates) == 9 and candidates <= references.keys()
+        assert len(candidates) == 10 and candidates <= references.keys()
         assert all(name in wrapper for name in candidates)
         assert len(set(candidates) & set(names)) == 0
         assert all(len(name) <= 8 for name in files)

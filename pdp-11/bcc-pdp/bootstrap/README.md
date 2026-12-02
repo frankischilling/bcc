@@ -362,6 +362,12 @@ revision is printed, so an old seed is not mistaken for the current checkout.
 The manifest checks integrity, not the seed's origin or correctness; use a seed
 you trust. Without this option, the test creates a fresh seed as before.
 
+A current seed includes the linker source and reference image. Rebuild that
+component with `--self-test --component linker`. The driver runs the B
+frontend, resolver, and encoder in the guest, then compares the result with
+the reference image. Seeds prepared before linker support can still rebuild
+their original components.
+
 Selected runs still rebuild and compare the runtime templates and B library.
 They report only the selected source components as passed, not a complete
 source rebuild. Omitting `--component` keeps the full set of checks. Duplicate
