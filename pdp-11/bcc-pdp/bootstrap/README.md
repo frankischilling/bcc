@@ -208,14 +208,17 @@ for hostile record files. Neither experimental pass should be advertised as
 a hardened replacement for the installed compiler.
 
 
-The separate kernel pipeline check runs each B pass inside Unix V1, carries
-its output bytes to the next stage, and runs the resulting program there:
+The kernel pipeline check runs each B pass inside Unix V1. The raw and
+resolved records must match the C seed, and the bytecode must match the
+independent Python encoder. Each pass must write its completion marker
+before the harness uses its output. The resulting program also runs in
+Unix V1.
 
 ```sh
 python3 pdp-11/bcc-pdp/bootstrap/test_passes_v1.py
 ```
 
-Use `--case calls`, `--case names`, or `--case conditional` for one case.
+Use `--case grouping`, `--case calls`, `--case names`, or `--case conditional` for one case.
 `--failure-dir PATH` preserves the generated disk images if a check fails.
 The harness restarts the guest between stages; it is not a resident B-written
 compiler driver or an independent build of the execution engine.

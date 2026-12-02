@@ -41,6 +41,10 @@ def check_staging(filename, populated, self_test=False, phase='full'):
         def subprocess_run(command, **kwargs):
             if command[0] == 'bash':
                 assert target.is_dir()
+                if filename == 'test_passes_v1.py':
+                    assert not (target / 'done').exists(), 'stale completion marker was staged'
+                    assert not (target / 'raw.ic').exists(), 'stale frontend output was staged'
+                    assert '--argument=-s' in command and '--argument=done' in command
                 if filename == 'test_vm_v1.py':
                     assert not (target / 'out.ic').exists(), 'stale resolver output was staged'
                 if filename == 'test_toolchain_v1.py':
@@ -124,7 +128,36 @@ def check_staging(filename, populated, self_test=False, phase='full'):
         print(f'PASS: kernel staging/{filename}/{mode}/{"existing" if populated else "clean"}')
 
 
+def check_pipeline_output():
+    from test_passes_v1 import verified_pass_output
+
+    for name in ('raw.ic', 'code.ic', 'out.vm'):
+        data = {'tmp/done': b'ok', 'tmp/' + name: b'expected'}
+        assert verified_pass_output(SimpleNamespace(read=data.__getitem__), name, b'expected') == b'expected'
+        for bad_file, contents, message in (
+            ('tmp/done', b'ok\n', 'invalid completion marker'),
+            ('tmp/' + name, b'corrupt!', 'differs from reference'),
+        ):
+            damaged = dict(data)
+            damaged[bad_file] = contents
+            try:
+                verified_pass_output(SimpleNamespace(read=damaged.__getitem__), name, b'expected')
+            except AssertionError as error:
+                assert message in str(error)
+            else:
+                raise AssertionError('invalid guest pass output was accepted: ' + bad_file)
+        del data['tmp/done']
+        try:
+            verified_pass_output(SimpleNamespace(read=data.__getitem__), name, b'expected')
+        except KeyError as error:
+            assert error.args == ('tmp/done',)
+        else:
+            raise AssertionError('missing guest completion marker was accepted')
+    print('PASS: kernel pipeline verifies all intermediate files and completion markers')
+
+
 def main():
+    check_pipeline_output()
     for filename in ('test_passes_v1.py', 'test_codegen_v1.py', 'test_vm_v1.py', 'test_vm_v1_limits.py', 'test_image_v1.py', 'test_toolchain_v1.py'):
         for populated in (False, True):
             check_staging(filename, populated)
@@ -144,7 +177,7 @@ def main():
             count += 1
     assert count
     print(f'PASS: workflow rejection expectations ({count} fixtures)')
-    print('Results: 19 passed, 0 failed')
+    print('Results: 20 passed, 0 failed')
     return 0
 
 
