@@ -1,4 +1,4 @@
-# Native image writer
+# PDP-11 assembler and native image writer
 
 This B-written tool reads the assembly emitted by the native B backend and
 writes a fixed-origin Unix V1 executable. It writes the six-word `0405`
@@ -32,18 +32,39 @@ The assembler masks logical shift counts to six bits. Bit 5 reverses the
 direction. Shifting a zero-extended word by 16 or more places yields zero
 in the low word. The native runtime's `ac` and `mq` names refer to the KE11 hardware registers.
 
-This is not a general replacement for the historical assembler. It does not
-produce relocatable objects or support separate data/BSS sections, conditional
-assembly, archives, or arbitrary system-call name tables. Signed division
-uses the B execution model; agreement on every historical assembler arithmetic
-edge case has not been established. The fixed origin is octal `40014`.
+The fixed executable origin is octal `40014`. Signed division uses the B
+execution model. Its behavior on every historical assembler arithmetic edge
+case remains unverified.
+
+## Relocatable objects
+
+Pass `-r` before the output path to write a text-only `0407` object.
+
+```sh
+/tmp/bimage -r main.o main.s
+/tmp/bimage -r print.o print.s
+```
+
+The object uses the restored assembler's octal `40000` origin. It carries
+one relocation word per text word and a table of symbols in source order.
+Use `.globl` to export a definition or retain a reference for the linker.
+Branches must target the current text section. The object is created without
+execute permission. Separate data and BSS sections, common declarations
+and the November 1971 manual's packed `0405` relocation format remain
+open. Conditional assembly and arbitrary syscall name tables are outside
+the accepted assembly dialect.
+
+`test_image.py --vm` compares the full object with the restored assembler
+under both execution models. `test_image_v1.py --object` checks the exact
+bytes, completion marker and file mode on a restored Unix V1 disk image.
 
 ## Limits and failure behavior
 
-The complete native file, including its 12-byte header, cannot exceed 16 KB.
+The complete output file, including its header and any relocation and symbol
+tables, cannot exceed 16 KB.
 There are 1,024 symbol slots, including predefined names and local-label
 instances. Expression nesting is bounded to 16 active atoms. The writer
-rejects unresolved symbols, out-of-range branches, odd-addressed words,
+rejects undeclared references, out-of-range branches, odd-addressed words,
 unsupported syntax, output-size overflow, and failed I/O.
 
 The output is opened only after the layout pass. A failure during the output
@@ -52,9 +73,9 @@ returns failure. Use a new temporary output path and publish it only after a
 successful run. Exact input/output filename matches are rejected, but path
 aliases and hard links are not detected. The caller owns file isolation.
 
-The native creation mode includes execute permission. Host execution models
-map permissions differently, so use the Unix V1 kernel check to verify native
-file creation and execution rather than inferring them from host file modes.
+Fixed executable creation sets execute permission. Host execution models
+map permissions differently. The Unix V1 kernel test checks the native
+file mode and executes the resulting program.
 
 `test_image.py --engine-vm` also reconstructs the full native execution engine
 under both VM builds. This is a slow comparison test with a 30-minute limit
