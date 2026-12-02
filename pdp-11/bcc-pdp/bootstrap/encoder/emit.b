@@ -56,35 +56,35 @@ bootcode() {
     label(-7);number(1);e0(0);
 }
 dataemit() {
-    extrn dbuf,dtag,dnm,soff,ssize,scode,scls,nsy,lcell,lpc;
+    extrn dbuf,taghead,tagtail,dnm,soff,ssize,scode,scls,nsy,lcell,lpc;
     extrn litaddr,nlits,dsize,cp,close,firstch;
     auto fd,s,n,i,c,low,used;
     fd=reopen();s= -1;used=0;
     while(nextrec()) {
         if(firstch!='g' & firstch!='p' & firstch!='S' & firstch!='G' & firstch!='l') goto next;
-        if(firstch=='p') if(!tageq(dtag,"pr")) goto next;
-        if(firstch=='l') if(!tageq(dtag,"lv")) goto next;
-        if(tageq(dtag,"pr")) {
+        if(firstch=='p') if(!(taghead=='pr' & !tagtail)) goto next;
+        if(firstch=='l') if(!(taghead=='lv' & !tagtail)) goto next;
+        if(taghead=='pr' & !tagtail) {
             nxtnam(dbuf,dnm);i=symfnd(dnm);e0(scode[i]);goto next;
         }
-        if(tageq(dtag,"gvb") | tageq(dtag,"gvp")) {
+        if((taghead=='gv' & tagtail=='b') | (taghead=='gv' & tagtail=='p')) {
             nxtnam(dbuf,dnm);s=symfnd(dnm);used=0;
-            if(tageq(dtag,"gvp")) {e0(soff[s]+1);used++;}
+            if(taghead=='gv' & tagtail=='p') {e0(soff[s]+1);used++;}
             goto next;
         }
-        if(tageq(dtag,"gvc")) {e0(nxti(dbuf));used++;goto next;}
-        if(tageq(dtag,"gvn")) {
+        if(taghead=='gv' & tagtail=='c') {e0(nxti(dbuf));used++;goto next;}
+        if(taghead=='gv' & tagtail=='n') {
             nxtnam(dbuf,dnm);i=symfnd(dnm);e0(soff[i]);used++;goto next;
         }
-        if(tageq(dtag,"gvl")) {
+        if(taghead=='gv' & tagtail=='l') {
             i=nxti(dbuf);if(i<0 | i>=nlits) fatal("invalid literal reference");
             e0(litaddr[i]);used++;goto next;
         }
-        if(tageq(dtag,"gve")) {
+        if(taghead=='gv' & tagtail=='e') {
             while(used<ssize[s]) {e0(0);used++;}
             s= -1;goto next;
         }
-        if(tageq(dtag,"Slit") | tageq(dtag,"Glit")) {
+        if((taghead=='Sl' & tagtail=='it') | (taghead=='Gl' & tagtail=='it')) {
             n=nxti(dbuf);i=0;low=0;
             while(i<n) {
                 c=nxti(dbuf)&255;
@@ -94,7 +94,7 @@ dataemit() {
             if(n&1) e0(low);
             goto next;
         }
-        if(tageq(dtag,"lv")) {i=findlab(nxti(dbuf));e0(lpc[i]);}
+        if(taghead=='lv' & !tagtail) {i=findlab(nxti(dbuf));e0(lpc[i]);}
      next:;
     }
     if(close(fd)<0) fatal("input close failed");

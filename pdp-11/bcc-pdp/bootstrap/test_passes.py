@@ -105,6 +105,7 @@ def main():
                 check(f'guest-file-size/{name}/{label}', len(data) <= 65535, True)
             encoder_cases.append(('self/' + name, (work / 'code.ic').read_text()))
 
+        invalid_tags = ('drx', 'gvbx', 'Slitx', 'Glitxxxx')
         for word in ('16', '32', 'host'):
             for name in ('frontend', 'encoder'):
                 (work / 'pass.b').write_text(sources[name])
@@ -121,6 +122,15 @@ def main():
                 process = run([work / 'encoder', 'input.ic', 'out.vm'], work)
                 actual = (*result(process), output.read_bytes() if output.exists() else None)
                 check(f'B-encoder/{word}/{name}', actual, (0, b'', b'', encode(records)[0]))
+            for tag in invalid_tags:
+                (work / 'input.ic').write_text(f'pr main 0 30000\nex main\n{tag}\nrt\nep 0\n')
+                output.unlink(missing_ok=True)
+                marker = work / 'done'
+                marker.unlink(missing_ok=True)
+                process = run([work / 'encoder', '-s', 'done', 'input.ic', 'out.vm'], work)
+                actual = (process.returncode, b'unsupported record' in process.stderr,
+                          output.exists(), marker.exists())
+                check(f'B-encoder/{word}/invalid-tag/{tag}', actual, (1, True, False, False))
 
         if args.vm or args.self_test:
             build(work / 'native-vm')
