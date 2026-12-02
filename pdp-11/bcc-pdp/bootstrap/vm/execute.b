@@ -25,12 +25,16 @@ vmrun(fd,hr,hw) {
         if(v<0 | v>=8192-sp) exit(24);
         if(v==0) {push(0);v=1;}
         t=hget(sp+v);if(t<1) exit(24);
+        if(t>32700) {
+            a=vcall(t-32700,sp+v-1,v);
+            sp=sp+v+1;
+            goto next;
+        }
         i=0;
         while(i<v/2) {
             at=hget(sp+i);r=hget(sp+v-1-i);
             hset(sp+i,r);hset(sp+v-1-i,at);i++;
         }
-        if(t>32700) {a=vcall(t-32700,sp,v);sp=sp+v+1;goto next;}
         push(v+1);push(pc);push(fp);fp=sp;pc=t;goto next;
     case 11:v=fetch();if(v<0 | sp-v<floor) exit(18);sp=sp-v;goto next;
     case 12:

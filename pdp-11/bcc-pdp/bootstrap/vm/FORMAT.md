@@ -63,11 +63,13 @@ bitwise complement. Division and remainder by zero are diagnosed.
 ## Calls and cells
 
 The caller pushes the callee entry value, evaluates and pushes arguments in
-source order, then emits opcode 10. The engine reverses the argument words
-so the first argument has the lowest address. A zero-argument call receives
-one zero word, matching the native backend's current missing-first-argument
-convention. It then saves the cleanup count, return address, and old frame
-pointer. Locals are below the new frame; arguments are above it.
+source order, then emits opcode 10. A zero-argument call receives one zero
+word, matching the native backend's current missing-first-argument
+convention. For bytecode calls, the engine reverses the arguments so the
+first has the lowest address, then saves the cleanup count, return address,
+and old frame pointer. Locals are below the new frame and arguments are
+above it. Primitive calls read the arguments directly from the caller's
+stack in source order.
 
 A B function name addresses a writable heap cell containing its entry
 address. A label name similarly addresses a cell containing its instruction

@@ -130,6 +130,8 @@ for index in range(4):
     cases.append((f'char-page-crossing/{index}',p.finish(),65+index,0))
 p=Program();put(p,255,0x4241);put(p,256,0x4443);call(p,7,255,2,90);p.emit(2,256);p.emit(0)
 cases.append(('lchar-page-crossing',p.finish(),0x445a,0))
+p=Program();put(p,24,0x4241);call(p,7,24,1,90,101);p.emit(2,24);p.emit(0)
+cases.append(('primitive-surplus-arguments',p.finish(),0x5a41,0))
 p=Program();put(p,16,0x756f);put(p,17,0x0474);put(p,255,0x4241);put(p,256,67)
 call(p,4,16,0o16);p.emit(3,30);call(p,2,('load',30),255,3);call(p,5,('load',30))
 call(p,3,16,0);p.emit(3,30);call(p,1,('load',30),511,3);call(p,5,('load',30))
