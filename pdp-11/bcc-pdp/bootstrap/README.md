@@ -36,6 +36,41 @@ independent toolchain.
   `arread(state, buffer, count)` reads from the current member. A call to
   `arnext` skips any remaining bytes of the previous member. The caller
   closes the descriptor. See the [format review](../../../docs/historical-audit.md#unix-v1-archive-framing).
+- `linker/object.b` reads the two PDP-11 object layouts from a descriptor
+  or the current archive member. Give `obinit` a ten-word state and room
+  for a 16-byte header. It takes a descriptor with the third argument
+  set to zero or an archive state with it set to one. `obnext` selects
+  the next nonempty section and places its byte count in state word 3.
+  Consume the section with `obread` before advancing. A return of zero
+  from `obnext` marks the end of the object. See the
+  [object format review](../../../docs/historical-audit.md#pdp-11-object-sections).
+- `linker/reloc.b` decodes the active text or data relocation section.
+  Call `relinit` with a 38-word state, the object state, and the section
+  kind returned by `obnext`. Each `relnext` call returns a tag and operand
+  in two caller-provided words. Continue until it returns zero to check
+  the end of the section. A negative result reports invalid relocation.
+- `linker/symbol.b` reads a symbol from the active symbol section.
+  `symnext` writes eight name bytes and the original type and value. It
+  returns one for a symbol, zero at the end and a negative value on error.
+- `linker/apply.b` maps a decoded external relocation to a symbol index
+  and applies a relocation once the caller supplies the final placement
+  and symbol address. Its result is the low 16 bits of the relocated word.
+- `linker/global.b` stores unresolved and defined global names in a
+  caller-owned table. Give `glinit` a four-word state and six words per
+  entry. `gladd` takes the symbol type and its value in output-section
+  coordinates. `glneed` checks whether a definition would select an
+  archive member. `glhint` applies an unresolved archive declaration
+  to an existing unresolved `0407` symbol.
+- `linker/common.b` provides `glplace`. After selection it turns common
+  symbols into BSS definitions and returns the space they use through
+  its third argument.
+- `linker/select.b` scans a seekable archive. The caller supplies a plan
+  with its capacity in word zero and room for two header words followed
+  by one word per selected member. On success, word one holds the count
+  and the following words hold the zero-based member ordinals in load
+  order. Scratch space takes six words per external symbol in a member.
+  A return of -2 indicates exhausted capacity. Discard the plan and
+  directory after an error.
 - `src/ic.b` reads bounded records in 128-byte input blocks and checks signed
   16-bit decimal fields. Selecting a new input discards unread buffered bytes.
 - `src/resolver16.b` keeps the native resolver at 200 symbols and a 2,047-byte

@@ -5,7 +5,7 @@
  * Chains:   b00 -o /usr/tmp/b.r1 src.b
  *           b01 -i /usr/tmp/b.r1 -o /usr/tmp/b.r2
  *           b1  -i /usr/tmp/b.r2 -o /usr/tmp/b.s
- *           as /usr/lib/bmain.s /usr/lib/brt.s /usr/lib/libb.s /usr/tmp/b.s
+ *           as bmain.s brt.s libb.s /usr/tmp/b.s bguard.s
  * Selects library labels after b1 so program definitions take precedence.
  * Leaves a.out in the current directory.
  *
@@ -104,10 +104,12 @@ main(argc, argv) int argv[]; {
     if (uselib) {
         if (selfil("/usr/lib/libb.s", "/usr/tmp/b.lb", 0)) sa(asarg, 3, "/usr/tmp/b.lb");
         sa(asarg, 4, "/usr/tmp/b.s");
-        asarg[5] = 0;
+        sa(asarg, 5, "/usr/lib/bguard.s");
+        asarg[6] = 0;
     } else {
         sa(asarg, 3, "/usr/tmp/b.s");
-        asarg[4] = 0;
+        sa(asarg, 4, "/usr/lib/bguard.s");
+        asarg[5] = 0;
     }
     saveout();
     aslog = 1;
@@ -166,14 +168,15 @@ fixout(name) char name[]; {
 	if (n != 16) badout("b: truncated assembler output\n");
     if (hdr[0] != 0407) badout("b: bad assembler output\n");
     if (hdr[1] < 0) badout("b: program exceeds 16 KB\n");
-    if (hdr[1] > 16372) badout("b: program exceeds 16 KB\n");
+    if (hdr[1] > 16376) badout("b: program exceeds 16 KB\n");
+    if (hdr[1] < 4) badout("b: missing assembler tail\n");
     n = hdr[1] & 1;
     if (n != 0) badout("b: odd text size\n");
     if (hdr[2] != 0) badout("b: unsupported data segment\n");
     if (hdr[3] != 0) badout("b: unsupported bss segment\n");
     if (hdr[7] != 0) badout("b: missing assembler relocation\n");
 	nhdr[0] = 0405;
-	nhdr[1] = 12 + hdr[1];
+	nhdr[1] = 8 + hdr[1];
 	nhdr[2] = 0;
 	nhdr[3] = 0;
 	nhdr[4] = 0;
@@ -181,7 +184,7 @@ fixout(name) char name[]; {
 	fdout = creat(".b.aout", 036);
 	if (fdout < 0) badout("b: cannot create converted output\n");
 	if (write(fdout, nhdr, 12) != 12) badout("b: header write failed\n");
-    left = hdr[1];
+    left = hdr[1] - 4;
     while (left > 0) {
         n = left;
         if (n > 512) n = 512;
@@ -190,6 +193,10 @@ fixout(name) char name[]; {
         if (write(fdout, buf, n) != n) badout("b: output write failed\n");
         left = left - n;
     }
+    /* A wrapped token file can leave holes in text beneath the symbol table. */
+    if (read(fdin, buf, 4) != 4) badout("b: missing assembler tail\n");
+    if (buf[0] != 057231 | buf[1] != 0126456)
+        badout("b: missing assembler tail\n");
 	/* The V2 assembler can return I/II for unresolved global symbols.
 	 * Check every relocation word before discarding the metadata. */
 	left = hdr[1];
