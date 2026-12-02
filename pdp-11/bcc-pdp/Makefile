@@ -81,7 +81,7 @@ $(CRT0): $(APOUT) $(V1)/src/lib/crt0.s
 	cd $(BUILD)/crt0-stage && APOUT_ROOT=$(abspath $(V1)/fs/root) $(abspath $(APOUT)) $(abspath $(V1)/fs/root/bin/as) crt0.s
 	cp $(BUILD)/crt0-stage/a.out $@
 
-$(AROOT)/.stamp: $(CRT0) tools/build-apout-root.sh runtime/bmain.s runtime/brt.s $(TOOLCHAIN_INPUTS)
+$(AROOT)/.stamp: $(CRT0) tools/build-apout-root.sh runtime/bmain.s runtime/brt.s runtime/bguard.s $(TOOLCHAIN_INPUTS)
 	tools/build-apout-root.sh
 	touch $@
 
