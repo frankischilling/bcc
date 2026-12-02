@@ -104,8 +104,18 @@ destination operands for `mov`. All 11,449 instruction encodings, including
 the extension words for indexed and PC-relative operands, matched the pinned
 assembler in the 16-bit, 32-bit and host-word builds. The same comparison
 covered all 256 encodable displacements for 19 branch mnemonics and aliases
-(4,864 cases). These comparisons cover the fixed-origin writer. Separate
-sections, relocatable object output and a general object linker remain open.
+(4,864 cases). These comparisons cover the fixed-origin writer.
+
+The B assembler also writes text-only relocatable objects in the restored
+assembler's `0407` format. Its byte comparison covers the symbol directory,
+external references with addends, PC-relative operands, local labels and
+padding across a write-buffer boundary. The encoding follows pass 2 of
+the pinned restoration, particularly `outw` in
+[`as22.s`](../pdp-11/unix-v1/src/cmd/as22.s) and symbol emission in
+[`as21.s`](../pdp-11/unix-v1/src/cmd/as21.s). Separate data and BSS,
+common declarations, and the packed `0405` relocation described in the
+[November 1971 file-format manual](../historical-docs/unix-v1-docs/unix-file-formats.md#aout-v)
+remain open for B-written assembly.
 
 ### Returning without a value
 

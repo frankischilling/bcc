@@ -46,6 +46,35 @@ def shift_vectors():
     return ('\n'.join(lines) + '\n').encode(), header + struct.pack(f'<{len(words)}H', *words)
 
 
+def object_sources():
+    fixtures = ROOT / 'image/fixtures/objects'
+    return {'input.s': (fixtures / 'reloc.s').read_bytes(),
+            'more.s': (fixtures / 'more.s').read_bytes()}
+
+
+def object_reference(work, files):
+    for filename, data in files.items():
+        (work / filename).write_bytes(data)
+    process = run([work / 'apout', work / 'as', *files], work)
+    require(process)
+    validate_assembler_output(process.stdout, process.stderr)
+    return (work / 'a.out').read_bytes()
+
+
+def check_object(command, work, files, expected, model):
+    for filename, data in files.items():
+        (work / filename).write_bytes(data)
+    (work / 'output').unlink(missing_ok=True)
+    (work / 'done').unlink(missing_ok=True)
+    process = run([*command, '-r', '-s', 'done', 'output', *files], work, timeout=600)
+    require(process)
+    if process.stdout or process.stderr or (work / 'output').read_bytes() != expected:
+        raise AssertionError((model, 'relocatable object differs'))
+    if (work / 'done').read_bytes() != b'ok':
+        raise AssertionError((model, 'missing object completion marker'))
+    print(f'PASS: image/{model}/relocatable', flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--bcc', type=Path, default=PROJECT / 'bcc')
@@ -105,6 +134,8 @@ def main():
             require(process)
             validate_assembler_output(process.stdout, process.stderr)
             references.append(native_image((work / 'a.out').read_bytes()))
+        object_files = object_sources()
+        expected_object = object_reference(work, object_files)
         (work / 'writer.b').write_text(source)
         # apout retains the input for a 32-place KE11-A shift. Use the
         # hardware count rule for this additional image comparison.
@@ -125,6 +156,23 @@ def main():
                     raise AssertionError((word, name, 'native image differs'))
                 passed += 1
                 print(f'PASS: image/{word}/{name}', flush=True)
+            check_object([executable], work, object_files, expected_object, word)
+            passed += 1
+            for text, diagnostic in [
+                ('missing\n', b'undefined symbol'),
+                ('.globl ext\n.byte ext\n', b'relocatable byte'),
+                ('.globl ext\nbr ext\n', b'object branch needs a text target'),
+                ('..=40014\n0\n', b'relocatable object needs origin 40000'),
+                ('.=.+20000\n', b'relocatable object exceeds 16 KB'),
+            ]:
+                (work / 'done').unlink(missing_ok=True)
+                (work / 'input.s').write_text(text)
+                process = run([executable, '-r', '-s', 'done', 'output', 'input.s'], work)
+                if not process.returncode or diagnostic not in process.stdout + process.stderr:
+                    raise AssertionError((word, text, process.returncode, process.stdout, process.stderr))
+                if (work / 'done').exists():
+                    raise AssertionError((word, text, 'marker on failure'))
+                passed += 1
             for name, text, diagnostic in rejects:
                 (work / 'input.s').write_text(text)
                 process = run([executable, 'output', 'input.s'], work)
@@ -151,6 +199,11 @@ def main():
                         raise AssertionError((model, name, 'VM native image differs'))
                     passed += 1
                     print(f'PASS: image-vm/{model}/{name}', flush=True)
+            for model, command in [('native', [work / 'apout', work / 'native-vm']),
+                                   ('host16', [work / 'host-vm'])]:
+                (work / 'heap.vm').write_bytes(bytes(16384))
+                check_object([*command, 'code.vm'], work, object_files, expected_object, model)
+                passed += 1
     print(f'Rejection fixtures excluded from image comparisons: {rejected}')
     print(f'Results: {passed} passed, 0 failed')
     return 0

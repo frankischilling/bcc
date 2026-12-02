@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Create a native executable with the B image writer inside Unix V1, then run it."""
+import argparse
 import fcntl
 import os
 from pathlib import Path
@@ -16,6 +17,8 @@ V1 = NATIVE.parent / 'unix-v1'
 sys.path[:0] = [str(ROOT / 'tools'), str(NATIVE / 'tools')]
 from build_passes import snapshot, seed_image, source_text
 from build_vm import source_text as engine_source
+from run_apout import build_snapshot_lock
+from test_image import object_reference, object_sources
 from v1_files import FileSystem
 
 
@@ -29,6 +32,9 @@ def child_inode(entries, name):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--object', action='store_true', help='compare a relocatable object')
+    args = parser.parse_args()
     source = source_text('image')
     assembly = (ROOT / 'image/fixtures/hello.s').read_bytes()
     # Each term adds zero bytes if the image writer uses the guest's shift counts.
@@ -39,12 +45,26 @@ def main():
         work = Path(directory)
         snapshot(work)
         image = seed_image('image', work, source=source)[0]
+        sources = {'input.s': assembly}
+        arguments = ['code.vm']
+        if args.object:
+            sources = object_sources()
+            with build_snapshot_lock(NATIVE):
+                (work / 'etc').mkdir()
+                (work / 'tmp').mkdir()
+                shutil.copy2(NATIVE / 'build/aroot/bin/as', work / 'as')
+                shutil.copy2(NATIVE / 'build/aroot/etc/as2', work / 'etc/as2')
+            expected = object_reference(work, sources)
+            arguments += ['-r', '-s', 'done']
+        arguments += ['out', *sources]
         (work / 'runner.b').write_text(engine_source())
         (work / 'runner.out').write_bytes(b'')
         with (NATIVE / '.native-build.lock').open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             (V1 / 'fs/usr/tmp').mkdir(parents=True, exist_ok=True)
-            files = {'code.vm': image, 'heap.vm': bytes(16384), 'input.s': assembly, 'out': None}
+            files = {'code.vm': image, 'heap.vm': bytes(16384), **sources, 'out': None}
+            if args.object:
+                files['done'] = None
             targets = {V1 / 'fs/usr/tmp' / name: data for name, data in files.items()}
             saved = {p: (p.read_bytes(), p.stat().st_mode & 0o777) if p.exists() else None for p in targets}
             try:
@@ -55,7 +75,7 @@ def main():
                         path.write_bytes(data)
                 subprocess.run(['bash', str(NATIVE / 'tools/v1-run.sh'), str(work / 'runner.b'),
                                 '--workdir', '/usr/tmp', '--timings', '--run-timeout=600',
-                                '--argument=code.vm', '--argument=out', '--argument=input.s'],
+                                *('--argument=' + arg for arg in arguments)],
                                env=dict(os.environ, _BCC_NATIVE_LOCKED='1'), check=True, timeout=900)
                 fs = FileSystem((V1 / 'images/rk0.dsk').read_bytes())
                 actual = fs.read('tmp/out')
@@ -64,6 +84,12 @@ def main():
                 _, entries = fs.inode(41)
                 _, entries = fs.inode(child_inode(entries, b'tmp'))
                 flags, _ = fs.inode(child_inode(entries, b'out'))
+                if args.object:
+                    if flags & 0o20 or fs.read('tmp/done') != b'ok':
+                        raise AssertionError(('object mode or completion marker', oct(flags)))
+                    print(f'PASS: Unix-V1 B assembler, {len(actual)} exact relocatable bytes and object mode',
+                          flush=True)
+                    return 0
                 if not flags & 0o20:
                     raise AssertionError(('missing native execute bit', oct(flags)))
                 # A second boot checks the saved guest-produced bytes. Restaging
