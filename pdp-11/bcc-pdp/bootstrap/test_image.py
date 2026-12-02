@@ -48,6 +48,15 @@ def shift_vectors():
     return ('\n'.join(lines) + '\n').encode(), header + struct.pack(f'<{len(words)}H', *words)
 
 
+def token_limit_words():
+    # The restored assembler's 512-byte writes exceed the 16-bit temporary
+    # file limit on this input even though the source and image both fit.
+    rows = 437
+    text = (b'1' + b'+0' * 24 + b'\n') * rows + b'0123456\n'
+    words = struct.pack(f'<{rows + 1}H', *([1] * rows), 0o123456)
+    return text, words
+
+
 def compare_vm(case, tools, image):
     model, command, name, files, expected = case
     with tempfile.TemporaryDirectory(prefix='vm-case-', dir=tools) as directory:
@@ -88,6 +97,8 @@ def main():
                         for name in ('bmain.s', 'brt.s', 'libb.s')}
         cases = [(p.stem, {'input.s': p.read_bytes()})
                  for p in sorted((ROOT / 'image/fixtures').glob('*.s'))]
+        dense, dense_words = token_limit_words()
+        cases.append(('token-limit', {'input.s': b'..=40014\n' + dense}))
         inputs = []
         for kind in ('run', 'ext'):
             for path in sorted((NATIVE / 'tests' / kind).glob('*.b')):
@@ -124,7 +135,10 @@ def main():
             process = run([work / 'apout', work / 'as', *files], work)
             require(process)
             validate_assembler_output(process.stdout, process.stderr)
-            references.append(native_image((work / 'a.out').read_bytes()))
+            reference = native_image((work / 'a.out').read_bytes())
+            if name == 'token-limit' and reference[12:] != dense_words:
+                raise AssertionError('the reference assembler lost or changed dense expressions')
+            references.append(reference)
         (work / 'writer.b').write_text(source)
         # apout retains the input for a 32-place KE11-A shift. Use the
         # hardware count rule for this additional image comparison.
