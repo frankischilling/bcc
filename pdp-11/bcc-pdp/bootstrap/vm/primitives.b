@@ -46,12 +46,13 @@ vargch(x,y) {
     return(char(p,y));
 }
 sysfun[12] read,write,open,creat,close,char,lchar,exit,unlink,seek,putchar,getchar;
-vcall(op,args,n) {
+/* The first argument is just below the callee on the downward-growing stack. */
+vcall(op,first,n) {
     extrn sysfun,ibuf,read,write,char,lchar,exit,argv,sp,floor;
     auto x,y,z,p;
-    x=hget(args);y=0;z=0;
-    if(n>1) y=hget(args+1);
-    if(n>2) z=hget(args+2);
+    x=hget(first);y=0;z=0;
+    if(n>1) y=hget(first-1);
+    if(n>2) z=hget(first-2);
     switch op {
     case 1:case 2:
         if(n<3) exit(27);
