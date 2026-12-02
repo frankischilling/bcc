@@ -94,8 +94,16 @@ independent toolchain.
   `ldbind` needs one word per input symbol and stores pointers into
   the final directory. To write a section, position independent object
   cursors at its bytes and relocation records, then call `ldemit`.
-  Use `ldpart` to advance a cursor or verify the remaining object.
+  Use `obfind` to advance a cursor or verify the remaining object.
   Discard the partial executable after a read or relocation error.
+- `linker/driver.b` connects archive selection to relocation and
+  executable output. It takes object and archive paths in load order.
+  Use `-u name` before an archive to request an initial symbol.
+  It writes a stripped image to standard output. Inputs must share
+  one object format and stay available while the driver reopens them.
+  The current tables hold 96 selected objects, 256 global names,
+  64 external symbols per archive candidate, and 512 symbol indices
+  per selected object.
 - `src/ic.b` reads bounded records in 128-byte input blocks and checks signed
   16-bit decimal fields. Selecting a new input discards unread buffered bytes.
 - `src/resolver16.b` keeps the native resolver at 200 symbols and a 2,047-byte
@@ -110,6 +118,17 @@ Record buffers use NUL terminators. B source literals use EOT terminators.
 The separate output and comparison helpers preserve that distinction. Byte
 positions are accessed through `char` and `lchar`, rather than treating a B
 pointer increment as one byte.
+
+## Linking objects and archives
+
+Build a host copy from the repository root with the C seed already built.
+
+```sh
+python3 pdp-11/bcc-pdp/bootstrap/tools/build_passes.py linker ./link-pdp --host-bcc ./bcc
+./link-pdp entry.o library.a >program
+```
+
+Use a separate output path. After an error, discard any partial file.
 
 ## Comparison checks
 

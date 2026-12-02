@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Link initialized sections using the layout, symbol, and output modules."""
+"""Check the PDP-11 linker on objects and archives."""
 
 import argparse
 from pathlib import Path
 import struct
 import subprocess
 import tempfile
+
+from test_archive import MAGIC, member
+from tools.build_passes import MODULES
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -97,6 +100,45 @@ def cases():
     yield 'mixed-formats', [definition, tail], None
 
 
+def archive(*members):
+    result = bytearray(MAGIC)
+    for i, obj in enumerate(members):
+        result.extend(member(f'mod{i}'.encode(), len(obj)))
+        result.extend(obj)
+        if len(obj) & 1:
+            result.append(0)
+    return bytes(result)
+
+
+def archive_cases():
+    leafsym = symbol(b'leaf', 0o43, 12)
+    headsym = symbol(b'root', 0o43, 12) + symbol(b'leaf', 0o40, 0)
+    leaf = object5([0x2222], 0, ['00'], leafsym)
+    root = object5([12], 0, ['1101'], headsym)
+    packed = words(0o405, 16, 0, 0, 0, 0, ORIGIN + 14, 0x2222)
+    yield 'archive-rescan', [archive(leaf, root)], ['-u', 'root'], packed
+
+    leafsym = symbol(b'leaf', 0o42, 0)
+    headsym = symbol(b'root', 0o42, 0) + symbol(b'leaf', 0o40, 0)
+    leaf = object7([0x2222], [], 0, [0], leafsym)
+    root = object7([0], [], 0, [24], headsym)
+    normal = words(0o407, 4, 0, 0, 0, 0, 0, 1, ORIGIN + 2, 0x2222)
+    yield 'archive-forward', [archive(root, leaf)], ['-u', 'root'], normal
+    yield 'archive-no-rescan', [archive(leaf, root)], ['-u', 'root'], None
+
+    a = symbol(b'alpha', 0o40, 3) + symbol(b'beta', 0o40, 7)
+    b = symbol(b'alpha', 0o40, 8) + symbol(b'beta', 0o40, 2)
+    use = object7([3, 7], [], 2, [8, 24], a)
+    hints = object7([], [], 0, [], b)
+    hinted = words(0o407, 4, 0, 12, 0, 0, 0, 1, 0o40007, 0o40023)
+    yield 'skipped-common-hints', [use, archive(hints)], [], hinted
+
+    _, pair, linked = next(case for case in cases() if case[0] == 'separate-data')
+    yield 'object-and-archive', [pair[0], archive(pair[1])], [], linked
+    yield 'bad-archive-member', [use, archive(b'bad header')], [], None
+    yield 'empty-restored-archive', [use, archive()], [], None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     builder = parser.add_mutually_exclusive_group()
@@ -111,25 +153,26 @@ def main():
     with tempfile.TemporaryDirectory(prefix='bcc-pdp-move-') as directory:
         work = Path(directory)
         binary = args.binary.resolve() if args.binary else work / 'link'
-        names = ('archive.b', 'object.b', 'reloc.b', 'symbol.b', 'apply.b', 'global.b',
-                 'common.b', 'layout.b', 'output.b', 'move.b', 'move_test.b')
-        sources = [str(HERE / 'linker' / name) for name in names]
+        sources = [str(HERE / name) for name in MODULES['linker']]
         widths = [None] if args.binary or args.bootstrap else ['16', '32', 'host']
         for width in widths:
             if not args.binary:
                 flags = ['--word=' + width] if width else []
                 subprocess.run([str(args.compiler.resolve()), '--strict', '--pedantic',
                                 *flags, *sources, '-o', binary], check=True, timeout=120)
-            for name, objects, expected in cases():
+            vectors = [(name, objects, [], expected) for name, objects, expected in cases()]
+            vectors.extend(archive_cases())
+            for name, objects, options, expected in vectors:
                 paths = [work / f'input{i}.o' for i in range(len(objects))]
                 for path, data in zip(paths, objects, strict=True):
                     path.write_bytes(data)
-                run = subprocess.run([binary, *paths], capture_output=True, timeout=15)
-                assert run.stderr == b'', (width, name, run.stderr)
+                run = subprocess.run([binary, *options, *paths], capture_output=True, timeout=15)
                 if expected is None:
                     assert run.returncode == 1, (width, name, run.returncode)
+                    assert run.stderr.startswith(b'link:'), (width, name, run.stderr)
                 else:
-                    assert run.returncode == 0, (width, name, run.returncode)
+                    assert run.returncode == 0, (width, name, run.returncode, run.stderr)
+                    assert run.stderr == b'', (width, name, run.stderr)
                     assert run.stdout == expected, (width, name, run.stdout.hex(), expected.hex())
                 checks += 1
     print(f'Results: {checks} passed, 0 failed')

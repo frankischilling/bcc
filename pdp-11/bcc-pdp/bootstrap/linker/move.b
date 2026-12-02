@@ -12,25 +12,27 @@ lddelta(d, row, magic) {
     }
 }
 
-/* Add the symbols of a selected object to the final global directory.
-   The caller has placed this object's sections. */
+/* Collect symbols before placement when d is zero. With deltas, replay
+   only definitions and keep unresolved values from archive selection. */
 lddefs(gl, obj, d) {
-    extrn symnext, gladd;
-    auto name 4, sym 2, type, value, n, status;
+    extrn symnext, gladd, glstage;
+    auto name 4, sym 2, type, value, n, status, offset;
     if (gl[3] != obj[4]) return(-1);
-    n = symnext(obj,name,sym);
-    while (n > 0) {
+    while ((n = symnext(obj,name,sym)) > 0) {
         type = sym[0];
         value = sym[1];
-        if (type == 042) value =+ d[1];
-        if (type == 043) {
-            if (obj[4] == 0405) value =+ d[1];
-            else value =+ d[2];
+        if (!d) {
+            status = glstage(gl,name,type,value);
+            goto checked;
         }
-        if (type == 044) value =+ d[3];
+        if (type == 040) goto next;
+        offset = type-041;
+        if (obj[4] == 0405 & type == 043) offset = 1;
+        if (type >= 042 & type <= 044) value =+ d[offset];
         status = gladd(gl,name,type,value);
+     checked:
         if (status < 0) return(status);
-        n = symnext(obj,name,sym);
+     next:;
     }
     return(n);
 }
@@ -57,8 +59,7 @@ ldbind(gl, obj, refs, cap) {
     count = ((obj[9]>>2)&037777)/3;
     if (cap < count) return(-2);
     i = 0;
-    n = symnext(obj,name,sym);
-    while (n > 0) {
+    while ((n = symnext(obj,name,sym)) > 0) {
         if (i == count) return(-1);
         cls = gltype(gl,sym[0]);
         if (cls < 0) return(-1);
@@ -68,7 +69,6 @@ ldbind(gl, obj, refs, cap) {
             if (!entry) return(-1);
         }
         refs[i++] = entry;
-        n = symnext(obj,name,sym);
     }
     if (n < 0 | i != count) return(-1);
     return(0);
@@ -81,7 +81,7 @@ ldemit(src, rel, refs, d, origin, out) {
     extrn obread, obword, relinit, relnext, relref, apply5, apply7;
     extrn char, lchar, owword, owwrite;
     auto r 38, rec 2, bytes 32, tail 1, magic, part, n, i, at;
-    auto place, delta, word, index, target, entry;
+    auto place, word, index, target, entry;
     part = src[2];
     magic = src[4];
     if (part != 1 & (part != 2 | magic != 0407)) return(-1);
@@ -90,9 +90,7 @@ ldemit(src, rel, refs, d, origin, out) {
     if (relinit(r,rel,part+2) < 0) return(-1);
 
     place = d[part];
-    delta = place;
-    at = (origin+d[1]+12)&0177777;
-    if (magic == 0405) delta =+ origin;
+    at = origin+d[1]+12;
     n = obread(src,bytes,64);
     while (n > 0) {
         if (n&1) {
@@ -113,10 +111,10 @@ ldemit(src, rel, refs, d, origin, out) {
                 target = entry[5];
                 if (entry[4] != 041) target =+ origin;
             }
-            if (magic == 0405) word = apply5(rec,word,delta,at,target);
+            if (magic == 0405) word = apply5(rec,word,place+origin,at,target);
             else word = apply7(rec,word,d,place,target,origin);
             owword(bytes,i,word);
-            at = (at+2)&0177777;
+            at =+ 2;
             i =+ 2;
         }
         if (owwrite(out,bytes,n) < 0) return(-1);
@@ -124,19 +122,4 @@ ldemit(src, rel, refs, d, origin, out) {
     }
     if (n < 0 | relnext(r,rel,rec) != 0) return(-1);
     return(0);
-}
-
-/* Advance from the header or a consumed section. A request for zero
-   consumes the remaining sections and verifies the object boundary. */
-ldpart(obj, want) {
-    extrn obnext, obread;
-    auto part, n, scratch 32;
-    part = obnext(obj);
-    while (part > 0 & part != want) {
-        n = obread(obj,scratch,64);
-        while (n > 0) n = obread(obj,scratch,64);
-        if (n < 0) return(-1);
-        part = obnext(obj);
-    }
-    return(part);
 }

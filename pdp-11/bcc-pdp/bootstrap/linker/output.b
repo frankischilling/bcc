@@ -3,8 +3,8 @@
    remaining initialized bytes. A failed write makes the state unusable. */
 
 owinit(s, fd, magic, sizes) {
-    extrn layfit, laygt, write;
-    auto head 8, n, text, data, bss, payload;
+    extrn layfit, laygt, lchar, write;
+    auto head 8, i, n, text, data, bss, payload;
     s[0] = -1;
     s[1] = 0;
     if (fd < 0) return(-1);
@@ -15,25 +15,21 @@ owinit(s, fd, magic, sizes) {
     if (!layfit(text,data)) return(-1);
     payload = (text+data)&0177777;
     if (!layfit(payload,bss)) return(-1);
+    i = 0;
+    while (i < 8) head[i++] = 0;
     owword(head,0,magic);
     owword(head,2,text);
     if (magic == 0405) {
         if (data | laygt(12,text)) return(-1);
         n = 12;
         payload = (text-n)&0177777;
-        owword(head,4,0);
-        owword(head,6,0);
         owword(head,8,bss);
-        owword(head,10,0);
     } else {
         if (magic != 0407 | (bss&1) | !layfit(payload,16)) return(-1);
         n = 16;
         owword(head,4,data);
         owword(head,6,bss);
-        owword(head,8,0);
-        owword(head,10,0);
-        owword(head,12,0);
-        owword(head,14,1);
+        lchar(head,14,1);
     }
     if (write(fd,head,n) != n) return(-1);
     s[0] = fd;

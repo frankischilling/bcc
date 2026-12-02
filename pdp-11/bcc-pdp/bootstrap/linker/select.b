@@ -46,24 +46,15 @@ arsaved(plan, member) {
 }
 
 arnames(gl, archive, scratch, cap) {
-    extrn obinit, obnext, obread;
-    auto obj 10, head 8, bytes 32, part, n, count;
+    extrn obinit, obfind;
+    auto obj 10, head 8, part, count;
     if (obinit(obj,archive,1,head) < 0) return(-1);
     if (obj[4] != gl[3]) return(-1);
-    count = 0;
-    part = obnext(obj);
-    while (part > 0) {
-        if (part == 5) {
-            count = arsyms(gl,obj,scratch,cap);
-            if (count < 0) return(count);
-        } else {
-            n = obread(obj,bytes,64);
-            while (n > 0) n = obread(obj,bytes,64);
-            if (n < 0) return(-1);
-        }
-        part = obnext(obj);
-    }
-    if (part < 0) return(-1);
+    part = obfind(obj,5);
+    if (part <= 0) return(part);
+    count = arsyms(gl,obj,scratch,cap);
+    if (count < 0) return(count);
+    if (obfind(obj,0) < 0) return(-1);
     return(count);
 }
 
@@ -71,8 +62,7 @@ arsyms(gl, obj, scratch, cap) {
     extrn symnext, gltype;
     auto row 6, n, cls, count, entry, i;
     count = 0;
-    n = symnext(obj,row,&row[4]);
-    while (n > 0) {
+    while ((n = symnext(obj,row,&row[4])) > 0) {
         cls = gltype(gl,row[4]);
         if (cls < 0) return(-1);
         if (cls) {
@@ -84,15 +74,14 @@ arsyms(gl, obj, scratch, cap) {
                 i++;
             }
         }
-        n = symnext(obj,row,&row[4]);
     }
     if (n < 0) return(-1);
     return(count);
 }
 
 aradmit(gl, plan, member, scratch, count) {
-    extrn glneed, glhint, gladd, glfind, glentry;
-    auto i, entry, needed, status, index, saved;
+    extrn glneed, glhint, glstage;
+    auto i, entry, needed, status;
     i = 0;
     needed = 0;
     while (i < count) {
@@ -106,16 +95,8 @@ aradmit(gl, plan, member, scratch, count) {
     while (i < count) {
         entry = &scratch[6*i++];
         if (!needed) status = glhint(gl,entry,entry[4],entry[5]);
-        else {
-            index = glfind(gl,entry);
-            if (index >= 0) {
-                saved = glentry(gl,index);
-                if (saved[4] != 040) goto next;
-            }
-            status = gladd(gl,entry,entry[4],entry[5]);
-        }
+        else status = glstage(gl,entry,entry[4],entry[5]);
         if (status < 0) return(status);
-     next:;
     }
     if (needed) {
         plan[2+plan[1]] = member;

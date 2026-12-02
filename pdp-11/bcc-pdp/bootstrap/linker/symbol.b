@@ -1,25 +1,18 @@
 /* Read the active symbol section. The caller supplies a packed name buffer
    of at least eight bytes and two words for the original type and value. */
 symnext(obj, name, fields) {
-    extrn obread, obword, char, lchar;
-    auto bytes 6, block 6, at, n, i;
+    extrn obfill, obbad, obword;
+    auto values 2, left;
     if (obj[4] == 0405) {
         if (obj[2] != 2) return(-1);
     } else if (obj[2] != 5) return(-1);
-    if (!obj[3]) return(0);
-    i = 0;
-    while (i < 12) {
-        n = obread(obj,block,12-i);
-        if (n <= 0) return(-1);
-        at = 0;
-        while (at < n) lchar(bytes,i++,char(block,at++));
-    }
-    i = 0;
-    while (i < 8) {
-        lchar(name,i,char(bytes,i));
-        i++;
-    }
-    fields[0] = obword(bytes,8);
-    fields[1] = obword(bytes,10);
+    left = obj[3];
+    if (!left) return(0);
+    if (left > 0 & left < 12) return(obbad(obj));
+    if (obfill(obj,name,0,8) < 0) return(obbad(obj));
+    if (obfill(obj,values,0,4) < 0) return(obbad(obj));
+    obj[3] =- 12;
+    fields[0] = obword(values,0);
+    fields[1] = obword(values,2);
     return(1);
 }
